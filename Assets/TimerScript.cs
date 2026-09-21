@@ -1,7 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
 using UnityEngine;
 using TMPro;
 
@@ -15,7 +11,7 @@ public class TimerScript : MonoBehaviour
 
     void Start()
     {
-        currentTime = startTime;
+        currentTime = Mathf.Max(0f, startTime);
         UpdateUI();
     }
 
@@ -23,8 +19,7 @@ public class TimerScript : MonoBehaviour
     {
         if (!isRunning) return;
 
-        currentTime -= Time.deltaTime;
-        currentTime = Mathf.Clamp(currentTime, 0f, startTime);
+        currentTime = Mathf.Max(0f, currentTime - Time.deltaTime);
 
         UpdateUI();
 
@@ -34,9 +29,15 @@ public class TimerScript : MonoBehaviour
         }
     }
 
+    private int displayedSeconds = -1;
+
     void UpdateUI()
     {
-        timerText.text = Mathf.Ceil(currentTime).ToString();
+        if (timerText == null) return;
+        int seconds = Mathf.CeilToInt(currentTime);
+        if (seconds == displayedSeconds) return;
+        displayedSeconds = seconds;
+        timerText.text = seconds.ToString();
     }
 
     void TimeUp()

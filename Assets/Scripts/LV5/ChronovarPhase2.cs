@@ -12,8 +12,10 @@ public class ChronovarPhase2 : ChronovarState
     public override void EnterState()
     {
         chronovar.isFlying = true;
+        chronovar.rb.gravityScale = 0f;
+        chronovar.anim.SetBool("isFlying", true);
         Debug.Log("Entered Chronovar Phase 2");
-        chronovar.anim.SetTrigger("Phase2");
+        chronovar.anim.Play("chronovflyinh", 0, 0f);
         attackTimer = attackCooldown;
     }
 
@@ -35,16 +37,16 @@ public class ChronovarPhase2 : ChronovarState
         attackTimer -= Time.deltaTime;
         if (attackTimer > 0) return;
 
-        int AttackDecision = Random.Range(0, NumberOfAttacks);
+        int AttackDecision = Random.Range(0, Mathf.Clamp(NumberOfAttacks, 1, 2));
 
         switch (AttackDecision)
         {
             case 0:
-                StartCoroutine(chronovar.FireBreathRoutine());
+                chronovar.StartCoroutine(chronovar.FireBreathRoutine());
 
                 break;
             case 1:
-                StartCoroutine(chronovar.DiveBombRoutine());
+                chronovar.StartCoroutine(chronovar.DiveBombRoutine());
                 break;
         }
 
@@ -54,7 +56,7 @@ public class ChronovarPhase2 : ChronovarState
 
     public override void Exit()
     {
-        chronovar.StartCoroutine(chronovar.LandRoutine());
+        // The incoming phase owns landing; never start work in the outgoing state.
     }
 
 }

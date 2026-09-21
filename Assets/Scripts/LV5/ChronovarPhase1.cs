@@ -4,14 +4,18 @@ using UnityEngine;
 
 public class ChronovarPhase1 : ChronovarState
 {
-    public int NumberOfAttacks = 2; // only cases 0 and 1 are implemented below
+    public int NumberOfAttacks = 3;
     private float attackCooldown = 1f;
     private float attackTimer = 0f;
 
     public override void EnterState()
     {
         Debug.Log("Entered Chronovar Phase 1");
-        attackTimer = 0f;
+        // Let the entrance and idle read before the first attack starts.
+        attackTimer = attackCooldown;
+        chronovar.isFlying = false;
+        chronovar.rb.gravityScale = 1f;
+        chronovar.ReturnToLocomotion();
     }
 
     public override void UpdateState()
@@ -21,17 +25,14 @@ public class ChronovarPhase1 : ChronovarState
         float dist = Vector2.Distance(chronovar.transform.position, chronovar.player.position);
 
         // Only move if NOT attacking AND beyond stopping distance
-        if (chronovar.isAttacking)
-        {
-            chronovar.rb.velocity = Vector2.zero;
-        }
-        else if (dist > chronovar.stoppingDistance)
+        if (chronovar.isAttacking) return;
+        if (dist > chronovar.stoppingDistance)
         {
             chronovar.GroundMove();
         }
         else
         {
-            chronovar.rb.velocity = Vector2.zero;
+            chronovar.rb.velocity = new Vector2(0f, chronovar.rb.velocity.y);
         }
 
         HandleAttackLogic(); // << ADD THIS
@@ -40,11 +41,12 @@ public class ChronovarPhase1 : ChronovarState
     void HandleAttackLogic()
     {
         if (chronovar.isAttacking) return;
+        if (Vector2.Distance(chronovar.transform.position, chronovar.player.position) > chronovar.shortRange) return;
 
         attackTimer -= Time.deltaTime;
         if (attackTimer > 0) return;
 
-        int AttackDecision = Random.Range(0, NumberOfAttacks);
+        int AttackDecision = Random.Range(0, Mathf.Clamp(NumberOfAttacks, 1, 3));
 
         switch (AttackDecision)
         {
@@ -53,6 +55,9 @@ public class ChronovarPhase1 : ChronovarState
                 break;
             case 1:
                 chronovar.StartCoroutine(chronovar.Phase1LungeRoutine());
+                break;
+            case 2:
+                chronovar.StartCoroutine(chronovar.Phase1BiteRoutine());
                 break;
         }
 

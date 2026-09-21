@@ -1,0 +1,948 @@
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+// Reflection keeps the legacy Assembly-CSharp scripts intact: an asmdef cannot
+// reference that predefined assembly. These tests exercise the real build scene.
+public class Level5CombatTests
+{
+    private MonoBehaviour boss;
+    private MonoBehaviour machine;
+    private MonoBehaviour player;
+    private float fixedStep;
+
+    private static Type Script(string name) { return Type.GetType(name + ", Assembly-CSharp", true); }
+    private static object Get(object target, string name)
+    {
+        FieldInfo field = target.GetType().GetField(name);
+        return field != null ? field.GetValue(target) : target.GetType().GetProperty(name).GetValue(target, null);
+    }
+    private static void Set(object target, string name, object value) { target.GetType().GetField(name).SetValue(target, value); }
+    private static object Call(object target, string name, params object[] args)
+    {
+        return target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(target, args);
+    }
+    private void Phase(int number) { Call(machine, "ChangeState", Get(machine, "phase" + number + "State")); }
+    private Coroutine Attack(string name) { return boss.StartCoroutine((IEnumerator)Call(boss, name)); }
+
+    [UnitySetUp]
+    public IEnumerator SetUp()
+    {
+        fixedStep = Time.fixedDeltaTime;
+        Time.timeScale = 1f;
+        yield return SceneManager.LoadSceneAsync("LV5SceneFight");
+        yield return null;
+        boss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+        Assert.IsNotNull(boss);
+        machine = (MonoBehaviour)Get(boss, "stateMachine");
+        player = (MonoBehaviour)((Transform)Get(boss, "player")).GetComponent(Script("PlayerSuperclass"));
+        boss.enabled = false;
+        machine.enabled = false;
+        player.enabled = false;
+        // Disable auto scene progression during lethal-damage tests only.
+        foreach (MonoBehaviour exit in UnityEngine.Object.FindObjectsOfType(Script("changeScene"))) exit.enabled = false;
+        Call(boss, "CancelAttacks");
+    }
+
+    [UnityTearDown]
+    public IEnumerator TearDown()
+    {
+        Time.timeScale = 1f;
+        Time.fixedDeltaTime = fixedStep;
+        if (boss != null) Call(boss, "CancelAttacks");
+        yield return null;
+    }
+
+    [Test]
+    public void SceneHasCombatDependenciesAndCorrectAnimatorParameters()
+    {
+        Assert.IsNotNull(Get(boss, "fireBreath"));
+        Assert.AreEqual(Get(boss, "player"), Get(Get(boss, "fireBreath"), "player"));
+        var lava = (GameObject)Get(boss, "lavaProjectilePrefab");
+        Assert.IsNotNull(lava.GetComponent<Rigidbody2D>());
+        Assert.IsNotNull(player.GetComponentInChildren(Script("attackhitbox6")));
+        Assert.IsNotNull(Get(player, "groundCheck"));
+        Assert.AreEqual(RigidbodyType2D.Kinematic, boss.GetComponent<Rigidbody2D>().bodyType);
+        Assert.AreEqual("LV5SceneFight", player.gameObject.scene.name, "LV5 player must not become persistent.");
+        Assert.IsNull(boss.GetComponent<SpriteRenderer>(), "Visuals must not live on the physics root.");
+        Assert.IsNull(boss.GetComponent<Animator>(), "Animator must not live on the physics root.");
+        Assert.IsNotNull(boss.transform.Find("Visual").GetComponent(Script("ChronovarVisualStabilizer")));
+        Assert.IsFalse(Array.Exists(boss.GetComponentInChildren<Animator>().parameters, p => p.type == AnimatorControllerParameterType.Trigger), "Chronovar attacks use direct state playback; legacy triggers should not remain.");
+        Assert.IsTrue(Array.Exists(player.GetComponent<Animator>().parameters, p => p.name == "isAttacking" && p.type == AnimatorControllerParameterType.Bool));
+        Assert.IsNotNull(boss.GetComponent(Script("ChronovarBossHealthUI")));
+        Assert.AreEqual(0.35f, Get(player, "attackDuration"));
+    }
+
+    [Test]
+    public void PersistentInventoryUsesItsDedicatedRoot()
+    {
+        var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        Assert.IsNotNull(inventory);
+        Assert.AreEqual("Fullinv", inventory.transform.root.name);
+        Assert.AreNotEqual(inventory.gameObject, inventory.transform.root.gameObject);
+        Assert.AreEqual("DontDestroyOnLoad", inventory.transform.root.gameObject.scene.name);
+        Assert.IsNotNull(EventSystem.current);
+        Assert.AreEqual(inventory.transform.root, EventSystem.current.transform.root);
+    }
+
+    [UnityTest]
+    public IEnumerator DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects()
+    {
+        var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        var host = new GameObject("Shared input host");
+        host.SetActive(false);
+        var child = new GameObject("Unrelated scene content");
+        child.transform.SetParent(host.transform);
+        host.AddComponent<EventSystem>().enabled = false;
+        host.AddComponent<StandaloneInputModule>().enabled = false;
+        host.SetActive(true);
+        Call(inventory, "EnsureSingleEventSystem");
+        yield return null;
+        Assert.IsTrue(host != null, "Removing duplicate input must preserve its host.");
+        Assert.IsTrue(child != null, "Removing duplicate input must preserve scene children.");
+        Assert.IsNull(host.GetComponent<EventSystem>());
+        Assert.IsNull(host.GetComponent<BaseInputModule>());
+        Assert.AreEqual(inventory.transform.root, EventSystem.current.transform.root);
+        UnityEngine.Object.Destroy(host);
+    }
+
+    [Test]
+    public void FacingPreservesPlayerScaleAndMirrorsCombatSockets()
+    {
+        Vector3 authoredScale = player.transform.localScale;
+        Transform sword = player.GetComponentInChildren(Script("attackhitbox6")).transform;
+
+        Call(player, "SetFacing", -1f);
+        Assert.AreEqual(Mathf.Abs(authoredScale.x), Mathf.Abs(player.transform.localScale.x), 0.001f);
+        Assert.AreEqual(authoredScale.y, player.transform.localScale.y, 0.001f);
+        Assert.Less(sword.position.x, player.transform.position.x);
+
+        Call(player, "SetFacing", 1f);
+        Assert.AreEqual(Mathf.Abs(authoredScale.x), player.transform.localScale.x, 0.001f);
+        Assert.Greater(sword.position.x, player.transform.position.x);
+
+        Transform fireSpawn = (Transform)Get(boss, "fireSpawnPoint");
+        player.transform.position = boss.transform.position + Vector3.left * 10f;
+        Call(boss, "FacePlayer");
+        Assert.Less(fireSpawn.localPosition.x, 0f);
+        player.transform.position = boss.transform.position + Vector3.right * 10f;
+        Call(boss, "FacePlayer");
+        Assert.Greater(fireSpawn.localPosition.x, 0f);
+    }
+
+    [Test]
+    public void DamageCannotHealOrReduceHealthBelowZero()
+    {
+        int health = (int)Get(boss, "currentHealth");
+        Call(boss, "TakeDamage", -20);
+        Assert.AreEqual(health, Get(boss, "currentHealth"));
+        Call(boss, "TakeDamage", 10000);
+        Assert.AreEqual(0, Get(boss, "currentHealth"));
+        Assert.AreEqual(true, Get(boss, "isDead"));
+        Assert.IsFalse(boss.GetComponent<Rigidbody2D>().simulated);
+    }
+
+    [Test]
+    public void HealthThresholdsAdvanceWithoutRegressing()
+    {
+        Set(boss, "currentHealth", 60);
+        Call(boss, "Update");
+        Assert.AreEqual(2, Get(machine, "phase"));
+        Assert.AreEqual(0f, boss.GetComponent<Rigidbody2D>().gravityScale);
+        Set(boss, "currentHealth", 30);
+        Call(boss, "Update");
+        Assert.AreEqual(3, Get(machine, "phase"));
+        Assert.AreEqual(false, Get(boss, "isFlying"));
+        Set(boss, "currentHealth", 90);
+        Call(boss, "Update");
+        Assert.AreEqual(3, Get(machine, "phase"));
+    }
+
+    [Test]
+    public void OneBossHealthBarTracksDamageAcrossPhases()
+    {
+        MonoBehaviour ui = boss.GetComponent(Script("ChronovarBossHealthUI")) as MonoBehaviour;
+        Assert.IsNotNull(ui);
+        Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType(Script("ChronovarBossHealthUI")).Length);
+        Assert.AreEqual(1f, Get(ui, "HealthRatio"));
+
+        Call(boss, "TakeDamage", 25);
+        Assert.AreEqual(75, Get(boss, "currentHealth"));
+        Assert.AreEqual(0.75f, Get(ui, "HealthRatio"));
+        RectTransform fill = ui.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Health Fill");
+        Assert.AreEqual(0.75f, fill.anchorMax.x, 0.001f);
+
+        Set(boss, "currentHealth", 30);
+        Call(boss, "Update");
+        Call(ui, "Refresh");
+        Assert.AreEqual(3, Get(machine, "phase"));
+        Assert.AreEqual(0.3f, Get(ui, "HealthRatio"));
+        Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType(Script("ChronovarBossHealthUI")).Length);
+    }
+
+    [UnityTest]
+    public IEnumerator IdleBreathingKeepsFeetPlanted()
+    {
+        Animator animator = boss.GetComponentInChildren<Animator>();
+        Transform visual = boss.transform.Find("Visual");
+        animator.Play("ChronovarIdle", 0, 0f);
+        animator.Update(0f);
+        Call(visual.GetComponent(Script("ChronovarVisualStabilizer")), "ApplyCurrentSprite");
+        float minScale = float.MaxValue;
+        float maxScale = float.MinValue;
+        float minPosition = float.MaxValue;
+        float maxPosition = float.MinValue;
+        float deadline = Time.time + 1.6f;
+        while (Time.time < deadline)
+        {
+            minScale = Mathf.Min(minScale, visual.localScale.y);
+            maxScale = Mathf.Max(maxScale, visual.localScale.y);
+            var renderer = visual.GetComponent<SpriteRenderer>();
+            float feet = renderer.sprite.vertices.Min(v => v.y) * visual.localScale.y + visual.localPosition.y;
+            minPosition = Mathf.Min(minPosition, feet);
+            maxPosition = Mathf.Max(maxPosition, feet);
+            yield return null;
+        }
+        Assert.Greater(maxScale - minScale, 0.05f);
+        Assert.Less(maxPosition - minPosition, 0.02f, "Breathing must not lift the feet.");
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerAttackCooldownRejectsRapidRepeatRequests()
+    {
+        player.enabled = true;
+        Call(player, "Attack");
+        Assert.AreEqual(true, Get(player, "isAttacking"));
+        yield return new WaitForSeconds(0.4f);
+        Assert.AreEqual(false, Get(player, "isAttacking"));
+
+        Call(player, "Attack");
+        Assert.AreEqual(false, Get(player, "isAttacking"), "A second request inside the cooldown must be rejected.");
+        yield return new WaitForSeconds(0.3f);
+        Call(player, "Attack");
+        Assert.AreEqual(true, Get(player, "isAttacking"));
+        yield return new WaitForSeconds(0.4f);
+    }
+
+    [Test]
+    public void LargeHitCanSkipDirectlyToPhaseThree()
+    {
+        Set(boss, "currentHealth", 30);
+        Call(boss, "Update");
+        Assert.AreEqual(3, Get(machine, "phase"));
+        Assert.AreEqual(1f, boss.GetComponent<Rigidbody2D>().gravityScale);
+    }
+
+    [UnityTest]
+    public IEnumerator TransitionCancelsBreathAndOldAttackCompletion()
+    {
+        Phase(2);
+        Attack("FireBreathRoutine");
+        var breath = (MonoBehaviour)Get(boss, "fireBreath");
+        yield return new WaitForSeconds(0.4f);
+        Assert.IsTrue(((Collider2D)Get(breath, "breathCollider")).enabled);
+        Phase(3);
+        Assert.IsFalse(((Collider2D)Get(breath, "breathCollider")).enabled);
+        yield return new WaitForSeconds(1.4f);
+        Assert.AreEqual(3, Get(machine, "phase"));
+        Assert.AreEqual(false, Get(boss, "isFlying"));
+        Assert.AreEqual(1f, boss.GetComponent<Rigidbody2D>().gravityScale);
+    }
+
+    [UnityTest]
+    public IEnumerator LandingRetainsDownwardVelocityDuringUpdateAndFinishes()
+    {
+        boss.enabled = true;
+        boss.transform.position += Vector3.up * 15f;
+        Physics2D.SyncTransforms();
+        Attack("LandRoutine");
+        Call(boss, "Update");
+        Assert.Less(boss.GetComponent<Rigidbody2D>().velocity.y, 0f);
+        yield return new WaitForSeconds(4.2f);
+        Assert.AreEqual(false, Get(boss, "isLanding"));
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+        Assert.AreEqual(true, Call(boss, "CheckGrounded"), "Landing must finish on the floor, not just time out.");
+    }
+
+    [UnityTest]
+    public IEnumerator TailDealsDamageAtMeleeRangeWithoutBodyContact()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 7f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        boss.GetComponent<Rigidbody2D>().velocity = Vector2.zero;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        yield return Attack("Phase1TailRoutine");
+        Assert.AreEqual(90f, Get(player, "health"));
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+    }
+
+    [UnityTest]
+    public IEnumerator BiteIsAnAvailableFrameTimedPhaseOneAttack()
+    {
+        Assert.AreEqual(3, Get(Get(machine, "phase1State"), "NumberOfAttacks"));
+        player.transform.position = boss.transform.position + Vector3.left * 4f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        yield return Attack("Phase1BiteRoutine");
+        Assert.AreEqual(90f, Get(player, "health"));
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+    }
+
+    [UnityTest]
+    public IEnumerator TailHitAreaRejectsAPlayerOutsideItsVisibleReach()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 20f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        yield return Attack("Phase1TailRoutine");
+        Assert.AreEqual(100f, Get(player, "health"));
+    }
+
+    [UnityTest]
+    public IEnumerator DeathCancelsAnAttackBeforeItCanHit()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 7f;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        Attack("Phase1TailRoutine");
+        Call(boss, "TakeDamage", 10000);
+        Assert.IsFalse(machine.enabled);
+        yield return new WaitForSeconds(1.1f);
+        Assert.AreEqual(100f, Get(player, "health"));
+    }
+
+    [Test]
+    public void DistantPlayerDoesNotTriggerStationaryMeleeAttacks()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 50f;
+        Call(Get(machine, "phase1State"), "UpdateState");
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+        Assert.Less(boss.GetComponent<Rigidbody2D>().velocity.x, 0f);
+    }
+
+    [UnityTest]
+    public IEnumerator DiveBombFinishesAndDealsImpactDamage()
+    {
+        Phase(2);
+        player.transform.position = boss.transform.position + Vector3.left * 5f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Physics2D.SyncTransforms();
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        yield return Attack("DiveBombRoutine");
+        Assert.AreEqual(65f, Get(player, "health"));
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+        Assert.AreEqual(false, Get(boss, "isLanding"));
+    }
+
+    [UnityTest]
+    public IEnumerator WrathCanRunAgainAfterCompleting()
+    {
+        Phase(3);
+        yield return new WaitForSeconds(4.2f);
+        yield return Attack("Phase3Attack1Routine");
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+        yield return Attack("Phase3Attack1Routine");
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
+        Assert.AreEqual(false, Get(boss, "isFlying"));
+    }
+
+    [UnityTest]
+    public IEnumerator PhaseThreeWarningLocksTargetAndLavaDamagesOnce()
+    {
+        Set(machine, "phase", 3);
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        player.transform.position = new Vector3(boss.transform.position.x - 5f, player.transform.position.y, 0f);
+        Physics2D.SyncTransforms();
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        Set(boss, "lavaWarningDuration", 0.12f);
+        Set(boss, "lavaSpawnHeight", 2f);
+        Set(boss, "lavaFallSpeed", 25f);
+        Coroutine attack = Attack("Phase3Attack1Routine");
+        yield return null;
+        Assert.IsNotNull(GameObject.Find("Lava Warning"));
+        yield return attack;
+        Assert.AreEqual(75f, Get(player, "health"));
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerCanDodgeLockedLavaTarget()
+    {
+        Set(machine, "phase", 3);
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        Set(boss, "lavaWarningDuration", 0.2f);
+        Set(boss, "lavaSpawnHeight", 2f);
+        Set(boss, "lavaFallSpeed", 25f);
+        Coroutine attack = Attack("Phase3Attack1Routine");
+        yield return null;
+        GameObject marker = GameObject.Find("Lava Warning");
+        Assert.IsNotNull(marker);
+        float lockedX = marker.transform.position.x;
+        player.transform.position += Vector3.right * 12f;
+        Physics2D.SyncTransforms();
+        yield return attack;
+        Assert.AreEqual(100f, Get(player, "health"));
+        Assert.Greater(Mathf.Abs(player.transform.position.x - lockedX), 0.1f);
+    }
+
+    [UnityTest]
+    public IEnumerator BossDeathCleansWarningsAndProjectiles()
+    {
+        Set(machine, "phase", 3);
+        Set(boss, "lavaWarningDuration", 1f);
+        Attack("Phase3Attack1Routine");
+        yield return null;
+        Assert.Greater((int)Get(boss, "ActiveHazardCount"), 0);
+        Call(boss, "TakeDamage", 10000);
+        yield return null;
+        Assert.AreEqual(0, Get(boss, "ActiveHazardCount"));
+        Assert.IsNull(GameObject.Find("Lava Warning"));
+    }
+
+    [Test]
+    public void ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop()
+    {
+        Animator animator = boss.GetComponentInChildren<Animator>();
+        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+        {
+            Assert.AreEqual(clip.name == "ChronovarIdle" || clip.name == "chronovflyinh", clip.isLooping, clip.name);
+        }
+        Assert.AreEqual(70f, Get(boss.GetComponentInChildren<SpriteRenderer>().sprite, "pixelsPerUnit"));
+
+        foreach (AnimationClip clip in player.GetComponent<Animator>().runtimeAnimatorController.animationClips)
+        {
+            if (clip.name == "AtreusAttacks16" || clip.name == "Atreusairattack6")
+                Assert.IsFalse(clip.isLooping, clip.name + " must fire its hit event only once per input.");
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator AcceptedSheetsKeepBodyScaleWhileLegacySheetsKeepHeight()
+    {
+        Animator animator = boss.GetComponentInChildren<Animator>();
+        SpriteRenderer renderer = boss.GetComponentInChildren<SpriteRenderer>();
+        MonoBehaviour stabilizer = (MonoBehaviour)boss.transform.Find("Visual").GetComponent(Script("ChronovarVisualStabilizer"));
+        boss.GetComponent<Rigidbody2D>().simulated = false;
+        float referenceHeight = -1f;
+        Vector3? authoredScale = null;
+
+        foreach (string state in new[] { "ChronovarIdle", "chronovarlunge", "chronoSweep", "chronovarFlyAttack", "chronovflyinh", "chronoDiveBomb", "chronoBOMB", "chronovarRoar", "chronobite" })
+        {
+            for (int frame = 0; frame < 30; frame++)
+            {
+                animator.Play(state, 0, frame / 30f);
+                animator.Update(0f);
+                Call(stabilizer, "ApplyCurrentSprite");
+                Vector2[] vertices = renderer.sprite.vertices;
+                float minY = vertices.Min(v => v.y);
+                float maxY = vertices.Max(v => v.y);
+                float height = (maxY - minY) * Mathf.Abs(renderer.transform.lossyScale.y);
+                if (state == "ChronovarIdle" || state == "chronobite")
+                {
+                    if (!authoredScale.HasValue) authoredScale = renderer.transform.localScale;
+                    Assert.Less(Vector3.Distance(authoredScale.Value, renderer.transform.localScale), 0.001f,
+                        "Accepted sheets must not resize the whole body for a changing pose.");
+                }
+                else
+                {
+                    if (referenceHeight < 0f) referenceHeight = height;
+                    Assert.AreEqual(referenceHeight, height, 0.02f, state + " legacy height correction.");
+                }
+            }
+        }
+
+        animator.Play("ChronovarIdle", 0, 0f);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator ChronovarIdleSourceFramesKeepStablePaintedBounds()
+    {
+        Animator animator = boss.GetComponentInChildren<Animator>();
+        SpriteRenderer renderer = boss.GetComponentInChildren<SpriteRenderer>();
+        float minWidth = float.MaxValue;
+        float maxWidth = 0f;
+        float minHeight = float.MaxValue;
+        float maxHeight = 0f;
+
+        for (int frame = 0; frame < 12; frame++)
+        {
+            animator.Play("ChronovarIdle", 0, (frame + 0.01f) / 12f);
+            animator.Update(0f);
+            Assert.AreEqual("ChronovarIdle_Consistent", renderer.sprite.texture.name);
+            Vector2[] vertices = renderer.sprite.vertices;
+            float width = vertices.Max(v => v.x) - vertices.Min(v => v.x);
+            float height = vertices.Max(v => v.y) - vertices.Min(v => v.y);
+            minWidth = Mathf.Min(minWidth, width);
+            maxWidth = Mathf.Max(maxWidth, width);
+            minHeight = Mathf.Min(minHeight, height);
+            maxHeight = Mathf.Max(maxHeight, height);
+        }
+
+        Assert.LessOrEqual(maxWidth / minWidth, 1.03f, "Idle width drifted by more than 3%.");
+        Assert.LessOrEqual(maxHeight / minHeight, 1.03f, "Idle height drifted by more than 3%.");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator OnePlayerInputProducesOneAnimationDrivenBossHit()
+    {
+        var hitbox = player.GetComponentInChildren(Script("attackhitbox6"));
+        Collider2D hitboxCollider = hitbox.GetComponent<Collider2D>();
+        Collider2D bossCollider = boss.GetComponent<Collider2D>();
+        boss.GetComponent<Rigidbody2D>().velocity = Vector2.zero;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Vector3 hitboxOffset = hitboxCollider.bounds.center - player.transform.position;
+        player.transform.position = bossCollider.bounds.center - hitboxOffset;
+        Physics2D.SyncTransforms();
+
+        int startHealth = (int)Get(boss, "currentHealth");
+        int damage = (int)Get(player, "AttackDamage");
+        player.enabled = true;
+        Call(player, "Attack");
+
+        float deadline = Time.realtimeSinceStartup + 2f;
+        while ((int)Get(boss, "currentHealth") == startHealth && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.AreEqual(startHealth - damage, Get(boss, "currentHealth"), "The animation event should connect once.");
+
+        deadline = Time.realtimeSinceStartup + 1.3f;
+        while (Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.AreEqual(startHealth - damage, Get(boss, "currentHealth"), "A looping attack clip must not re-arm the same swing.");
+    }
+
+    [UnityTest]
+    public IEnumerator PhaseThreeStateMachineSchedulesAnAttack()
+    {
+        boss.enabled = true;
+        machine.enabled = true;
+        var phase3 = Get(machine, "phase3State");
+        Set(phase3, "attackCooldown", 0.05f);
+        Set(boss, "lavaWarningDuration", 0.15f);
+        Set(boss, "lavaVolleyWarningDuration", 0.15f);
+        Set(boss, "lavaSpawnHeight", 1f);
+        Set(boss, "lavaFallSpeed", 30f);
+        Phase(3);
+        float timeout = 5f;
+        while (GameObject.Find("Lava Warning") == null && timeout > 0f)
+        {
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+        Assert.IsNotNull(GameObject.Find("Lava Warning"));
+    }
+
+    [Test]
+    public void PlayerMeleeHitsBossOnlyOncePerEnabledSwing()
+    {
+        var hitbox = player.GetComponentInChildren(Script("attackhitbox6"));
+        var collider = boss.GetComponent<Collider2D>();
+        int health = (int)Get(boss, "currentHealth");
+        int damage = (int)Get(player, "AttackDamage");
+        Call(hitbox, "EnableDamage");
+        Call(hitbox, "DealDamage", collider);
+        Call(hitbox, "DealDamage", collider);
+        Assert.AreEqual(health - damage, Get(boss, "currentHealth"));
+        Assert.AreEqual(0f, Time.timeScale, "A successful melee hit must pause gameplay.");
+        Call(hitbox, "EnableDamage");
+        Call(hitbox, "DealDamage", collider);
+        Assert.AreEqual(health - damage * 2, Get(boss, "currentHealth"));
+    }
+
+    [UnityTest]
+    public IEnumerator OtherLevelFiveScenesCanAttackWithoutAnimatorErrors()
+    {
+        foreach (string scene in new[] { "LV5Scene1Final", "LV5SceneFight2" })
+        {
+            yield return SceneManager.LoadSceneAsync(scene);
+            yield return null;
+            var p = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Atreus5"));
+            Assert.IsNotNull(p);
+            Call(p, "Attack");
+            Assert.IsTrue(p.GetComponent<Animator>().GetBool("isAttacking"));
+            yield return new WaitForSeconds(0.45f);
+            Assert.AreEqual(false, Get(p, "isAttacking"));
+            Assert.AreEqual(scene, p.gameObject.scene.name);
+
+            if (scene == "LV5SceneFight2")
+            {
+                var otherBoss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+                Assert.IsNotNull(otherBoss);
+                Assert.IsNull(otherBoss.GetComponent<SpriteRenderer>());
+                Assert.IsNull(otherBoss.GetComponent<Animator>());
+                Transform visual = otherBoss.transform.Find("Visual");
+                Assert.IsNotNull(visual);
+                Assert.IsNotNull(visual.GetComponent(Script("ChronovarVisualStabilizer")));
+                var lava = (GameObject)Get(otherBoss, "lavaProjectilePrefab");
+                Assert.IsTrue(lava.GetComponent<Collider2D>().isTrigger);
+                Assert.AreEqual(RigidbodyType2D.Kinematic, lava.GetComponent<Rigidbody2D>().bodyType);
+            }
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator LevelFiveBossScenesProgressInBuildOrder()
+    {
+        yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
+        yield return null;
+        Assert.IsNotNull(Camera.main, "The first Level 5 scene must render when loaded directly.");
+
+        foreach (string expectedNext in new[] { "LV5SceneFight", "LV5SceneFight2", "LV6Scene1" })
+        {
+            var sceneBoss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+            Assert.IsNotNull(sceneBoss, SceneManager.GetActiveScene().name + " needs a boss to drive progression.");
+            var exit = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("changeScene"));
+            Assert.IsNotNull(exit, SceneManager.GetActiveScene().name + " needs a boss-completion exit.");
+            Call(sceneBoss, "TakeDamage", 10000);
+
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (SceneManager.GetActiveScene().name != expectedNext && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.AreEqual(expectedNext, SceneManager.GetActiveScene().name);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator HitStopCreatesRunnerAndRestoresPreviousSpeed()
+    {
+        Time.timeScale = 0.5f;
+        Script("HitStop6").GetMethod("Execute").Invoke(null, new object[] { 0.1f, 0f });
+        Assert.AreEqual(0f, Time.timeScale);
+        Assert.IsNotNull(UnityEngine.Object.FindObjectOfType(Script("HitStop6")));
+        yield return new WaitForSecondsRealtime(0.2f);
+        Assert.AreEqual(0.5f, Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator DisablingHitStopRestoresTimeImmediately()
+    {
+        Script("HitStop6").GetMethod("Execute").Invoke(null, new object[] { 1f, 0f });
+        var effect = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("HitStop6"));
+        Assert.AreEqual(0f, Time.timeScale);
+        effect.enabled = false;
+        Assert.AreEqual(1f, Time.timeScale);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator GroundAttacksReturnToIdleAfterRecovery()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 9f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", true);
+        boss.enabled = true;
+        machine.enabled = true;
+        var phaseOne = Get(machine, "phase1State");
+        phaseOne.GetType().GetField("attackTimer", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(phaseOne, 100f);
+        foreach (string attack in new[] { "Phase1BiteRoutine", "Phase1TailRoutine", "Phase1LungeRoutine" })
+        {
+            yield return Attack(attack);
+            yield return null;
+            Assert.IsFalse((bool)Get(boss, "isAttacking"), attack);
+            Assert.IsTrue(boss.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName("ChronovarIdle"), attack);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PointBlankLungeHasStartupBeforeDamage()
+    {
+        player.transform.position = boss.transform.position + Vector3.left * 4f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        Physics2D.SyncTransforms();
+        Coroutine routine = Attack("Phase1LungeRoutine");
+        Assert.AreEqual(100f, Get(player, "health"), "Starting a lunge must not deal damage synchronously.");
+        yield return new WaitForSeconds(0.5f);
+        Assert.AreEqual(100f, Get(player, "health"), "Anticipation is harmless.");
+        yield return routine;
+        Assert.AreEqual(90f, Get(player, "health"), "Active strike hits once.");
+    }
+
+    [Test]
+    public void SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage()
+    {
+        Call(player, "SetFacing", 1f);
+        SpriteRenderer bossSprite = boss.GetComponentInChildren<SpriteRenderer>();
+        bossSprite.flipX = false;
+        Collider2D body = player.GetComponent<Collider2D>();
+        Collider2D sword = player.GetComponentInChildren(Script("attackhitbox6")).GetComponent<Collider2D>();
+        Vector2 offset = (Vector2)Get(boss, "biteHitboxOffset");
+        Vector2 size = (Vector2)Get(boss, "biteHitboxSize");
+        float left = boss.transform.position.x - offset.x - size.x * 0.5f;
+        player.transform.position += new Vector3(left - 0.1f - body.bounds.max.x,
+            boss.transform.position.y - body.bounds.center.y, 0f);
+        Physics2D.SyncTransforms();
+        Assert.Less(body.bounds.max.x, left);
+        Assert.Greater(sword.bounds.max.x, left, "The weapon must actually overlap the attack.");
+        Set(player, "health", 100f);
+        Set(player, "isImmune", false);
+        Call(boss, "DealAttackDamage", offset, size);
+        Assert.AreEqual(100f, Get(player, "health"));
+    }
+
+    [Test]
+    public void BossBreathSensorCannotReceiveSwordDamage()
+    {
+        var sword = player.GetComponentInChildren(Script("attackhitbox6"));
+        var breath = Get(boss, "fireBreath");
+        int health = (int)Get(boss, "currentHealth");
+        Call(sword, "EnableDamage");
+        Call(sword, "DealDamage", Get(breath, "breathCollider"));
+        Assert.AreEqual(health, Get(boss, "currentHealth"));
+        Assert.AreEqual(1f, Time.timeScale);
+    }
+
+    [UnityTest]
+    public IEnumerator AirborneDiveTargetStillImpactsItsGroundWarning()
+    {
+        boss.enabled = true;
+        Phase(2);
+        Vector2 ground = (Vector2)Call(boss, "GetGroundPoint", boss.transform.position.x);
+        player.transform.position = new Vector3(ground.x, ground.y + 10f, 0f);
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "isImmune", false);
+        Set(player, "health", 100f);
+        Physics2D.SyncTransforms();
+        Coroutine dive = Attack("DiveBombRoutine");
+        float deadline = Time.time + 5f;
+        while (GameObject.Find("Lava Warning") == null && Time.time < deadline) yield return null;
+        var marker = GameObject.Find("Lava Warning");
+        Assert.IsNotNull(marker);
+        Vector2 warningPoint = marker.transform.position;
+        Assert.AreEqual(ground.y, warningPoint.y, 0.1f);
+        LineRenderer ring = marker.GetComponent<LineRenderer>();
+        foreach (int index in new[] { 0, 10, 20, 30 })
+            Assert.AreEqual((float)Get(boss, "impactRadius"), ring.GetPosition(index).magnitude, 0.01f);
+        yield return dive;
+        Assert.Less(Vector2.Distance(warningPoint, (Vector2)Get(boss, "LastImpactPoint")), 0.1f);
+        Assert.AreEqual(100f, Get(player, "health"), "Player above the impact circle must be safe.");
+        Assert.IsTrue(boss.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName("chronovflyinh"));
+    }
+
+    [Test]
+    public void FlightBelowTargetAltitudeAscendsInsteadOfDivingAway()
+    {
+        Set(boss, "isFlying", true);
+        boss.transform.position = player.transform.position;
+        Physics2D.SyncTransforms();
+        Call(boss, "AirMove");
+        Assert.Greater(boss.GetComponent<Rigidbody2D>().velocity.y, 0f);
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerDeathResetsBossAndCancelsWarnings()
+    {
+        Phase(3);
+        Set(boss, "currentHealth", 30);
+        GameObject hazard = new GameObject("Retry regression hazard");
+        Call(boss, "RegisterHazard", hazard);
+        Set(player, "isImmune", false);
+        Set(player, "health", 1f);
+        player.GetComponent<Rigidbody2D>().velocity = Vector2.right * 10f;
+        Call(player, "TakeDamage", 10);
+        Assert.AreEqual(100f, Get(player, "health"));
+        Assert.AreEqual(Get(boss, "maxHealth"), Get(boss, "currentHealth"));
+        Assert.AreEqual(1, Get(machine, "phase"));
+        Assert.AreEqual(0, Get(boss, "ActiveHazardCount"));
+        Assert.AreEqual(Vector2.zero, player.GetComponent<Rigidbody2D>().velocity);
+        yield return null;
+        Assert.IsTrue(hazard == null);
+    }
+
+    [UnityTest]
+    public IEnumerator DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack()
+    {
+        player.enabled = true;
+        Call(player, "Attack");
+        yield return new WaitForSeconds(0.18f);
+        player.enabled = false;
+        Assert.AreEqual(false, Get(player, "isAttacking"));
+        var sword = player.GetComponentInChildren(Script("attackhitbox6"));
+        int health = (int)Get(boss, "currentHealth");
+        Call(sword, "DealDamage", boss.GetComponent<Collider2D>());
+        Assert.AreEqual(health, Get(boss, "currentHealth"));
+        yield return new WaitForSeconds(0.6f);
+        player.enabled = true;
+        Call(player, "Attack");
+        Assert.AreEqual(true, Get(player, "isAttacking"));
+    }
+
+    [UnityTest]
+    public IEnumerator DeathOwnsVisualScaleAndDoesNotRestartAttacks()
+    {
+        var anim = boss.GetComponentInChildren<Animator>();
+        anim.Play("ChronovarIdle", 0, 0f);
+        anim.Update(0f);
+        var visual = boss.transform.Find("Visual");
+        Call(visual.GetComponent(Script("ChronovarVisualStabilizer")), "ApplyCurrentSprite");
+        Vector3 initial = visual.localScale;
+        Call(boss, "TakeDamage", 10000);
+        yield return new WaitForSecondsRealtime(0.5f);
+        Assert.IsFalse(anim.enabled);
+        Assert.Less(visual.localScale.y, initial.y * 0.96f);
+        Assert.IsFalse(((MonoBehaviour)visual.GetComponent(Script("ChronovarVisualStabilizer"))).enabled);
+    }
+
+    [UnityTest]
+    public IEnumerator LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects()
+    {
+        foreach (string scene in new[] { "LV5Scene1Final", "LV5SceneFight", "LV5SceneFight2" })
+        {
+            yield return SceneManager.LoadSceneAsync(scene);
+            yield return null;
+            Camera camera = Camera.main;
+            var zoom = camera.GetComponent(Script("CameraZoom"));
+            var backgrounds = UnityEngine.Object.FindObjectsOfType<SpriteRenderer>()
+                .Where(sprite => sprite.name.StartsWith("LV5S")).ToArray();
+            Assert.IsNotEmpty(backgrounds);
+            Bounds covered = backgrounds[0].bounds;
+            foreach (var background in backgrounds) covered.Encapsulate(background.bounds);
+            float arenaCeiling = backgrounds.OrderBy(background => background.bounds.center.y).First().bounds.max.y;
+            float originalAspect = camera.aspect;
+            foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f })
+            {
+                camera.aspect = aspect;
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    camera.orthographicSize = 9f;
+                    camera.transform.position = covered.center + new Vector3(side * 100f, side * 100f, -10f);
+                    Call(zoom, "LateUpdate");
+                    float width = camera.orthographicSize * camera.aspect;
+                    float height = camera.orthographicSize;
+                    Vector3 position = camera.transform.position;
+                    Assert.GreaterOrEqual(position.x - width, covered.min.x, scene);
+                    Assert.LessOrEqual(position.x + width, covered.max.x, scene);
+                    Assert.GreaterOrEqual(position.y - height, covered.min.y, scene);
+                    Assert.LessOrEqual(position.y + height, covered.max.y, scene);
+                    Assert.Less(position.y + height, arenaCeiling, "The stacked background seam must stay out of view.");
+                }
+            }
+            camera.aspect = originalAspect;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerHealthDecorationFitsInsideTheGameView()
+    {
+        var health = (Component)Get(player, "healthBarUI");
+        var fill = (UnityEngine.UI.Image)Get(health, "healthbarfill");
+        var panel = (RectTransform)fill.transform.parent;
+        Canvas.ForceUpdateCanvases();
+        Vector3[] corners = new Vector3[4];
+        foreach (var image in panel.GetComponentsInChildren<UnityEngine.UI.Image>())
+        {
+            image.rectTransform.GetWorldCorners(corners);
+            foreach (Vector3 corner in corners)
+            {
+                Vector2 point = RectTransformUtility.WorldToScreenPoint(null, corner);
+                Assert.That(point.x, Is.InRange(0f, (float)Screen.width), image.name + " horizontal clipping");
+                Assert.That(point.y, Is.InRange(0f, (float)Screen.height), image.name + " vertical clipping");
+            }
+            Assert.IsFalse(image.raycastTarget, "Health art must not consume combat clicks.");
+        }
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator BreathVisualMatchesDamageAndRemainsUntilRecovery()
+    {
+        var breath = (MonoBehaviour)Get(boss, "fireBreath");
+        var collider = (PolygonCollider2D)Get(breath, "breathCollider");
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        foreach (float direction in new[] { -1f, 1f })
+        {
+            player.transform.position = boss.transform.position + Vector3.right * direction * 12f;
+            Physics2D.SyncTransforms();
+            Call(boss, "FacePlayer");
+            Call(breath, "ActivateBreath");
+            yield return new WaitForSeconds(1.1f);
+            Assert.IsTrue(collider.enabled, "Breath must remain active until the attack owner ends it.");
+            var visual = breath.GetComponentInChildren<MeshRenderer>();
+            Assert.IsTrue(visual.enabled);
+            Vector3[] vertices = visual.GetComponent<MeshFilter>().sharedMesh.vertices;
+            Vector2[] outline = collider.GetPath(0);
+            Assert.AreEqual(outline.Length, vertices.Length);
+            for (int i = 0; i < outline.Length; i++)
+                Assert.Less(Vector3.Distance(collider.transform.TransformPoint(outline[i]),
+                    visual.transform.TransformPoint(vertices[i])), 0.001f, "Visible flame must use its damage outline.");
+            Vector3 forward = collider.transform.TransformVector(Vector3.right).normalized;
+            Assert.Greater(forward.x * direction, 0f, "Breath should face the target on either side.");
+            Call(boss, "CancelAttacks");
+            Assert.IsFalse(collider.enabled);
+            Assert.IsFalse(visual.enabled);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce()
+    {
+        var sword = player.GetComponentInChildren(Script("attackhitbox6"));
+        var ui = boss.GetComponent(Script("ChronovarBossHealthUI"));
+        Canvas originalCanvas = boss.GetComponentInChildren<Canvas>();
+        int defeated = 0;
+        Action onDefeated = () => defeated++;
+        boss.GetType().GetEvent("Defeated").AddEventHandler(boss, onDefeated);
+        bool sawPhaseTwo = false;
+        bool sawPhaseThree = false;
+        while ((int)Get(boss, "currentHealth") > 0)
+        {
+            int previous = (int)Get(boss, "currentHealth");
+            Call(sword, "EnableDamage");
+            Call(sword, "DealDamage", boss.GetComponent<Collider2D>());
+            Call(sword, "DisableDamage");
+            Call(boss, "Update");
+            Call(ui, "Refresh");
+            int current = (int)Get(boss, "currentHealth");
+            Assert.Less(current, previous);
+            Assert.AreEqual(current / (float)(int)Get(boss, "maxHealth"), Get(ui, "HealthRatio"));
+            Assert.AreSame(originalCanvas, boss.GetComponentInChildren<Canvas>());
+            int phase = (int)Get(machine, "phase");
+            sawPhaseTwo |= phase == 2;
+            sawPhaseThree |= phase == 3;
+            yield return new WaitForSecondsRealtime(0.2f);
+        }
+        Assert.IsTrue(sawPhaseTwo);
+        Assert.IsTrue(sawPhaseThree);
+        yield return new WaitForSecondsRealtime(1.6f);
+        Assert.AreEqual(1, defeated);
+        Assert.IsTrue(boss == null);
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerBodyCannotPushStationaryBoss()
+    {
+        var bossBody = boss.GetComponent<Rigidbody2D>();
+        var playerBody = player.GetComponent<Rigidbody2D>();
+        var bossCollider = boss.GetComponent<Collider2D>();
+        var playerCollider = player.GetComponent<Collider2D>();
+        bossBody.velocity = Vector2.zero;
+        playerBody.gravityScale = 0f;
+        float contactX = bossCollider.bounds.min.x - playerCollider.bounds.extents.x;
+        Vector3 offset = playerCollider.bounds.center - player.transform.position;
+        player.transform.position = new Vector3(contactX - 0.1f, bossCollider.bounds.center.y, 0f) - offset;
+        Physics2D.SyncTransforms();
+        Vector2 start = bossBody.position;
+        bool contacted = false;
+        for (int i = 0; i < 30; i++)
+        {
+            playerBody.velocity = Vector2.right * 10f;
+            yield return new WaitForFixedUpdate();
+            contacted |= playerCollider.IsTouching(bossCollider);
+        }
+        Assert.IsTrue(contacted, "The test must actually collide with the boss.");
+        Assert.Less(Vector2.Distance(start, bossBody.position), 0.01f);
+    }
+}

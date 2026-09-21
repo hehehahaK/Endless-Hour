@@ -19,11 +19,8 @@ public class Chronovar : MonoBehaviour
     public float flyHeight = 3f; // desired Y offset above player
     public bool isDead = false;
     public bool isAttacking = false;
-    public bool hasRecentlyTakenDamage = false;
-    public float damageIntakeCooldown = 0.3f; // player can only hit every 0.3s
-    protected Atreus6PlayerSuperclassa playerController;
+    protected PlayerSuperclass playerController;
     public SpriteRenderer spriteRenderer;
-    public bool phase3AttackStarted = false;
 
     public Animator anim;
     public Rigidbody2D rb;
@@ -48,29 +45,137 @@ public class Chronovar : MonoBehaviour
     public LayerMask groundLayer; // bro needs access to layer :SOb:
     public float groundCheckDistance = 5f;
     public bool isGrounded = false;
-    void Start()
+    [Header("Phase 3")]
+    public float lavaWarningDuration = 0.8f;
+    public float lavaVolleyWarningDuration = 0.55f;
+    public float lavaSpawnHeight = 8f;
+    public float lavaImpactRadius = 1.75f;
+    public int lavaDamage = 25;
+    public float phase3Recovery = 0.65f;
+    [Header("Attack hit areas")]
+    public Vector2 biteHitboxOffset = new Vector2(4.2f, 0.2f);
+    public Vector2 biteHitboxSize = new Vector2(5.5f, 3.5f);
+    public Vector2 lungeHitboxOffset = new Vector2(4.5f, 0f);
+    public Vector2 lungeHitboxSize = new Vector2(7f, 4f);
+    public Vector2 tailHitboxOffset = Vector2.zero;
+    public Vector2 tailHitboxSize = new Vector2(14f, 5f);
+    public float diveWarningDuration = 0.6f;
+    public float lungeStartTime = 0.25f;
+    public float lungeEndTime = 0.65f;
+    public float flightClearance = 1.5f;
+    public Vector2 LastImpactPoint { get; private set; }
+    public event System.Action Defeated;
+    private Vector3 spawnPosition;
+    private bool spawnFacing;
+    private bool animationWaitSucceeded;
+    [Header("Death feedback")]
+    public float deathDuration = 1.5f;
+    private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
+    private readonly List<GameObject> spawnedHazards = new List<GameObject>();
+    private Collider2D bodyCollider;
+    private float fireSpawnLocalX;
+    private ChronovarBossHealthUI bossHealthUI;
+    void Awake()
     {
+        spawnPosition = transform.position;
         currentHealth = maxHealth;
         rb = GetComponent<Rigidbody2D>();
-        anim = GetComponent<Animator>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.useFullKinematicContacts = true;
+        bodyCollider = GetComponent<Collider2D>();
+        rb.gravityScale = 1f;
+        anim = GetComponentInChildren<Animator>(true);
         stateMachine = GetComponent<ChronovarStateMachine>();
+        if (player == null)
+        {
+            PlayerSuperclass target = FindObjectOfType<PlayerSuperclass>();
+            if (target != null) player = target.transform;
+        }
         if (player != null)
-            playerController = player.GetComponent<Atreus6PlayerSuperclassa>();
+            playerController = player.GetComponent<PlayerSuperclass>();
         else
             Debug.LogError("Chronovar: 'player' is not assigned in the Inspector.");
-        spriteRenderer = GetComponent<SpriteRenderer>();
+        spriteRenderer = GetComponentInChildren<SpriteRenderer>(true);
+        spawnFacing = spriteRenderer != null && spriteRenderer.flipX;
+        bossHealthUI = GetComponent<ChronovarBossHealthUI>();
+        if (bossHealthUI == null) bossHealthUI = gameObject.AddComponent<ChronovarBossHealthUI>();
+        if (fireBreath == null) fireBreath = GetComponentInChildren<ChronovarFireBreath>(true);
+        if (fireBreath != null)
+        {
+            fireBreath.player = player;
+            if (fireSpawnPoint == null) fireSpawnPoint = fireBreath.transform;
+        }
+        if (fireSpawnPoint != null) fireSpawnLocalX = Mathf.Abs(fireSpawnPoint.localPosition.x);
     }
 
     // Raycasts downward against groundLayer; keeps the isGrounded flag meaningful.
     private bool CheckGrounded()
     {
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundLayer);
+        Collider2D body = GetComponent<Collider2D>();
+        Vector2 origin = body != null
+            ? new Vector2(body.bounds.center.x, body.bounds.min.y + 0.05f)
+            : (Vector2)transform.position;
+        RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, Mathf.Min(groundCheckDistance, 0.2f), groundLayer);
         isGrounded = hit.collider != null;
         return isGrounded;
     }
 
+    private void FixedUpdate()
+    {
+        if (isDead || !rb.simulated) return;
+        Vector2 velocity = rb.velocity;
+        // Kinematic bodies ignore gravity and collision impulses. Apply gravity
+        // ourselves, then sweep the boss body so it stops at the actual floor.
+        velocity += Physics2D.gravity * rb.gravityScale * Time.fixedDeltaTime;
+        if (velocity.y < 0f)
+            velocity.y = -GroundTravel(-velocity.y * Time.fixedDeltaTime) / Time.fixedDeltaTime;
+        if (Mathf.Abs(velocity.x) > 0.001f)
+            velocity.x = Mathf.Sign(velocity.x) * HorizontalTravel(Mathf.Abs(velocity.x) * Time.fixedDeltaTime,
+                Mathf.Sign(velocity.x)) / Time.fixedDeltaTime;
+        rb.velocity = velocity;
+    }
+
+    private float GroundTravel(float distance)
+    {
+        if (bodyCollider == null) return distance;
+        var filter = new ContactFilter2D();
+        filter.SetLayerMask(groundLayer);
+        filter.useTriggers = false;
+        int count = bodyCollider.Cast(Vector2.down, filter, groundHits, distance + 0.02f);
+        for (int i = 0; i < count; i++)
+        {
+            if (groundHits[i].normal.y > 0.5f)
+                distance = Mathf.Min(distance, Mathf.Max(0f, groundHits[i].distance - 0.01f));
+        }
+        return distance;
+    }
+
+    private void MoveWithGroundCheck(Vector2 position)
+    {
+        float descent = rb.position.y - position.y;
+        if (descent > 0f) position.y = rb.position.y - GroundTravel(descent);
+        float horizontal = position.x - rb.position.x;
+        if (Mathf.Abs(horizontal) > 0.001f)
+            position.x = rb.position.x + Mathf.Sign(horizontal) * HorizontalTravel(Mathf.Abs(horizontal), Mathf.Sign(horizontal));
+        rb.MovePosition(position);
+    }
+
+    private float HorizontalTravel(float distance, float direction)
+    {
+        if (bodyCollider == null) return distance;
+        var filter = new ContactFilter2D();
+        filter.SetLayerMask(groundLayer);
+        filter.useTriggers = false;
+        int count = bodyCollider.Cast(Vector2.right * direction, filter, groundHits, distance + 0.02f);
+        for (int i = 0; i < count; i++)
+            if (groundHits[i].normal.x * direction < -0.5f)
+                distance = Mathf.Min(distance, Mathf.Max(0f, groundHits[i].distance - 0.01f));
+        return distance;
+    }
+
     void Update()
     {
+        if (isDead || stateMachine == null) return;
         if (currentHealth <= maxHealth * phase3Threshold && stateMachine.phase < 3)
         {
             stateMachine.ChangeState(stateMachine.phase3State);
@@ -82,45 +187,161 @@ public class Chronovar : MonoBehaviour
             stateMachine.phase = 2;
         }
         UpdateMovementAnim();
-        if (isAttacking)
+    }
+
+    public void CancelAttacks()
+    {
+        StopAllCoroutines();
+        if (anim != null) anim.speed = 1f;
+        if (fireBreath != null) fireBreath.DeactivateBreath();
+        DestroySpawnedHazards();
+        isAttacking = false;
+        isLanding = false;
+        hasDealtDamage = false;
+        if (rb != null) rb.velocity = Vector2.zero;
+        ReturnToLocomotion();
+    }
+
+    private void FinishAttack()
+    {
+        isAttacking = false;
+        isLanding = false;
+        rb.velocity = Vector2.zero;
+        ReturnToLocomotion();
+    }
+
+    public void ReturnToLocomotion()
+    {
+        if (isDead || isAttacking || isLanding || anim == null || !anim.enabled) return;
+        string state = isFlying ? "chronovflyinh" : "ChronovarIdle";
+        anim.SetBool("isFlying", isFlying);
+        if (!anim.GetCurrentAnimatorStateInfo(0).IsName(state)) PlayState(state);
+    }
+
+    public void ResetEncounter()
+    {
+        CancelAttacks();
+        isDead = false;
+        isEnraged = false;
+        isFlying = false;
+        currentHealth = maxHealth;
+        transform.position = spawnPosition;
+        rb.position = spawnPosition;
+        rb.simulated = true;
+        rb.gravityScale = 1f;
+        if (bodyCollider != null) bodyCollider.enabled = true;
+        if (spriteRenderer != null) { spriteRenderer.color = Color.white; spriteRenderer.flipX = spawnFacing; }
+        if (anim != null) { anim.enabled = true; anim.speed = 1f; }
+        ChronovarVisualStabilizer visual = GetComponentInChildren<ChronovarVisualStabilizer>(true);
+        if (visual != null) { visual.enabled = true; visual.ApplyCurrentSprite(); }
+        if (stateMachine != null) stateMachine.ResetToPhaseOne();
+        ReturnToLocomotion();
+        if (bossHealthUI != null) bossHealthUI.Refresh();
+        Physics2D.SyncTransforms();
+    }
+
+    private void BeginAttack()
+    {
+        hasDealtDamage = false;
+        isAttacking = true;
+        rb.velocity = new Vector2(0f, isFlying ? 0f : rb.velocity.y);
+    }
+
+    public void FacePlayer()
+    {
+        if (player == null || spriteRenderer == null) return;
+        bool facesRight = player.position.x > transform.position.x;
+        spriteRenderer.flipX = facesRight;
+        if (fireSpawnPoint != null)
         {
-            rb.velocity = Vector2.zero;
-        }
-        else
-        {
-            // Re-arm contact damage between attacks so the dragon can hit more than once.
-            hasDealtDamage = false;
+            Vector3 local = fireSpawnPoint.localPosition;
+            local.x = facesRight ? fireSpawnLocalX : -fireSpawnLocalX;
+            fireSpawnPoint.localPosition = local;
         }
     }
+
+    private void PlayState(string stateName)
+    {
+        if (anim == null) return;
+        anim.Play(stateName, 0, 0f);
+        anim.Update(0f);
+    }
+
+    private IEnumerator WaitForState(string stateName, float normalizedTime)
+    {
+        animationWaitSucceeded = false;
+        if (anim == null) yield break;
+        float timeout = 5f;
+        while (timeout > 0f)
+        {
+            AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(0);
+            if (info.IsName(stateName) && info.normalizedTime >= normalizedTime)
+            { animationWaitSucceeded = true; yield break; }
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+    }
+
+    public void RegisterHazard(GameObject hazard)
+    {
+        if (hazard != null && !spawnedHazards.Contains(hazard)) spawnedHazards.Add(hazard);
+    }
+
+    public void UnregisterHazard(GameObject hazard)
+    {
+        spawnedHazards.Remove(hazard);
+    }
+
+    public int ActiveHazardCount
+    {
+        get
+        {
+            spawnedHazards.RemoveAll(item => item == null);
+            return spawnedHazards.Count;
+        }
+    }
+
+    private void DestroySpawnedHazards()
+    {
+        for (int i = spawnedHazards.Count - 1; i >= 0; i--)
+            if (spawnedHazards[i] != null) Destroy(spawnedHazards[i]);
+        spawnedHazards.Clear();
+    }
+
+    private void OnDisable() { CancelAttacks(); }
 
     // MOVEMENT  LOGIC
     public IEnumerator FireBreathRoutine()
     {
-        anim.SetTrigger("Breath");
-
-        isAttacking = true;
-
+        if (isDead || isAttacking || player == null || fireBreath == null) yield break;
+        BeginAttack();
+        FacePlayer();
+        PlayState("chronovarFlyAttack");
+        yield return WaitForState("chronovarFlyAttack", 0.18f);
+        if (!animationWaitSucceeded) { FinishAttack(); yield break; }
         fireBreath.ActivateBreath();
-
-        yield return new WaitForSeconds(1.2f); // breath duration
-
-        isAttacking = false;
+        yield return WaitForState("chronovarFlyAttack", 0.78f);
+        fireBreath.DeactivateBreath();
+        yield return WaitForState("chronovarFlyAttack", 0.96f);
+        FinishAttack();
     }
 
 
     private void UpdateMovementAnim()
     {
+        if (anim == null) return;
         // If Chronovar is moving , play moving animation
         anim.SetBool("isMoving", rb.velocity.magnitude > 0.05f); // value of the velocity > 0.05f -> moves else howa idle
+        ReturnToLocomotion();
     }
     public void GroundMove()
     {
-        if (!player) return;
+        if (!player || isDead) return;
 
         // STOP moving 
         if (isAttacking || isLanding)
         {
-            rb.velocity = Vector2.zero;
+            rb.velocity = new Vector2(0f, rb.velocity.y);
             return;
         }
 
@@ -128,7 +349,7 @@ public class Chronovar : MonoBehaviour
         if ((player.position.x - transform.position.x) > 0) { direction = 1f; }
         else { direction = -1f; }
 
-        spriteRenderer.flipX = direction > 0; // face left if player is on left   
+        FacePlayer();
 
         rb.velocity = new Vector2(direction * moveSpeed, rb.velocity.y); // keep current Y velocity (gravity)
     }
@@ -136,38 +357,29 @@ public class Chronovar : MonoBehaviour
     public void AirMove()
     {
         if (!player || isLanding || isAttacking) return;
-
-        Vector2 target = new Vector2(player.position.x, player.position.y + flyHeight);
-        Vector2 toTarget = target - (Vector2)transform.position;
-        float distance = toTarget.magnitude;
-
-        if (distance < hoverDistance - hoverTolerance)
-        {
-            rb.velocity = -toTarget.normalized * moveSpeed;
-        }
-        // TOO FAR
-        else if (distance > hoverDistance + hoverTolerance)
-        {
-            rb.velocity = toTarget.normalized * moveSpeed;
-        }
-        // IDEAL ZONE 
-        else
-        {
-            rb.velocity = Vector2.zero;
-        }
-
-        spriteRenderer.flipX = toTarget.x > 0;
-        anim.SetBool("isFlying", true);
+        Vector2 ground;
+        if (!TryGetGroundPoint(transform.position.x, out ground)) { rb.velocity = Vector2.zero; return; }
+        float feetOffset = bodyCollider != null ? transform.position.y - bodyCollider.bounds.min.y : 0f;
+        float targetY = ground.y + feetOffset + Mathf.Max(flightClearance, flyHeight);
+        float dx = player.position.x - transform.position.x;
+        float side = Mathf.Abs(dx) > 0.1f ? Mathf.Sign(dx) : (spriteRenderer.flipX ? 1f : -1f);
+        float vx = Mathf.Abs(dx) > hoverDistance + hoverTolerance ? side * moveSpeed :
+            Mathf.Abs(dx) < hoverDistance - hoverTolerance ? -side * moveSpeed : 0f;
+        rb.velocity = new Vector2(vx, Mathf.Clamp((targetY - transform.position.y) * 2f, -moveSpeed, moveSpeed));
+        rb.gravityScale = 0f;
+        FacePlayer();
+        ReturnToLocomotion();
     }
     // PHASE 1 ATTACKS
     public IEnumerator LandRoutine()
     {
+        if (isDead) yield break;
         isLanding = true;
         isFlying = false;
         isAttacking = true;
 
         rb.gravityScale = 1f;
-        anim.SetTrigger("Land");
+        PlayState("chronoDiveBomb");
         //  downward movement
         rb.velocity = Vector2.down * 12f;
 
@@ -185,31 +397,11 @@ public class Chronovar : MonoBehaviour
 
         anim.SetBool("isFlying", false);
 
-        isLanding = false;
-        isAttacking = false;
+        FinishAttack();
     }
-
-    public void Phase1Attack1()
-    {
-        Debug.Log("Chronovar Boss Phase 1 Attack 2 executed. CHRONO LUNGE ");
-        StartCoroutine(StopAttack(4f));
-    }
-    public void Phase1Attack2()
-    {
-        Debug.Log("Chronovar Boss Phase 1 Attack 2 executed. Tail SWEEP");
-        StartCoroutine(StopAttack(5f));
-    }
-
 
     // PHASE 2 ATTACKS
 
-
-    public void Phase2Attack1()
-    {
-        Debug.Log("Cdragon BREATHH");
-
-        StartCoroutine(StopAttack(5f));
-    }
     public void Phase2Attack2()
     {
         Debug.Log("Chronovar Dive Bomb");
@@ -218,156 +410,287 @@ public class Chronovar : MonoBehaviour
     }
     public IEnumerator DiveBombRoutine()
     {
-        isAttacking = true;
+        if (isDead || isAttacking || player == null) yield break;
+        Vector2 impactPoint;
+        if (!TryGetGroundPoint(player.position.x, out impactPoint)) yield break;
+        BeginAttack();
         isLanding = true;
+        rb.gravityScale = 0f;
         rb.velocity = Vector2.zero;
-
-        // Hover above player
-        Vector2 hoverPos = new Vector2(player.position.x, player.position.y + 2f); // tweak hover
-        float hoverSpeed = 3f;
+        float feetOffset = bodyCollider != null ? transform.position.y - bodyCollider.bounds.min.y : 0f;
+        Vector2 landingRoot = impactPoint + Vector2.up * feetOffset;
+        Vector2 hoverPos = landingRoot + Vector2.up * Mathf.Max(2f, flightClearance);
+        PlayState("chronovflyinh");
         float hoverTimeout = 3f;
         while (Vector2.Distance(rb.position, hoverPos) > 0.1f && hoverTimeout > 0f)
         {
-            rb.MovePosition(Vector2.MoveTowards(rb.position, hoverPos, hoverSpeed * Time.fixedDeltaTime));
+            MoveWithGroundCheck(Vector2.MoveTowards(rb.position, hoverPos, Mathf.Max(moveSpeed, 8f) * Time.fixedDeltaTime));
             hoverTimeout -= Time.fixedDeltaTime;
             yield return new WaitForFixedUpdate();
         }
-
-        yield return new WaitForSeconds(0.2f); // slight telegraph
-
-        // Dive down
-        Vector2 diveTarget = new Vector2(player.position.x, player.position.y); // dive target
-        float diveSpeedLocal = 8f;
+        if (Vector2.Distance(rb.position, hoverPos) > 0.2f) { FinishAttack(); yield break; }
+        ChronovarLavaWarning warning = ChronovarLavaWarning.Create(this, impactPoint, impactRadius);
+        yield return new WaitForSeconds(diveWarningDuration);
+        PlayState("chronoDiveBomb");
         float diveTimeout = 3f;
-        while (Vector2.Distance(rb.position, diveTarget) > 0.1f && diveTimeout > 0f)
+        while (Vector2.Distance(rb.position, landingRoot) > 0.1f && diveTimeout > 0f)
         {
-            rb.MovePosition(Vector2.MoveTowards(rb.position, diveTarget, diveSpeedLocal * Time.fixedDeltaTime));
+            MoveWithGroundCheck(Vector2.MoveTowards(rb.position, landingRoot, diveSpeed * Time.fixedDeltaTime));
             diveTimeout -= Time.fixedDeltaTime;
             yield return new WaitForFixedUpdate();
         }
+        if (warning != null) warning.Remove();
+        if (Vector2.Distance(rb.position, landingRoot) > 0.2f) { FinishAttack(); yield break; }
+        LastImpactPoint = impactPoint;
+        PlayState("chronoBOMB");
+        Collider2D[] impactHits = Physics2D.OverlapCircleAll(impactPoint, impactRadius);
+        foreach (Collider2D h in impactHits)
+        {
+            PlayerSuperclass ps = CombatHurtboxes.Player(h);
+            if (ps != null)
+            {
+                ps.TakeDamage(diveBombDamage);
+                break;
+            }
+        }
 
-        anim.SetTrigger("DiveBomB");
-
-        // Slight pause on the ground
         yield return new WaitForSeconds(0.8f);
-
-        // Reset state
-        isAttacking = false;
-        isLanding = false;
+        FinishAttack();
     }
 
 
 
-    public IEnumerator Phase3Attack1Routine()
+    public IEnumerator Phase3EntryRoutine()
     {
-        if (isAttacking) yield break;   // safety lock
-
-        isAttacking = true;
-        isFlying = false;
-
-        anim.SetTrigger("Wrath");
-
-        yield return new WaitForSeconds(0.5f);
-
-        // SPAWN ONE LAVA
-        Vector2 spawnPos = new Vector2(player.position.x, player.position.y + 5f);
-        GameObject lava = Instantiate(
-            lavaProjectilePrefab,
-            spawnPos,
-            Quaternion.Euler(0f, 0f, 90f)
-        );
-
-        Rigidbody2D lavaRb = lava.GetComponent<Rigidbody2D>();
-        lavaRb.velocity = Vector2.down * lavaFallSpeed;
-
-        Destroy(lava, 5f);
-
-        // WAIT A BIT FOR IMPACT FEEL
-        yield return new WaitForSeconds(0.6f);
-
-        // 🔥 THIS IS WHAT YOU WERE MISSING
-        yield return StartCoroutine(LandRoutine());
-
-        // HARD LOCK: NEVER FLY AGAIN
+        if (isDead || player == null) yield break;
+        BeginAttack();
         isFlying = false;
         rb.gravityScale = 1f;
+        anim.SetBool("isFlying", false);
+        if (!CheckGrounded()) yield return LandRoutine();
+        if (isDead) yield break;
+        BeginAttack();
+        FacePlayer();
+        PlayState("chronovarRoar");
+        yield return WaitForState("chronovarRoar", 0.92f);
+        FinishAttack();
+    }
 
-        isAttacking = false;
+    public IEnumerator Phase3AttackRoutine(int pattern)
+    {
+        if (isDead || isAttacking || player == null || lavaProjectilePrefab == null) yield break;
+        BeginAttack();
+        FacePlayer();
+        int drops = pattern == 1 ? 3 : 1;
+        float warning = drops > 1 ? lavaVolleyWarningDuration : lavaWarningDuration;
+        for (int i = 0; i < drops && !isDead; i++)
+        {
+            Vector2 target;
+            if (!TryGetGroundPoint(player.position.x, out target)) break;
+            PlayState("chronovarRoar");
+            // One complete cast anticipation per locked drop.
+            float castLength = anim != null ? anim.GetCurrentAnimatorStateInfo(0).length : 1f;
+            if (anim != null) anim.speed = castLength * 0.45f / Mathf.Max(0.05f, warning);
+            ChronovarLavaWarning marker = ChronovarLavaWarning.Create(this, target, lavaImpactRadius);
+            yield return new WaitForSeconds(warning);
+            if (isDead) yield break;
+            if (anim != null) anim.speed = 1f;
+            SpawnLava(target, marker);
+        }
+        float resolveTimeout = 3f;
+        while (ActiveHazardCount > 0 && resolveTimeout > 0f)
+        {
+            resolveTimeout -= Time.deltaTime;
+            yield return null;
+        }
+        yield return new WaitForSeconds(phase3Recovery);
+        FinishAttack();
+    }
+
+    public IEnumerator Phase3Attack1Routine()
+    {
+        yield return Phase3AttackRoutine(0);
+    }
+
+    private Vector2 GetGroundPoint(float x)
+    {
+        Vector2 point;
+        return TryGetGroundPoint(x, out point) ? point : new Vector2(x, transform.position.y);
+    }
+
+    private bool TryGetGroundPoint(float x, out Vector2 point)
+    {
+        Collider2D playerBody = player != null ? player.GetComponent<Collider2D>() : null;
+        float feetY = playerBody != null ? playerBody.bounds.min.y : transform.position.y;
+        // Search below the target's feet; overhead platforms are not dive targets.
+        Vector2 origin = new Vector2(x, feetY + 0.25f);
+        var filter = new ContactFilter2D();
+        filter.SetLayerMask(groundLayer);
+        filter.useTriggers = false;
+        int count = Physics2D.Raycast(origin, Vector2.down, filter, groundHits, 100f);
+        for (int i = 0; i < count; i++)
+            if (groundHits[i].normal.y > 0.5f)
+            { point = groundHits[i].point + Vector2.up * 0.05f; return true; }
+        point = Vector2.zero;
+        return false;
+    }
+
+    private void SpawnLava(Vector2 target, ChronovarLavaWarning marker)
+    {
+        GameObject lava = Instantiate(lavaProjectilePrefab, target + Vector2.up * lavaSpawnHeight, Quaternion.Euler(0f, 0f, 90f));
+        LAVA projectile = lava.GetComponent<LAVA>();
+        if (projectile == null) projectile = lava.AddComponent<LAVA>();
+        projectile.Configure(this, target, lavaFallSpeed, lavaDamage, lavaImpactRadius);
+        projectile.SetWarning(marker);
     }
 
 
     public void TakeDamage(int damage)
     {
 
-        if (isDead) return;
+        if (isDead || damage <= 0) return;
 
-        currentHealth -= damage;
+        currentHealth = Mathf.Max(0, currentHealth - damage);
+        if (bossHealthUI != null) bossHealthUI.Refresh();
 
         if (currentHealth <= 0)
             Die();
     }
-    protected IEnumerator DamageIntakeCooldown() // dh cooldown l damage el enemy so that bro doesnt die in one sec
-    {
-        hasRecentlyTakenDamage = true;
-        yield return new WaitForSeconds(damageIntakeCooldown);
-        hasRecentlyTakenDamage = false;
-    }
     public void Die()
     {
+        if (isDead) return;
         isDead = true;
+        CancelAttacks();
+        if (stateMachine != null) stateMachine.enabled = false;
+        foreach (Collider2D hitbox in GetComponentsInChildren<Collider2D>()) hitbox.enabled = false;
+        if (rb != null) rb.simulated = false;
+        if (anim != null) anim.enabled = false;
+        ChronovarVisualStabilizer stabilizer = GetComponentInChildren<ChronovarVisualStabilizer>();
+        if (stabilizer != null) stabilizer.enabled = false;
+        StartCoroutine(DeathFeedbackRoutine());
+    }
 
-        rb.velocity = Vector2.zero;
-        
-        Destroy(gameObject, 2f);
-        
+    private IEnumerator DeathFeedbackRoutine()
+    {
+        Transform visual = spriteRenderer != null ? spriteRenderer.transform : transform;
+        Vector3 startScale = visual.localScale;
+        float elapsed = 0f;
+        while (elapsed < deathDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, deathDuration));
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.color = Color.Lerp(new Color(1f, 0.2f, 0.05f, 1f), new Color(0.15f, 0.02f, 0.02f, 0f), t);
+                visual.localScale = Vector3.Lerp(startScale, startScale * 0.75f, t);
+            }
+            yield return null;
+        }
+        Defeated?.Invoke();
+        Destroy(gameObject);
     }
     public void OnCollisionStay2D(Collision2D collision)
     {
-        if (!collision.gameObject.CompareTag("Player")) return;
-
-        // Player damages Chronovar
-        if (playerController.isAttacking && !hasRecentlyTakenDamage)
-        {
-            TakeDamage(playerController.AttackDamage);
-            StartCoroutine(DamageIntakeCooldown());
-        }
-
-        // Chronovar damages Player (ONCE per attack)
-        if (!isAttacking || hasDealtDamage) return;
-
-        playerController.TakeDamage(attackDamage);
-        hasDealtDamage = true;
+        // Body contact is physical separation only. Attack routines own damage so
+        // colliding sprites cannot hurt or move the boss outside an active hit area.
     }
 
 
-    public IEnumerator StopAttack(float duration)
-    {
-        isAttacking = false;
-        yield return new WaitForSeconds(duration);
-        anim.SetTrigger("Phase2");
-
-    }
     public IEnumerator Phase1TailRoutine()
     {
-        isAttacking = true;
+        if (isDead || isAttacking || player == null) yield break;
+        BeginAttack();
         rb.velocity = Vector2.zero;
 
-        anim.SetTrigger("Tail");
-
-        yield return new WaitForSeconds(1f); // duration of tail sweep
-
-        isAttacking = false;
+        FacePlayer();
+        PlayState("chronoSweep");
+        yield return WaitForState("chronoSweep", 0.55f);
+        if (!animationWaitSucceeded) { FinishAttack(); yield break; }
+        DealAttackDamage(tailHitboxOffset, tailHitboxSize);
+        yield return WaitForState("chronoSweep", 0.95f);
+        FinishAttack();
     }
 
     public IEnumerator Phase1LungeRoutine()
     {
-        isAttacking = true;
-        rb.velocity = Vector2.zero;
+        if (isDead || isAttacking || player == null) yield break;
+        BeginAttack();
+        FacePlayer();
+        Vector2 lockedTarget = new Vector2(player.position.x, rb.position.y);
+        PlayState("chronovarlunge");
+        yield return WaitForState("chronovarlunge", lungeStartTime);
+        if (!animationWaitSucceeded) { FinishAttack(); yield break; }
+        float timeout = 3f;
+        while (timeout > 0f && anim.GetCurrentAnimatorStateInfo(0).IsName("chronovarlunge") &&
+            anim.GetCurrentAnimatorStateInfo(0).normalizedTime < lungeEndTime)
+        {
+            float direction = spriteRenderer.flipX ? 1f : -1f;
+            float remaining = Mathf.Max(0f, (lockedTarget.x - rb.position.x) * direction - stoppingDistance * 0.65f);
+            float step = Mathf.Min(remaining, moveSpeed * 2.2f * Time.fixedDeltaTime);
+            step = HorizontalTravel(step, direction);
+            Vector2 center = AttackCenter(lungeHitboxOffset);
+            DealDamageInBox(center + Vector2.right * direction * step * 0.5f,
+                lungeHitboxSize + Vector2.right * step);
+            rb.velocity = new Vector2(direction * step / Time.fixedDeltaTime, rb.velocity.y);
+            timeout -= Time.fixedDeltaTime;
+            yield return new WaitForFixedUpdate();
+        }
+        rb.velocity = new Vector2(0f, rb.velocity.y);
+        yield return WaitForState("chronovarlunge", 0.92f);
+        FinishAttack();
+    }
 
-        anim.SetTrigger("Lunge");
+    public IEnumerator Phase1BiteRoutine()
+    {
+        if (isDead || isAttacking || player == null) yield break;
+        BeginAttack();
+        rb.velocity = new Vector2(0f, rb.velocity.y);
+        FacePlayer();
+        PlayState("chronobite");
+        yield return WaitForState("chronobite", 0.48f);
+        if (!animationWaitSucceeded) { FinishAttack(); yield break; }
+        DealAttackDamage(biteHitboxOffset, biteHitboxSize);
+        yield return WaitForState("chronobite", 0.92f);
+        FinishAttack();
+    }
 
-        yield return new WaitForSeconds(2f); // duration of lunge
+    private Vector2 AttackCenter(Vector2 localOffset)
+    {
+        float direction = spriteRenderer != null && spriteRenderer.flipX ? 1f : -1f;
+        return (Vector2)transform.position + new Vector2(localOffset.x * direction, localOffset.y);
+    }
 
-        isAttacking = false;
+    private void DealAttackDamage(Vector2 localOffset, Vector2 size)
+    {
+        DealDamageInBox(AttackCenter(localOffset), size);
+    }
+
+    private void DealDamageInBox(Vector2 center, Vector2 size)
+    {
+        if (isDead || hasDealtDamage || player == null) return;
+        foreach (Collider2D hit in Physics2D.OverlapBoxAll(center, size, 0f))
+        {
+            PlayerSuperclass target = CombatHurtboxes.Player(hit);
+            if (target == null) continue;
+            target.TakeDamage(attackDamage);
+            hasDealtDamage = true;
+            return;
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        DrawAttackBox(biteHitboxOffset, biteHitboxSize, new Color(1f, 0.3f, 0.1f, 0.35f));
+        DrawAttackBox(lungeHitboxOffset, lungeHitboxSize, new Color(1f, 0.75f, 0.1f, 0.3f));
+        DrawAttackBox(tailHitboxOffset, tailHitboxSize, new Color(0.8f, 0.15f, 1f, 0.25f));
+    }
+
+    private void DrawAttackBox(Vector2 offset, Vector2 size, Color color)
+    {
+        Gizmos.color = color;
+        Vector2 center = Application.isPlaying ? AttackCenter(offset) : (Vector2)transform.position + offset;
+        Gizmos.DrawCube(center, size);
+        Gizmos.color = new Color(color.r, color.g, color.b, 0.9f);
+        Gizmos.DrawWireCube(center, size);
     }
 }

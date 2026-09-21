@@ -9,9 +9,26 @@ public class changeScene : MonoBehaviour
 
     private bool hasLoaded = false; // prevent multiple loads
 
-    void Update()
+    private void Awake()
     {
-        if (chronovar == null && !hasLoaded)
+        if (chronovar == null)
+        {
+            Debug.LogError("changeScene requires a Chronovar reference.", this);
+            enabled = false;
+            return;
+        }
+
+        if (sceneIndex < 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
+        {
+            Debug.LogError("changeScene has an invalid build index: " + sceneIndex, this);
+            enabled = false;
+        }
+        chronovar.Defeated += OnBossDefeated;
+    }
+
+    private void OnBossDefeated()
+    {
+        if (isActiveAndEnabled && !hasLoaded)
         {
             hasLoaded = true;
             StartCoroutine(LoadScene());
@@ -21,8 +38,13 @@ public class changeScene : MonoBehaviour
     private IEnumerator LoadScene()
     {
         // small delay
-        yield return new WaitForSeconds(0.1f);
+        yield return new WaitForSecondsRealtime(0.1f);
 
-        SceneManager.LoadScene(sceneIndex);
+        yield return SceneManager.LoadSceneAsync(sceneIndex);
+    }
+
+    private void OnDestroy()
+    {
+        if (chronovar != null) chronovar.Defeated -= OnBossDefeated;
     }
 }

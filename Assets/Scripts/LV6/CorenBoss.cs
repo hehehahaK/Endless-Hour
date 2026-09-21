@@ -45,6 +45,27 @@ public class CorenBoss : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (!scene.name.StartsWith("LV6"))
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        playerTransform = FindObjectOfType<Atreus6PlayerSuperclassa>()?.transform;
+    }
+
     void Update()
     {
         if (stateMachine != null)

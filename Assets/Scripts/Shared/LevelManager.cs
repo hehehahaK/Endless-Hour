@@ -14,7 +14,15 @@ public class LevelManager : MonoBehaviour
 
     public void RespawnPlayer()
     {
+        if (player == null) return;
+        PlayerSuperclass combatant = player.GetComponent<PlayerSuperclass>();
+        if (combatant != null) combatant.CancelCombat();
+        Rigidbody2D body = player.GetComponent<Rigidbody2D>();
+        if (body != null) { body.velocity = Vector2.zero; body.angularVelocity = 0f; }
         player.position = CurrentCheckpoint;
+        foreach (Chronovar boss in FindObjectsOfType<Chronovar>())
+            if (boss.gameObject.scene == player.gameObject.scene) boss.ResetEncounter();
+        Physics2D.SyncTransforms();
     }
 
     public void SetCheckpoint(Vector3 newCheckpoint)

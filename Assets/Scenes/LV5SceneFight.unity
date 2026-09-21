@@ -133,7 +133,6 @@ GameObject:
   m_Component:
   - component: {fileID: 49716010}
   - component: {fileID: 49716009}
-  - component: {fileID: 49716008}
   m_Layer: 0
   m_Name: LV5S (1)
   m_TagString: Untagged
@@ -141,19 +140,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &49716008
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 49716007}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 0}
 --- !u!212 &49716009
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -257,7 +243,7 @@ PrefabInstance:
     - target: {fileID: 2666434925893765257, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
       propertyPath: anim
       value: 
-      objectReference: {fileID: 1351063064}
+      objectReference: {fileID: 0}
     - target: {fileID: 2666434925893765257, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
       propertyPath: player
       value: 
@@ -269,7 +255,7 @@ PrefabInstance:
     - target: {fileID: 2666434925893765257, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
       propertyPath: spriteRenderer
       value: 
-      objectReference: {fileID: 1351063065}
+      objectReference: {fileID: 0}
     - target: {fileID: 9080536372343937416, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
       propertyPath: m_RootOrder
       value: 2
@@ -330,7 +316,6 @@ GameObject:
   m_Component:
   - component: {fileID: 679497871}
   - component: {fileID: 679497870}
-  - component: {fileID: 679497869}
   m_Layer: 0
   m_Name: LV5S (2)
   m_TagString: Untagged
@@ -338,19 +323,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &679497869
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 679497868}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 0}
 --- !u!212 &679497870
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1083,16 +1055,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 725b88282b2eca64da97ce73fb360b77, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!95 &1351063064 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 9080536372343937422, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
-  m_PrefabInstance: {fileID: 376903014}
-  m_PrefabAsset: {fileID: 0}
---- !u!212 &1351063065 stripped
-SpriteRenderer:
-  m_CorrespondingSourceObject: {fileID: 9080536372343937423, guid: c8ec89408b753634c8b51cd9e6f38a99, type: 3}
-  m_PrefabInstance: {fileID: 376903014}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1391651590
 GameObject:
   m_ObjectHideFlags: 0
@@ -1306,7 +1268,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1999414859}
   - component: {fileID: 1999414858}
-  - component: {fileID: 1999414860}
   m_Layer: 0
   m_Name: LV5S
   m_TagString: Untagged
@@ -1381,19 +1342,6 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1999414860
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1999414857}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 0}
 --- !u!1 &2088415313
 GameObject:
   m_ObjectHideFlags: 0
@@ -1404,7 +1352,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2088415316}
   - component: {fileID: 2088415315}
-  - component: {fileID: 2088415314}
   m_Layer: 0
   m_Name: LV5S (3)
   m_TagString: Untagged
@@ -1412,19 +1359,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2088415314
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2088415313}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 0}
 --- !u!212 &2088415315
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1908,6 +1842,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cf5e6855db1ab3448901270a27c4998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  hitStopDuration: 0.08
+  cameraShakeAmount: 0.06
 --- !u!1 &2579111296806714562
 GameObject:
   m_ObjectHideFlags: 0
@@ -1939,7 +1875,7 @@ Animator:
   m_GameObject: {fileID: 2579111296806714562}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: e612809d9147e7646903d122a21de5a8, type: 2}
+  m_Controller: {fileID: 9100000, guid: d7b50f8a8e3ff2b48aff87838bdec0eb, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -2075,10 +2011,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 2579111296806714562}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96eda6316c3c47b43978031f05879b0b, type: 3}
+  m_Script: {fileID: 11500000, guid: d35975b57e737b6448e1fee153555780, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  slashVFX: {fileID: 2579111296028792274}
+  currentSpeed: 0
   moveSpeed: 5
   jumpHeight: 6
   Spacebar: 32
@@ -2090,14 +2026,29 @@ MonoBehaviour:
   whatIsGround:
     serializedVersion: 2
     m_Bits: 128
+  grounded: 0
+  anim: {fileID: 0}
+  sr: {fileID: 0}
+  rb: {fileID: 0}
+  speedBoostTime: 0
   originalMoveSpeed: 5
   speedBoostDuration: 10
+  speedBoosted: 0
   health: 100
   maxHealth: 100
   healthBarUI: {fileID: 350276145}
+  normalAttackDamage: 5
   AttackDamage: 5
-  isImmune: 0
+  BoostDuration: 30
+  BoostTime: 0
   isBoosted: 0
+  isImmune: 0
+  flickerTime: 0
+  flickerDuration: 0.1
+  immunityTime: 0
   immunityDuration: 1.5
   attackDuration: 1
   isAttacking: 0
+  isBlocking: 0
+  slashVFX: {fileID: 2579111296028792274}
+  keepBetweenScenes: 0

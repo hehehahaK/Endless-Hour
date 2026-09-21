@@ -1,0 +1,4 @@
+{
+    "name": "EndlessHour.Level5.Tests",
+    "optionalUnityReferences": ["TestAssemblies"]
+}

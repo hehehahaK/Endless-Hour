@@ -90,7 +90,7 @@ public class PlayerSuperclass : MonoBehaviour
 
     public virtual void FixedUpdate()
     {
-        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround);
+        grounded = groundCheck != null && Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround);
     }
 
     // ---- Update helpers (override individually in subclasses) ----
@@ -201,13 +201,23 @@ public class PlayerSuperclass : MonoBehaviour
         isAttacking = false;
     }
 
+    public virtual void CancelCombat()
+    {
+        StopAllCoroutines();
+        isAttacking = false;
+        if (attackHitbox != null) attackHitbox.DisableDamage();
+        if (slashVFX != null) slashVFX.SetActive(false);
+    }
+
+    protected virtual void OnDisable() { CancelCombat(); }
+
     // Called from an animation event at the moment the swing connects.
     public virtual void OnAttackConnect()
     {
         if (attackHitbox != null) attackHitbox.EnableDamage();
     }
 
-    public void PlaySlashVFX()
+    public virtual void PlaySlashVFX()
     {
         if (slashVFX != null)
         {
@@ -265,6 +275,7 @@ public class PlayerSuperclass : MonoBehaviour
     {
         health += healAmount;
         if (health > maxHealth) health = maxHealth;
+        if (healthBarUI != null) healthBarUI.updateHealthBar();
     }
 
     public virtual void AttackBoost(int boostAmount)

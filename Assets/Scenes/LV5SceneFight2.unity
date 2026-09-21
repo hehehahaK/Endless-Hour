@@ -133,7 +133,6 @@ GameObject:
   m_Component:
   - component: {fileID: 49716010}
   - component: {fileID: 49716009}
-  - component: {fileID: 49716008}
   m_Layer: 0
   m_Name: LV5S (1)
   m_TagString: Untagged
@@ -141,19 +140,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &49716008
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 49716007}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 2579111296806714572}
 --- !u!212 &49716009
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -314,7 +300,6 @@ GameObject:
   m_Component:
   - component: {fileID: 679497871}
   - component: {fileID: 679497870}
-  - component: {fileID: 679497869}
   m_Layer: 0
   m_Name: LV5S (2)
   m_TagString: Untagged
@@ -322,19 +307,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &679497869
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 679497868}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 2579111296806714572}
 --- !u!212 &679497870
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1264,7 +1236,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1999414859}
   - component: {fileID: 1999414858}
-  - component: {fileID: 1999414860}
   m_Layer: 0
   m_Name: LV5S
   m_TagString: Untagged
@@ -1339,19 +1310,6 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1999414860
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1999414857}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 2579111296806714572}
 --- !u!1 &2088415313
 GameObject:
   m_ObjectHideFlags: 0
@@ -1362,7 +1320,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2088415316}
   - component: {fileID: 2088415315}
-  - component: {fileID: 2088415314}
   m_Layer: 0
   m_Name: LV5S (3)
   m_TagString: Untagged
@@ -1370,19 +1327,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2088415314
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2088415313}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 49125d816f4060a4395855b72a9ebf09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  playerScript: {fileID: 2579111296806714572}
 --- !u!212 &2088415315
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1897,7 +1841,7 @@ Animator:
   m_GameObject: {fileID: 2579111296806714562}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: e612809d9147e7646903d122a21de5a8, type: 2}
+  m_Controller: {fileID: 9100000, guid: d7b50f8a8e3ff2b48aff87838bdec0eb, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0

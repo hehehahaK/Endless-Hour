@@ -19,11 +19,16 @@ public class Healthbar : MonoBehaviour
     public Gradient colorgradientwowowoow;
     
 
-    Atreus6PlayerSuperclassa playerHealth;
+    PlayerSuperclass playerHealth;
 
     void Start()
     {
-        playerHealth = FindObjectOfType<Atreus6PlayerSuperclassa>();
+        playerHealth = FindObjectOfType<PlayerSuperclass>();
+        if (playerHealth == null || healthbarfill == null)
+        {
+            enabled = false;
+            return;
+        }
         float initialRatio = (float)playerHealth.health / playerHealth.maxHealth;
         this.targetFillAmount = initialRatio;
         this.currentFillAmount = initialRatio;

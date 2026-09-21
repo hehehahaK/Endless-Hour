@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class attackhitbox6 : MonoBehaviour
 {
+    public float hitStopDuration = 0.08f;
+    public float cameraShakeAmount = 0.06f;
+
     private PlayerSuperclass player; // base type: works for any player (Atreus5 / Atreus6 / ...)
     private bool canDamage = false;
 
@@ -24,15 +27,26 @@ public class attackhitbox6 : MonoBehaviour
 
     private void DealDamage(Collider2D collision)
     {
-        if (canDamage && player != null && collision.CompareTag("CorenEnemy"))
+        if (!canDamage || player == null) return;
+
+        // Coren (LV6 boss)
+        CorenBoss coren = collision.GetComponentInParent<CorenBoss>();
+        if (coren != null && CombatHurtboxes.IsBody(collision, coren))
         {
-            CorenBoss coren = collision.GetComponent<CorenBoss>();
-            if (coren != null)
-            {
-                coren.TakeDamage(player.AttackDamage);
-                HitStop6.Execute(0.6f,0.15f); 
-                canDamage = false;
-            }
+            coren.TakeDamage(player.AttackDamage);
+            HitStop6.Execute(hitStopDuration, cameraShakeAmount);
+            canDamage = false;
+            return;
+        }
+
+        // Chronovar (LV5 boss) — same melee + hitstop treatment
+        Chronovar chronovar = collision.GetComponentInParent<Chronovar>();
+        if (chronovar != null && !chronovar.isDead && CombatHurtboxes.IsBody(collision, chronovar))
+        {
+            chronovar.TakeDamage(player.AttackDamage);
+            HitStop6.Execute(hitStopDuration, cameraShakeAmount);
+            canDamage = false;
+            return;
         }
     }
 

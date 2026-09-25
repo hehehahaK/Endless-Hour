@@ -22,6 +22,7 @@ public class changeScene : MonoBehaviour
         {
             Debug.LogError("changeScene has an invalid build index: " + sceneIndex, this);
             enabled = false;
+            return;
         }
         chronovar.Defeated += OnBossDefeated;
     }

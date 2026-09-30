@@ -1269,7 +1269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9972a634ee38ce94d8ccfe27493d06c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  clockHandPrefab: {fileID: 956069965}
+  clockHandPrefab: {fileID: 1788101080229677249, guid: a8a7c852242326a40b026f78fb818452, type: 3}
   clockSweepDamage: 25
   clockSweepRadius: 4
   clockSweepDuration: 1.5

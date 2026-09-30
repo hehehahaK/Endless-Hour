@@ -30,12 +30,16 @@ public class CorenBoss : MonoBehaviour
     private string clockHandPrefabPath = "clocksweep";
     private string auraBurstSpritesheetPath = "Sprites/AuraBurst";
     
-    void Start()
+    void Awake()
     {
         currentHealth = maxHealth;
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
         stateMachine = GetComponent<CorenStateMachine>();
+    }
+
+    void Start()
+    {
         DontDestroyOnLoad(gameObject);
 
         // Find player in new scene
@@ -116,7 +120,8 @@ public class CorenBoss : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
-        currentHealth -= damage;
+        if (damage <= 0 || currentHealth <= 0) return;
+        currentHealth = Mathf.Max(0, currentHealth - damage);
         Debug.Log("Coren took " + damage + " damage. Health: " + currentHealth);
 
         // Check for phase transition

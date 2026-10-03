@@ -32,6 +32,7 @@ public class CorenMovement : MonoBehaviour
 
     void Update()
     {
+        if (playerTransform == null) return;
         UpdateMovement();
         UpdateAirborneState();
     }

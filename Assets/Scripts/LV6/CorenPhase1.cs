@@ -39,6 +39,7 @@ public class CorenPhase1 : CorenState
 
     private void TimeReversal()
     {
+        if (coren.playerTransform == null || timeReversalBoxPrefab == null) return;
         coren.anim.SetTrigger("Attack1");
         StartCoroutine(TimeReversalSequence());
     }

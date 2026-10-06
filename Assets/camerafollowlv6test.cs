@@ -15,10 +15,11 @@ public class camerafollowlv6test : MonoBehaviour
     void Start()
     {
         // Find player in new scene
-        target = FindObjectOfType<Atreus6PlayerSuperclassa>()?.transform;
+        if (target == null) target = FindObjectOfType<Atreus6PlayerSuperclassa>()?.transform;
     }
     void LateUpdate()
     {
+        if (target == null) return;
         Vector3 desiredPosition = target.position + offset;
         Vector3 smoothedPosition = Vector3.Lerp(transform.position, desiredPosition, smoothSpeed);
 

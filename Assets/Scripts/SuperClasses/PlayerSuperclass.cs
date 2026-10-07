@@ -290,6 +290,7 @@ public class PlayerSuperclass : MonoBehaviour
 
     public virtual void speedBoost(int boostAmount)
     {
+        speedBoostTime = 0f;
         if (!speedBoosted)
         {
             moveSpeed += boostAmount;
@@ -302,7 +303,7 @@ public class PlayerSuperclass : MonoBehaviour
     public virtual void SpecialBoost(int boostAmount)
     {
         normalAttackDamage += boostAmount;
-        AttackDamage = normalAttackDamage;
+        AttackDamage += boostAmount;
         Debug.Log("Permanent Attack Damage Upgrade: " + AttackDamage);
     }
 }

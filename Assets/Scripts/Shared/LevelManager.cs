@@ -9,7 +9,7 @@ public class LevelManager : MonoBehaviour
 
     void Start()
     {
-        CurrentCheckpoint = player.position;
+        if (player != null) CurrentCheckpoint = player.position;
     }
 
     public void RespawnPlayer()
@@ -29,8 +29,8 @@ public class LevelManager : MonoBehaviour
     {
         CurrentCheckpoint = newCheckpoint;
     }
-        public void SetCheckpoint(Transform checkpointTransform)
+    public void SetCheckpoint(Transform checkpointTransform)
     {
-        CurrentCheckpoint = checkpointTransform.position;
+        if (checkpointTransform != null) SetCheckpoint(checkpointTransform.position);
     }
 }

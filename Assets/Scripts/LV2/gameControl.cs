@@ -31,11 +31,12 @@ public class GameControl : MonoBehaviour
 
     void CheckForWin()
     {
+        if (pieces == null || pieces.Length == 0) return;
         int correctPieces = 0;// counter for the peoces in the correct position
 
         foreach (Transform piece in pieces) //loop 3la kol peice f le array
         {
-            //
+            if (piece == null) return;
             // Use an angle tolerance instead of exact float equality (eulerAngles drift to 359.999/0.001)
             if (Mathf.Abs(Mathf.DeltaAngle(piece.rotation.eulerAngles.z, 0f)) < 1f)//Quaternion->rotaion data
             {

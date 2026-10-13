@@ -253,7 +253,7 @@ public class PlayerSuperclass : MonoBehaviour
     // Send a DMG value to subtract from health; respawns via LevelManager on death.
     public virtual void TakeDamage(int damage)
     {
-        if (isImmune) return;
+        if (damage <= 0 || isImmune) return;
 
         health -= damage;
         health = Mathf.Clamp(health, 0f, maxHealth);
@@ -273,6 +273,7 @@ public class PlayerSuperclass : MonoBehaviour
 
     public virtual void Heal(int healAmount)
     {
+        if (healAmount <= 0) return;
         health += healAmount;
         if (health > maxHealth) health = maxHealth;
         if (healthBarUI != null) healthBarUI.updateHealthBar();

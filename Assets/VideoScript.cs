@@ -7,7 +7,7 @@ public class VideoScript : MonoBehaviour
     public VideoPlayer videoPlayer; // assign your VideoPlayer component
     public int sceneIndex; // scene to load after video
 
-    private void Start()
+    private void OnEnable()
     {
         if (videoPlayer != null)
         {
@@ -21,9 +21,19 @@ public class VideoScript : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (videoPlayer != null) videoPlayer.loopPointReached -= OnVideoEnd;
+    }
+
     private void OnVideoEnd(VideoPlayer vp)
     {
-        // Switch scene when video finishes
+        vp.loopPointReached -= OnVideoEnd;
+        if (sceneIndex < 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
+        {
+            Debug.LogError("Invalid cutscene destination " + sceneIndex, this);
+            return;
+        }
         SceneManager.LoadScene(sceneIndex);
     }
 }

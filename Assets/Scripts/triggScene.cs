@@ -11,6 +11,11 @@ public class triggScene : MonoBehaviour
     {
         if (!hasLoaded && other.CompareTag("Player")) // change tag if needed
         {
+            if (sceneIndex < 0 || sceneIndex >= SceneManager.sceneCountInBuildSettings)
+            {
+                Debug.LogError("Invalid exit destination " + sceneIndex, this);
+                return;
+            }
             hasLoaded = true;
             StartCoroutine(LoadScene());
         }
@@ -19,7 +24,7 @@ public class triggScene : MonoBehaviour
     private IEnumerator LoadScene()
     {
         // Optional delay before switching
-        yield return new WaitForSeconds(0.1f);
+        yield return new WaitForSecondsRealtime(0.1f);
 
         SceneManager.LoadScene(sceneIndex);
     }

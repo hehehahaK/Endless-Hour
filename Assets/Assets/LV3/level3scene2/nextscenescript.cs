@@ -6,12 +6,18 @@ using UnityEngine.SceneManagement;
 public class nextscenescript : MonoBehaviour
 {
     public int sceneIndexToLoad;
+    private bool loading;
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-    if (other.CompareTag("Player"))
-        {   
-            SceneManager.LoadScene(sceneIndexToLoad);
-            
+        if (loading || !other.CompareTag("Player")) return;
+        if (sceneIndexToLoad < 0 || sceneIndexToLoad >= SceneManager.sceneCountInBuildSettings)
+        {
+            Debug.LogError("Invalid level exit " + sceneIndexToLoad, this);
+            return;
         }
+
+        loading = true;
+        SceneManager.LoadScene(sceneIndexToLoad);
     }
 }

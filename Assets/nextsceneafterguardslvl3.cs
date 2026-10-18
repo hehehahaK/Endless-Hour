@@ -10,22 +10,19 @@ public class nextsceneafterguardslvl3 : MonoBehaviour
 
     public int sceneIndexToLoad; 
 
+    private bool loading;
+
     private void OnTriggerEnter2D(Collider2D other)
     {
-        
-        if (other.CompareTag("Player"))
+        if (loading || !other.CompareTag("Player")) return;
+        if (guard1 != null || guard2 != null) return;
+        if (sceneIndexToLoad < 0 || sceneIndexToLoad >= SceneManager.sceneCountInBuildSettings)
         {
-            
-            if (guard1 == null && guard2 == null)
-            {
-                Debug.Log("Loading next level");
-                SceneManager.LoadScene(sceneIndexToLoad);
-            }
-            else
-            {
-                
-                Debug.Log("The targets are still alive, u need to kill them so u can leave.");
-            }
+            Debug.LogError("Invalid level exit " + sceneIndexToLoad, this);
+            return;
         }
+
+        loading = true;
+        SceneManager.LoadScene(sceneIndexToLoad);
     }
 }

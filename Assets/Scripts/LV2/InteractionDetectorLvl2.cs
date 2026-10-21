@@ -8,18 +8,30 @@ public class InteractionDetectorLvl2 : MonoBehaviour
     private IInteractableLvl2 interactableInRange = null;
     public GameObject interactionIconn;
 
-    // Start is called before the first frame update
-    void Start()
+    private void OnDisable()
     {
-        interactionIconn.SetActive(false);
+        interactableInRange = null;
+        SetPrompt(false);
+    }
+
+    private void Start() => SetPrompt(false);
+
+    private void SetPrompt(bool visible)
+    {
+        if (interactionIconn != null) interactionIconn.SetActive(visible);
+    }
+
+    private bool HasTarget()
+    {
+        return interactableInRange is Behaviour target && target != null &&
+               target.isActiveAndEnabled && interactableInRange.CanInteract();
     }
 
     public void OnInteract(InputAction.CallbackContext context)
     {
-        if (context.performed)
-        {
-            interactableInRange?.Interact();
-        }
+        if (!context.performed) return;
+        if (HasTarget()) interactableInRange.Interact();
+        SetPrompt(HasTarget());
     }
 
     // Update is called once per frame
@@ -28,7 +40,7 @@ public class InteractionDetectorLvl2 : MonoBehaviour
         if (collision.TryGetComponent(out IInteractableLvl2 interactable) && interactable.CanInteract())
         {
             interactableInRange = interactable;
-            interactionIconn.SetActive(true);
+            SetPrompt(true);
         }
     }
 
@@ -37,7 +49,7 @@ public class InteractionDetectorLvl2 : MonoBehaviour
         if (collision.TryGetComponent(out IInteractableLvl2 interactable) && interactable == interactableInRange)
         {
             interactableInRange = null;
-            interactionIconn.SetActive(false);
+            SetPrompt(false);
         }
     }
 }

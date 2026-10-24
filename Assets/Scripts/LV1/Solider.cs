@@ -11,14 +11,14 @@ public class Solider : NewEnemyController
     public float attackDuration = 0.5f;
     private float attackTimer = 0f;
 
-    void Start()
+    public override void Start()
     {
         base.Start();
         stopped = false;
-        facingRight = !spriteRenderer.flipX;
+        facingRight = spriteRenderer != null && !spriteRenderer.flipX;
     }
 
-    void Update()
+    public override void Update()
     {
         base.Update();
 

@@ -82,21 +82,6 @@ public class royalguard : NewEnemyController
         // Do NOT reset hasHitPlayerThisAttack here, wait for the next MeleeAttack() call
     }
 
-    // REMOVED OnTriggerStay2D entirely to prevent the bug
-
-    public void TakeDamage(int damage)
-    {
-        if (isDead) return;
-
-        currentHealth -= damage;
-        Debug.Log("Guard Health: " + currentHealth);
-
-        if (currentHealth <= 0)
-        {
-            Die();
-        }
-    }
-
     public override void Die()
     {
         if (isDead) return;

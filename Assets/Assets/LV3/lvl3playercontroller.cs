@@ -14,13 +14,13 @@ public class lvl3playercontroller : PlayerSuperclass
     public bool hasDaggers = true; 
     private HashSet<GameObject> hitThisAttack = new HashSet<GameObject>(); 
 
-    void Start()
+    public override void Start()
     {
         base.Start();
         defaultGravity = rb.gravityScale;
     }
 
-    void Update()
+    public override void Update()
     {
         // 1. GRAVITY FIX
         if (isOnStairs) rb.gravityScale = 0f;
@@ -112,11 +112,6 @@ public class lvl3playercontroller : PlayerSuperclass
     {
         yield return new WaitForSeconds(attackDuration);
         isAttacking = false;
-    }
-
-    void FixedUpdate()
-    {
-        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround);
     }
 
     // --- COLLISION LOGIC ---

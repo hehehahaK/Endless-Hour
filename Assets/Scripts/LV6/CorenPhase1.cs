@@ -61,9 +61,10 @@ public class CorenPhase1 : CorenState
         Collider2D[] hits = Physics2D.OverlapCircleAll(boxPos, boxRadius);
         foreach (Collider2D hit in hits)
         {
-            if (hit.CompareTag("Player"))
+            var player = hit.GetComponentInParent<Atreus6PlayerSuperclassa>();
+            if (player != null)
             {
-                hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)boxDamageAmount);
+                player.TakeDamage((int)boxDamageAmount);
                 coren.currentHealth += (int)boxHealAmount;
                 coren.currentHealth = Mathf.Min(coren.currentHealth, coren.maxHealth);
                 Debug.Log("Coren healed for " + boxHealAmount);

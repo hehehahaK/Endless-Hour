@@ -93,9 +93,10 @@ public class CorenPhase2 : CorenState
             Collider2D[] hits = Physics2D.OverlapCircleAll(clockPos, clockSweepRadius);
             foreach (Collider2D hit in hits)
             {
-                if (hit.CompareTag("Player"))
+                var player = hit.GetComponentInParent<Atreus6PlayerSuperclassa>();
+                if (player != null)
                 {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)clockSweepDamage);
+                    player.TakeDamage((int)clockSweepDamage);
                     Debug.Log("Player hit by Clock Sweep!");
                     break;
                 }
@@ -148,9 +149,10 @@ public class CorenPhase2 : CorenState
             Collider2D[] hits = Physics2D.OverlapCircleAll(coren.transform.position, auraBurstRadius * (scale / auraBurstEndScale));
             foreach (Collider2D hit in hits)
             {
-                if (hit.CompareTag("Player"))
+                var player = hit.GetComponentInParent<Atreus6PlayerSuperclassa>();
+                if (player != null)
                 {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)auraBurstDamage);
+                    player.TakeDamage((int)auraBurstDamage);
                     Debug.Log("Player hit by Aura Burst!");
                     break;
                 }

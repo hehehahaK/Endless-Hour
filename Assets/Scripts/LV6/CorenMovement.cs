@@ -119,9 +119,11 @@ public class CorenMovement : MonoBehaviour
             Collider2D[] hits = Physics2D.OverlapCircleAll(markerPos, diveBombRadius);
             foreach (Collider2D hit in hits)
             {
-                if (hit.CompareTag("Player"))
+                var player = hit.GetComponentInParent<Atreus6PlayerSuperclassa>();
+                if (player != null)
                 {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)diveBombDamage);
+                    player.TakeDamage((int)diveBombDamage);
+                    break;
                 }
             }
             Destroy(diveBombMarker);

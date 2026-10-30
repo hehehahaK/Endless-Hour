@@ -28,6 +28,43 @@ public class Level5CombatTests
     {
         return target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Invoke(target, args);
     }
+    [Test]
+    public void SpeedPickupRefreshesDurationWithoutStacking()
+    {
+        float speed = (float)Get(player, "moveSpeed");
+        Call(player, "speedBoost", 2);
+        Set(player, "speedBoostTime", 9f);
+        Call(player, "speedBoost", 2);
+        Assert.AreEqual(0f, Get(player, "speedBoostTime"));
+        Assert.AreEqual(speed + 2f, Get(player, "moveSpeed"));
+    }
+
+    [Test]
+    public void PermanentUpgradeSurvivesTemporaryBonusExpiry()
+    {
+        int baseline = (int)Get(player, "normalAttackDamage");
+        Set(player, "AttackDamage", baseline);
+        Call(player, "AttackBoost", 3);
+        Call(player, "SpecialBoost", 2);
+        Assert.AreEqual(baseline + 5, Get(player, "AttackDamage"));
+        Set(player, "BoostTime", Get(player, "BoostDuration"));
+        Call(player, "HandleBoosts");
+        Assert.AreEqual(baseline + 2, Get(player, "AttackDamage"));
+    }
+
+    [Test]
+    public void InvalidHealthChangesDoNotGrantImmunityOrChangeHealth()
+    {
+        Set(player, "health", 50f);
+        Set(player, "isImmune", false);
+        Call(player, "TakeDamage", -10);
+        Call(player, "TakeDamage", 0);
+        Assert.IsFalse((bool)Get(player, "isImmune"));
+        Assert.AreEqual(50f, Get(player, "health"));
+        Call(player, "Heal", -10);
+        Assert.AreEqual(50f, Get(player, "health"));
+    }
+
     private void Phase(int number) { Call(machine, "ChangeState", Get(machine, "phase" + number + "State")); }
     private Coroutine Attack(string name) { return boss.StartCoroutine((IEnumerator)Call(boss, name)); }
 

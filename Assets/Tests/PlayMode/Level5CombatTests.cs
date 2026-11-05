@@ -65,6 +65,40 @@ public class Level5CombatTests
         Assert.AreEqual(50f, Get(player, "health"));
     }
 
+    [Test]
+    public void HiddenInventoryStacksExistingItemsAndRejectsOverflow()
+    {
+        var panel = new GameObject("Closed inventory");
+        panel.SetActive(false);
+        var item = ScriptableObject.CreateInstance(Script("Item"));
+        var other = ScriptableObject.CreateInstance(Script("Item"));
+        try
+        {
+            var manager = panel.AddComponent(Script("InventoryManager"));
+            var slot = panel.AddComponent(Script("InventorySlot"));
+            var slots = Array.CreateInstance(slot.GetType(), 1);
+            slots.SetValue(slot, 0);
+            Set(manager, "slots", slots);
+            var child = new GameObject("Stack", typeof(UnityEngine.UI.Image));
+            child.transform.SetParent(panel.transform);
+            var stack = child.AddComponent(Script("InventoryItem"));
+            Set(stack, "image", child.GetComponent<UnityEngine.UI.Image>());
+            Set(stack, "item", item);
+            Set(manager, "inventoryItemPrefab", child);
+
+            Assert.IsTrue((bool)Call(manager, "TryAddItem", item));
+            Assert.AreEqual(2, Get(stack, "stackCount"));
+            Assert.IsFalse((bool)Call(manager, "TryAddItem", other));
+            Assert.AreEqual(1, panel.transform.childCount);
+        }
+        finally
+        {
+            UnityEngine.Object.Destroy(panel);
+            UnityEngine.Object.Destroy(item);
+            UnityEngine.Object.Destroy(other);
+        }
+    }
+
     private void Phase(int number) { Call(machine, "ChangeState", Get(machine, "phase" + number + "State")); }
     private Coroutine Attack(string name) { return boss.StartCoroutine((IEnumerator)Call(boss, name)); }
 

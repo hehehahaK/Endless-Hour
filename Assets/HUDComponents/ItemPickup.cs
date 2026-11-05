@@ -11,10 +11,9 @@ public class ItemPickup : MonoBehaviour
     private bool playerNearby = false;
     public GameObject pickupPromptUI; // Optional: UI prompt showing "Press E"]
 
-    void start()
+    void Start()
     {
-
-            pickupPromptUI.SetActive(false);
+        if (pickupPromptUI != null) pickupPromptUI.SetActive(false);
     }
 
     void Update()
@@ -28,11 +27,13 @@ public class ItemPickup : MonoBehaviour
     void PickUp()
     {
         // Find the InventoryManager and add the item
-        InventoryManager inventoryManager = FindObjectOfType<InventoryManager>();
+        InventoryManager inventoryManager = FindObjectOfType<InventoryManager>(true);
         
         if (inventoryManager != null)
         {
-            inventoryManager.AddItem(item);
+            if (!inventoryManager.TryAddItem(item)) return;
+            playerNearby = false;
+            if (pickupPromptUI != null) pickupPromptUI.SetActive(false);
             Debug.Log("Picked up: " + item.itemName);
             Destroy(gameObject); // Remove item from world
         }
@@ -46,6 +47,7 @@ public class ItemPickup : MonoBehaviour
     {
         if (other.CompareTag("Player"))
         {
+            if (item == null) return;
             playerNearby = true;
             Debug.Log("Player is nearby item: " + item.itemName);
 

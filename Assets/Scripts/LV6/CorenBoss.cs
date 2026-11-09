@@ -72,7 +72,7 @@ public class CorenBoss : MonoBehaviour
 
     void Update()
     {
-        if (stateMachine != null)
+        if (currentHealth > 0 && stateMachine != null)
             stateMachine.Tick();
     }
 
@@ -179,6 +179,9 @@ public class CorenBoss : MonoBehaviour
 
     private void Die()
     {
+        StopAllCoroutines();
+        if (stateMachine != null) stateMachine.ChangeState(null);
+        if (TryGetComponent(out CorenMovement movement)) movement.enabled = false;
         Debug.Log("Coren died!");
         anim.SetTrigger("Death"); // Trigger your death animation
         StartCoroutine(DeathSequence());
@@ -190,6 +193,6 @@ public class CorenBoss : MonoBehaviour
         // Replace 2f with your actual animation length
         yield return new WaitForSeconds(2f);
         
-        gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 }

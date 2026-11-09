@@ -104,8 +104,14 @@ public class CorenMovement : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        if (diveBombMarker != null) Destroy(diveBombMarker);
+    }
+
     private void SpawnDiveBombMarker()
     {
+        if (diveBombMarkerPrefab == null) return;
         Vector3 playerPos = playerTransform.position;
         Vector3 markerPos = new Vector3(playerPos.x, -3.6f, 0);
         diveBombMarker = Instantiate(diveBombMarkerPrefab, markerPos, Quaternion.identity);

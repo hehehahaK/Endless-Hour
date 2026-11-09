@@ -25,6 +25,16 @@ public class CorenPhase2 : CorenState
     private float attackTimer = 8f;
     private int lastAttack = -1;
 
+    private GameObject clockHand;
+    private GameObject auraBurst;
+
+    public override void Exit()
+    {
+        StopAllCoroutines();
+        if (clockHand != null) Destroy(clockHand);
+        if (auraBurst != null) Destroy(auraBurst);
+    }
+
     public override void EnterState()
     {
         Debug.Log("Entered Coren Phase 2");
@@ -73,7 +83,7 @@ public class CorenPhase2 : CorenState
         }
 
         Vector3 clockPos = new Vector3(coren.transform.position.x, 0f, 0f);
-        GameObject clockHand = Instantiate(clockHandPrefab, clockPos, Quaternion.identity);
+        clockHand = Instantiate(clockHandPrefab, clockPos, Quaternion.identity);
         Debug.Log("Clock instantiated at " + clockPos);
         clockHand.SetActive(true);
 
@@ -123,7 +133,7 @@ public class CorenPhase2 : CorenState
             yield break;
         }
 
-        GameObject auraBurst = new GameObject("AuraBurst");
+        auraBurst = new GameObject("AuraBurst");
         auraBurst.transform.position = coren.transform.position;
         SpriteRenderer spriteRenderer = auraBurst.AddComponent<SpriteRenderer>();
         spriteRenderer.sortingOrder = -1;

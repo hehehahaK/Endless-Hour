@@ -16,6 +16,14 @@ public class CorenPhase1 : CorenState
     private float attackCooldown = 10f;
     private float attackTimer = 10f;
 
+    private GameObject box;
+
+    public override void Exit()
+    {
+        StopAllCoroutines();
+        if (box != null) Destroy(box);
+    }
+
     public override void EnterState()
     {
         Debug.Log("Entered Coren Phase 1");
@@ -48,7 +56,7 @@ public class CorenPhase1 : CorenState
     {
         Vector3 boxPos = coren.playerTransform.position;
         boxPos.y += 1f;
-        GameObject box = Instantiate(timeReversalBoxPrefab, boxPos, Quaternion.identity);
+        box = Instantiate(timeReversalBoxPrefab, boxPos, Quaternion.identity);
         box.transform.localScale = new Vector3(0.4f, 0.4f, 0.4f);
 
         box.SetActive(true);

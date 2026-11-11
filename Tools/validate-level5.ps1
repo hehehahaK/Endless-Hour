@@ -29,9 +29,14 @@ if ($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $resultPath)) {
 }
 [xml]$results = Get-Content -LiteralPath $resultPath -Raw
 $run = $results.'test-run'
-$expected = ([regex]::Matches((Get-Content (Join-Path $project 'Assets/Tests/PlayMode/Level5CombatTests.cs') -Raw), '(?m)^\s*\[(?:UnityTest|Test)\]')).Count
+$expected = 0
+$testDirectory = Join-Path $project 'Assets/Tests/PlayMode'
+foreach ($source in Get-ChildItem -LiteralPath $testDirectory -Filter '*Tests.cs' -File) {
+    $expected += [regex]::Matches((Get-Content -LiteralPath $source.FullName -Raw), '(?m)^\s*\[(?:UnityTest|Test)\]').Count
+}
+if ($expected -eq 0) { throw "No PlayMode tests found in $testDirectory" }
 if ($null -eq $run -or $run.result -ne 'Passed' -or [int]$run.failed -ne 0 -or
     [int]$run.skipped -ne 0 -or [int]$run.passed -ne $expected) {
     throw "Incomplete or failing suite; expected $expected passing tests. Inspect $resultPath"
 }
-Write-Output "Validated $expected/$expected Level 5 tests. Results: $resultPath"
+Write-Output "Validated $expected/$expected PlayMode tests. Results: $resultPath"

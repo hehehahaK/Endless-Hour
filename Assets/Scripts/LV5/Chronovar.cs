@@ -70,6 +70,23 @@ public class Chronovar : MonoBehaviour
     private bool animationWaitSucceeded;
     [Header("Death feedback")]
     public float deathDuration = 1.5f;
+    [SerializeField] private Shader emberShader;
+    private Material emberMaterial;
+    private float flashRemaining;
+    private const float HitDuration = 0.115f;
+
+    private void LateUpdate()
+    {
+        if (emberMaterial == null || flashRemaining <= 0f) return;
+        flashRemaining = Mathf.Max(0f, flashRemaining - Time.unscaledDeltaTime);
+        emberMaterial.SetFloat("_Hit", 0.72f * flashRemaining / HitDuration);
+    }
+
+    private void OnDestroy()
+    {
+        if (emberMaterial != null) Destroy(emberMaterial);
+    }
+
     private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
     private readonly List<GameObject> spawnedHazards = new List<GameObject>();
     private Collider2D bodyCollider;
@@ -96,6 +113,11 @@ public class Chronovar : MonoBehaviour
         else
             Debug.LogError("Chronovar: 'player' is not assigned in the Inspector.");
         spriteRenderer = GetComponentInChildren<SpriteRenderer>(true);
+        if (spriteRenderer != null && emberShader != null && emberShader.isSupported)
+        {
+            emberMaterial = new Material(emberShader);
+            spriteRenderer.sharedMaterial = emberMaterial;
+        }
         spawnFacing = spriteRenderer != null && spriteRenderer.flipX;
         bossHealthUI = GetComponent<ChronovarBossHealthUI>();
         if (bossHealthUI == null) bossHealthUI = gameObject.AddComponent<ChronovarBossHealthUI>();
@@ -186,7 +208,11 @@ public class Chronovar : MonoBehaviour
             stateMachine.ChangeState(stateMachine.phase2State);
             stateMachine.phase = 2;
         }
-        UpdateMovementAnim();
+        if (anim != null && anim.isActiveAndEnabled)
+        {
+            anim.SetBool("isMoving", Mathf.Abs(rb.velocity.x) > 0.05f);
+            ReturnToLocomotion();
+        }
     }
 
     public void CancelAttacks()
@@ -212,7 +238,7 @@ public class Chronovar : MonoBehaviour
 
     public void ReturnToLocomotion()
     {
-        if (isDead || isAttacking || isLanding || anim == null || !anim.enabled) return;
+        if (isDead || isAttacking || isLanding || anim == null || !anim.isActiveAndEnabled) return;
         string state = isFlying ? "chronovflyinh" : "ChronovarIdle";
         anim.SetBool("isFlying", isFlying);
         if (!anim.GetCurrentAnimatorStateInfo(0).IsName(state)) PlayState(state);
@@ -222,6 +248,12 @@ public class Chronovar : MonoBehaviour
     {
         CancelAttacks();
         isDead = false;
+        flashRemaining = 0f;
+        if (emberMaterial != null)
+        {
+            emberMaterial.SetFloat("_Hit", 0f);
+            emberMaterial.SetFloat("_Ash", 0f);
+        }
         isEnraged = false;
         isFlying = false;
         currentHealth = maxHealth;
@@ -262,7 +294,7 @@ public class Chronovar : MonoBehaviour
 
     private void PlayState(string stateName)
     {
-        if (anim == null) return;
+        if (anim == null || !anim.isActiveAndEnabled) return;
         anim.Play(stateName, 0, 0f);
         anim.Update(0f);
     }
@@ -327,31 +359,18 @@ public class Chronovar : MonoBehaviour
     }
 
 
-    private void UpdateMovementAnim()
-    {
-        if (anim == null) return;
-        // If Chronovar is moving , play moving animation
-        anim.SetBool("isMoving", rb.velocity.magnitude > 0.05f); // value of the velocity > 0.05f -> moves else howa idle
-        ReturnToLocomotion();
-    }
+    public float TailReach => tailHitboxOffset.x + tailHitboxSize.x * 0.5f;
+    public float BiteReach => biteHitboxOffset.x + biteHitboxSize.x * 0.5f;
+
     public void GroundMove()
     {
-        if (!player || isDead) return;
-
-        // STOP moving 
-        if (isAttacking || isLanding)
-        {
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-            return;
-        }
-
-        float direction;
-        if ((player.position.x - transform.position.x) > 0) { direction = 1f; }
-        else { direction = -1f; }
-
+        if (!player || isDead || isAttacking || isLanding) return;
         FacePlayer();
-
-        rb.velocity = new Vector2(direction * moveSpeed, rb.velocity.y); // keep current Y velocity (gravity)
+        float dx = player.position.x - transform.position.x;
+        float spacing = Mathf.Min(stoppingDistance, 0.85f * Mathf.Min(TailReach, BiteReach));
+        float remaining = Mathf.Max(0f, Mathf.Abs(dx) - spacing);
+        float speed = Mathf.Min(moveSpeed, remaining * 4f);
+        rb.velocity = new Vector2(Mathf.Sign(dx) * speed, rb.velocity.y);
     }
 
     public void AirMove()
@@ -363,8 +382,9 @@ public class Chronovar : MonoBehaviour
         float targetY = ground.y + feetOffset + Mathf.Max(flightClearance, flyHeight);
         float dx = player.position.x - transform.position.x;
         float side = Mathf.Abs(dx) > 0.1f ? Mathf.Sign(dx) : (spriteRenderer.flipX ? 1f : -1f);
-        float vx = Mathf.Abs(dx) > hoverDistance + hoverTolerance ? side * moveSpeed :
-            Mathf.Abs(dx) < hoverDistance - hoverTolerance ? -side * moveSpeed : 0f;
+        float error = Mathf.Abs(dx) - hoverDistance;
+        float drift = Mathf.Max(0f, Mathf.Abs(error) - hoverTolerance);
+        float vx = side * Mathf.Sign(error) * Mathf.Min(moveSpeed, drift * 2f);
         rb.velocity = new Vector2(vx, Mathf.Clamp((targetY - transform.position.y) * 2f, -moveSpeed, moveSpeed));
         rb.gravityScale = 0f;
         FacePlayer();
@@ -429,7 +449,8 @@ public class Chronovar : MonoBehaviour
             yield return new WaitForFixedUpdate();
         }
         if (Vector2.Distance(rb.position, hoverPos) > 0.2f) { FinishAttack(); yield break; }
-        ChronovarLavaWarning warning = ChronovarLavaWarning.Create(this, impactPoint, impactRadius);
+        ChronovarLavaWarning warning = ChronovarLavaWarning.Create(this, impactPoint, impactRadius,
+            diveWarningDuration + Vector2.Distance(hoverPos, landingRoot) / Mathf.Max(0.1f, diveSpeed));
         yield return new WaitForSeconds(diveWarningDuration);
         PlayState("chronoDiveBomb");
         float diveTimeout = 3f;
@@ -491,7 +512,8 @@ public class Chronovar : MonoBehaviour
             // One complete cast anticipation per locked drop.
             float castLength = anim != null ? anim.GetCurrentAnimatorStateInfo(0).length : 1f;
             if (anim != null) anim.speed = castLength * 0.45f / Mathf.Max(0.05f, warning);
-            ChronovarLavaWarning marker = ChronovarLavaWarning.Create(this, target, lavaImpactRadius);
+            ChronovarLavaWarning marker = ChronovarLavaWarning.Create(this, target, lavaImpactRadius,
+                warning + lavaSpawnHeight / Mathf.Max(0.1f, lavaFallSpeed));
             yield return new WaitForSeconds(warning);
             if (isDead) yield break;
             if (anim != null) anim.speed = 1f;
@@ -551,6 +573,7 @@ public class Chronovar : MonoBehaviour
         if (isDead || damage <= 0) return;
 
         currentHealth = Mathf.Max(0, currentHealth - damage);
+        flashRemaining = HitDuration;
         if (bossHealthUI != null) bossHealthUI.Refresh();
 
         if (currentHealth <= 0)
@@ -581,7 +604,10 @@ public class Chronovar : MonoBehaviour
             float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, deathDuration));
             if (spriteRenderer != null)
             {
-                spriteRenderer.color = Color.Lerp(new Color(1f, 0.2f, 0.05f, 1f), new Color(0.15f, 0.02f, 0.02f, 0f), t);
+                if (emberMaterial != null)
+                    emberMaterial.SetFloat("_Ash", Mathf.SmoothStep(0f, 1f, t));
+                else
+                    spriteRenderer.color = Color.Lerp(Color.white, Color.clear, t);
                 visual.localScale = Vector3.Lerp(startScale, startScale * 0.75f, t);
             }
             yield return null;

@@ -7,10 +7,12 @@ public class ChronovarPhase2 : ChronovarState
 
     public int NumberOfAttacks = 2;
     private float attackCooldown = 2.5f;
-    private float attackTimer = 0f;
+    private float attackTimer;
+    private bool diveNext;
 
     public override void EnterState()
     {
+        diveNext = false;
         chronovar.isFlying = true;
         chronovar.rb.gravityScale = 0f;
         chronovar.anim.SetBool("isFlying", true);
@@ -37,9 +39,10 @@ public class ChronovarPhase2 : ChronovarState
         attackTimer -= Time.deltaTime;
         if (attackTimer > 0) return;
 
-        int AttackDecision = Random.Range(0, Mathf.Clamp(NumberOfAttacks, 1, 2));
+        int attack = diveNext && NumberOfAttacks >= 2 ? 1 : 0;
+        diveNext = attack == 0;
 
-        switch (AttackDecision)
+        switch (attack)
         {
             case 0:
                 chronovar.StartCoroutine(chronovar.FireBreathRoutine());

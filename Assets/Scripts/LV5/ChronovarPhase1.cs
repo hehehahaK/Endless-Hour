@@ -1,18 +1,16 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class ChronovarPhase1 : ChronovarState
 {
     public int NumberOfAttacks = 3;
-    private float attackCooldown = 1f;
-    private float attackTimer = 0f;
+    private const float AttackCooldown = 1f;
+    private float attackTimer;
+    private int lastAttack;
 
     public override void EnterState()
     {
-        Debug.Log("Entered Chronovar Phase 1");
-        // Let the entrance and idle read before the first attack starts.
-        attackTimer = attackCooldown;
+        attackTimer = AttackCooldown;
+        lastAttack = -1;
         chronovar.isFlying = false;
         chronovar.rb.gravityScale = 1f;
         chronovar.ReturnToLocomotion();
@@ -20,49 +18,39 @@ public class ChronovarPhase1 : ChronovarState
 
     public override void UpdateState()
     {
-        if (chronovar == null || chronovar.player == null) return;
+        if (chronovar == null || chronovar.player == null || chronovar.isAttacking) return;
 
-        float dist = Vector2.Distance(chronovar.transform.position, chronovar.player.position);
-
-        // Only move if NOT attacking AND beyond stopping distance
-        if (chronovar.isAttacking) return;
-        if (dist > chronovar.stoppingDistance)
-        {
-            chronovar.GroundMove();
-        }
-        else
-        {
-            chronovar.rb.velocity = new Vector2(0f, chronovar.rb.velocity.y);
-        }
-
-        HandleAttackLogic(); // << ADD THIS
-    }
-
-    void HandleAttackLogic()
-    {
-        if (chronovar.isAttacking) return;
-        if (Vector2.Distance(chronovar.transform.position, chronovar.player.position) > chronovar.shortRange) return;
-
+        chronovar.GroundMove();
+        float gap = Mathf.Abs(chronovar.player.position.x - chronovar.transform.position.x);
+        if (gap > chronovar.shortRange) return;
         attackTimer -= Time.deltaTime;
-        if (attackTimer > 0) return;
+        if (attackTimer > 0f) return;
 
-        int AttackDecision = Random.Range(0, Mathf.Clamp(NumberOfAttacks, 1, 3));
-
-        switch (AttackDecision)
+        int attack = ChooseAttack(gap);
+        if (attack < 0) return;
+        attackTimer = AttackCooldown;
+        switch (attack)
         {
-            case 0:
-                chronovar.StartCoroutine(chronovar.Phase1TailRoutine());
-                break;
-            case 1:
-                chronovar.StartCoroutine(chronovar.Phase1LungeRoutine());
-                break;
-            case 2:
-                chronovar.StartCoroutine(chronovar.Phase1BiteRoutine());
-                break;
+            case 0: chronovar.StartCoroutine(chronovar.Phase1TailRoutine()); break;
+            case 1: chronovar.StartCoroutine(chronovar.Phase1LungeRoutine()); break;
+            case 2: chronovar.StartCoroutine(chronovar.Phase1BiteRoutine()); break;
         }
-
-        attackTimer = attackCooldown;
     }
 
-
+    private int ChooseAttack(float gap)
+    {
+        // Reserve the lunge for closing space. At melee range vary the strike
+        // without repeating the previous move when another can reach.
+        bool tail = gap <= chronovar.TailReach;
+        bool bite = NumberOfAttacks >= 3 &&
+            gap >= chronovar.biteHitboxOffset.x - chronovar.biteHitboxSize.x * 0.5f &&
+            gap <= chronovar.BiteReach;
+        if (tail && bite)
+            lastAttack = lastAttack == 0 ? 2 : lastAttack == 2 ? 0 : Random.value < 0.5f ? 0 : 2;
+        else if (bite) lastAttack = 2;
+        else if (tail) lastAttack = 0;
+        else if (NumberOfAttacks >= 2) lastAttack = 1;
+        else return -1;
+        return lastAttack;
+    }
 }

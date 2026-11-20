@@ -24,13 +24,13 @@ public class ChronovarPhase3 : ChronovarState
         // Wait until the current attack finishes, then fire the next on a cooldown.
         if (chronovar.isAttacking) return;
 
-        chronovar.FacePlayer();
+        chronovar.GroundMove();
 
         attackTimer -= Time.deltaTime;
         if (attackTimer > 0f) return;
 
         float distance = Vector2.Distance(chronovar.transform.position, chronovar.player.position);
-        if (distance <= chronovar.shortRange * 0.55f && attackIndex % 3 == 2)
+        if (distance <= chronovar.TailReach && attackIndex % 3 == 2)
             chronovar.StartCoroutine(chronovar.Phase1TailRoutine());
         else
             chronovar.StartCoroutine(chronovar.Phase3AttackRoutine(attackIndex % 2));

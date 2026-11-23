@@ -2,8 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+[DefaultExecutionOrder(100)]
 public class ChronovarFireBreath : MonoBehaviour
 {
+    [SerializeField] private Shader flameShader;
     public int damage = 10;
     public PolygonCollider2D breathCollider;
     public float extendDuration = 0.5f;
@@ -49,22 +51,51 @@ public class ChronovarFireBreath : MonoBehaviour
         flameMesh.RecalculateBounds();
         visual.GetComponent<MeshFilter>().sharedMesh = flameMesh;
         flameRenderer = visual.GetComponent<MeshRenderer>();
-        flameMaterial = new Material(Shader.Find("Sprites/Default"));
+        flameMaterial = new Material(flameShader != null && flameShader.isSupported ? flameShader : Shader.Find("Sprites/Default"));
         flameRenderer.sharedMaterial = flameMaterial;
         flameRenderer.sortingOrder = 30;
         flameRenderer.enabled = false;
+    }
+
+    // Jaw positions on the 640 x 588 flight cells, measured from top left.
+    // Wing tips move independently and cannot serve as mouth landmarks.
+    private static readonly Vector2[] Jaw = {
+        new Vector2(269,269), new Vector2(269,260), new Vector2(275,238), new Vector2(280,227), new Vector2(284,221),
+        new Vector2(286,218), new Vector2(288,219), new Vector2(288,224), new Vector2(286,244), new Vector2(283,255),
+        new Vector2(280,264), new Vector2(275,273), new Vector2(271,268), new Vector2(271,260), new Vector2(275,243),
+        new Vector2(277,237), new Vector2(281,227), new Vector2(284,220), new Vector2(287,219), new Vector2(288,226),
+        new Vector2(287,236), new Vector2(285,249), new Vector2(282,260), new Vector2(277,273), new Vector2(272,273)
+    };
+    private Sprite alignedSprite;
+    private Vector2 localMouth;
+
+    private Vector2 MouthPosition(Sprite sprite)
+    {
+        string name = sprite.name;
+        if (name.StartsWith("ChronovarFlying25_") &&
+            int.TryParse(name.Substring(name.LastIndexOf('_') + 1), out int frame) && frame >= 0 && frame < Jaw.Length)
+        {
+            Vector2 pixel = new Vector2(Jaw[frame].x, 588f - Jaw[frame].y);
+            return (pixel - sprite.pivot) / sprite.pixelsPerUnit;
+        }
+
+        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 max = new Vector2(float.MinValue, float.MinValue);
+        foreach (Vector2 vertex in sprite.vertices)
+        { min = Vector2.Min(min, vertex); max = Vector2.Max(max, vertex); }
+        return new Vector2(Mathf.Lerp(min.x, max.x, mouthAnchor.x), Mathf.Lerp(min.y, max.y, mouthAnchor.y));
     }
 
     private void AlignMouth()
     {
         if (owner == null || owner.spriteRenderer == null || owner.spriteRenderer.sprite == null) return;
         SpriteRenderer sr = owner.spriteRenderer;
-        Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
-        Vector2 max = new Vector2(float.MinValue, float.MinValue);
-        foreach (Vector2 vertex in sr.sprite.vertices)
-        { min = Vector2.Min(min, vertex); max = Vector2.Max(max, vertex); }
-        Vector3 mouth = new Vector3(Mathf.Lerp(min.x, max.x, mouthAnchor.x),
-            Mathf.Lerp(min.y, max.y, mouthAnchor.y), 0f);
+        if (alignedSprite != sr.sprite)
+        {
+            alignedSprite = sr.sprite;
+            localMouth = MouthPosition(alignedSprite);
+        }
+        Vector3 mouth = localMouth;
         if (sr.flipX) mouth.x = -mouth.x;
         transform.position = sr.transform.TransformPoint(mouth);
         flameRenderer.sortingLayerID = sr.sortingLayerID;

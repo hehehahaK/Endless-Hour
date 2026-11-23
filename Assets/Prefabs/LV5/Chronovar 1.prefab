@@ -226,6 +226,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   damage: 10
   breathCollider: {fileID: 0}
+  flameShader: {fileID: 4800000, guid: 4815c229e997498598b22077f2cc845b, type: 3}
   extendDuration: 0.5
   maxScaleX: 5
   player: {fileID: 0}
@@ -391,8 +392,8 @@ MonoBehaviour:
   stateMachine: {fileID: 0}
   isFlying: 0
   player: {fileID: 0}
-  hoverDistance: 12
-  hoverTolerance: 2
+  hoverDistance: 9
+  hoverTolerance: 0.8
   lavaProjectilePrefab: {fileID: 8382169165152435837, guid: d0b042d6b4ba0b44cb417a940f9eb2be, type: 3}
   lavaFallSpeed: 10
   phase2Threshold: 0.65
@@ -401,7 +402,7 @@ MonoBehaviour:
   fireBreath: {fileID: 9080536371580655312}
   fireSpawnPoint: {fileID: 9080536371580655318}
   diveSpeed: 15
-  impactRadius: 8
+  impactRadius: 4.25
   diveBombDamage: 35
   groundLayer:
     serializedVersion: 2
@@ -420,11 +421,12 @@ MonoBehaviour:
   lungeHitboxSize: {x: 7, y: 4}
   tailHitboxOffset: {x: 0, y: 0}
   tailHitboxSize: {x: 14, y: 5}
-  diveWarningDuration: 0.6
+  diveWarningDuration: 0.8
   lungeStartTime: 0.25
   lungeEndTime: 0.65
   flightClearance: 1.5
   deathDuration: 1.5
+  emberShader: {fileID: 4800000, guid: d18f41aedd6146018853d78194146d27, type: 3}
 --- !u!61 &2666434925893765252
 BoxCollider2D:
   m_ObjectHideFlags: 0

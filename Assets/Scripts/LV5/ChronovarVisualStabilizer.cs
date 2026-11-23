@@ -43,6 +43,15 @@ public class ChronovarVisualStabilizer : MonoBehaviour
         string sheet = lastSprite.texture != null ? lastSprite.texture.name : string.Empty;
         bool flying = sheet == "ChronovarFlying25" || sheet == "fireFlying";
         isIdle = sheet == "ChronovarIdle_Consistent";
+        // All 25 flight poses share a 640 x 588 canvas. The wings change
+        // silhouette by over 160 pixels while the torso keeps its scale.
+        if (sheet == "ChronovarFlying25")
+        {
+            float flightScale = referenceVisualHeight * lastSprite.pixelsPerUnit / 320f;
+            transform.localScale = new Vector3(baseScale.x * flightScale, baseScale.y * flightScale, 1f);
+            transform.localPosition = new Vector3(0f, flyingAnchorY, 0f);
+            return;
+        }
         // Rectangles include very different amounts of transparent padding. Use
         // the sprite's tight mesh so we normalize the painted dragon itself.
         Vector2 visibleY = VisibleYRange(lastSprite);

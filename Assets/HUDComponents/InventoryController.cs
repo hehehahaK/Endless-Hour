@@ -28,6 +28,20 @@ public class InventoryController : MonoBehaviour
         SceneManager.sceneLoaded += HandleSceneLoaded;
     }
 
+    public void SuspendInputDuringLoad(AsyncOperation load)
+    {
+        // A destination may register its EventSystem before sceneLoaded can
+        // remove duplicates. Only release input once a load has started.
+        if (load == null || load.isDone) return;
+        var input = persistentRoot.GetComponentInChildren<EventSystem>(true);
+        if (input == null || !input.isActiveAndEnabled) return;
+        input.enabled = false;
+        load.completed += _ =>
+        {
+            if (input != null) input.enabled = true;
+        };
+    }
+
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         EnsureSingleEventSystem();

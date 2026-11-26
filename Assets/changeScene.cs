@@ -41,7 +41,10 @@ public class changeScene : MonoBehaviour
         // small delay
         yield return new WaitForSecondsRealtime(0.1f);
 
-        yield return SceneManager.LoadSceneAsync(sceneIndex);
+        AsyncOperation load = SceneManager.LoadSceneAsync(sceneIndex);
+        if (InventoryController.Instance != null)
+            InventoryController.Instance.SuspendInputDuringLoad(load);
+        yield return load;
     }
 
     private void OnDestroy()

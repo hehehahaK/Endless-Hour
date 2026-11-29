@@ -369,7 +369,10 @@ public class Chronovar : MonoBehaviour
         float dx = player.position.x - transform.position.x;
         float spacing = Mathf.Min(stoppingDistance, 0.85f * Mathf.Min(TailReach, BiteReach));
         float remaining = Mathf.Max(0f, Mathf.Abs(dx) - spacing);
-        float speed = Mathf.Min(moveSpeed, remaining * 4f);
+        // Close long arena gaps promptly, easing back to the authored speed
+        // before any melee windup can begin.
+        float approach = Mathf.InverseLerp(shortRange, shortRange + 12f, Mathf.Abs(dx));
+        float speed = Mathf.Min(moveSpeed * Mathf.SmoothStep(1f, 3.5f, approach), remaining * 4f);
         rb.velocity = new Vector2(Mathf.Sign(dx) * speed, rb.velocity.y);
     }
 

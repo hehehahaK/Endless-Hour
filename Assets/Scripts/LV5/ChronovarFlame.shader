@@ -48,15 +48,18 @@ Shader "Endless Hour/Chronovar Flame"
                 float x = saturate(i.uv.x / 1.4);
                 float y = i.uv.y / lerp(.06, .6, x);
                 float t = _Time.y;
-                float2 flow = float2(6*x - 10*t, 3*y - .65*t);
+                float2 flow = float2(11*x - 12*t, 3*y - .65*t);
                 float curl = noise(flow) - .5;
                 float wisps = noise(flow * 2.7 + curl * 2);
-                float edge = abs(y + .24*x*curl);
-                float heat = saturate(1.27 - .77*x - .8*edge + .6*curl + .35*(wisps-.5));
+                float edge = abs(y + .38*x*curl);
+                float heat = saturate(1.27 - .77*x - .8*edge + .8*curl + .5*(wisps-.5));
                 float3 color = lerp(float3(.78,.055,.012), float3(1,.48,.035), smoothstep(.08,.52,heat));
                 color = lerp(color, float3(1,.97,.7), smoothstep(.5,.91,heat));
-                // Retain an ember-colored silhouette across the entire hit area.
-                float opacity = .28 + .72*smoothstep(.03,.27,heat);
+                // Feather the jet into tongues of flame inside the damage cone.
+                float tips = smoothstep(.78,1,x) * (.7 + .45*edge - .45*wisps - .6*curl);
+                float opacity = (.32 + .68*smoothstep(.03,.27,heat)) *
+                    (1-smoothstep(.6,1.03,abs(y) + .25*curl)) * saturate(1-tips);
+                opacity *= 1-smoothstep(.965,1,x);
                 return fixed4(color, opacity);
             }
             ENDCG

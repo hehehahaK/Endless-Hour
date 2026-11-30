@@ -392,12 +392,48 @@ public class Level5CombatTests
     }
 
     [Test]
+    public void PhaseOneClosesGapsWithLungeAndVariesCloseAttacks()
+    {
+        var phase = Get(machine, "phase1State");
+        int last = (int)Call(phase, "ChooseAttack", 9f);
+        Assert.AreEqual(1, last, "Only the lunge covers a nine-unit gap.");
+        for (int i = 0; i < 12; i++)
+        {
+            int attack = (int)Call(phase, "ChooseAttack", 5f);
+            Assert.That(attack, Is.InRange(0, 2));
+            Assert.AreNotEqual(last, attack, "Repeated attack at close range.");
+            last = attack;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PhaseThreePursuesDistantPlayerDuringCooldown()
+    {
+        Phase(3);
+        float deadline = Time.realtimeSinceStartup + 5f;
+        while ((bool)Get(boss, "isAttacking") && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.IsFalse((bool)Get(boss, "isAttacking"), "Phase three entry did not finish.");
+
+        player.transform.position = boss.transform.position + Vector3.left * 15f;
+        var body = boss.GetComponent<Rigidbody2D>();
+        body.velocity = Vector2.zero;
+        Call(Get(machine, "phase3State"), "UpdateState");
+        Assert.Less(body.velocity.x, 0f, "Chronovar should pursue the player before the next attack.");
+        Assert.IsFalse((bool)Get(boss, "isAttacking"));
+    }
+
+    [Test]
     public void DistantPlayerDoesNotTriggerStationaryMeleeAttacks()
     {
         player.transform.position = boss.transform.position + Vector3.left * 50f;
         Call(Get(machine, "phase1State"), "UpdateState");
         Assert.AreEqual(false, Get(boss, "isAttacking"));
-        Assert.Less(boss.GetComponent<Rigidbody2D>().velocity.x, 0f);
+        float speed = (float)Get(boss, "moveSpeed");
+        Assert.Less(boss.GetComponent<Rigidbody2D>().velocity.x, -speed);
+        player.transform.position = boss.transform.position + Vector3.left * 9f;
+        Call(boss, "GroundMove");
+        Assert.AreEqual(-speed, boss.GetComponent<Rigidbody2D>().velocity.x, 0.01f);
     }
 
     [UnityTest]
@@ -508,6 +544,7 @@ public class Level5CombatTests
         boss.GetComponent<Rigidbody2D>().simulated = false;
         float referenceHeight = -1f;
         Vector3? authoredScale = null;
+        Vector3? flightScale = null;
 
         foreach (string state in new[] { "ChronovarIdle", "chronovarlunge", "chronoSweep", "chronovarFlyAttack", "chronovflyinh", "chronoDiveBomb", "chronoBOMB", "chronovarRoar", "chronobite" })
         {
@@ -525,6 +562,14 @@ public class Level5CombatTests
                     if (!authoredScale.HasValue) authoredScale = renderer.transform.localScale;
                     Assert.Less(Vector3.Distance(authoredScale.Value, renderer.transform.localScale), 0.001f,
                         "Accepted sheets must not resize the whole body for a changing pose.");
+                }
+                else if (state == "chronovarFlyAttack" || state == "chronovflyinh")
+                {
+                    Assert.AreEqual("ChronovarFlying25", renderer.sprite.texture.name);
+                    if (!flightScale.HasValue) flightScale = renderer.transform.localScale;
+                    Assert.Less(Vector3.Distance(flightScale.Value, renderer.transform.localScale), 0.001f,
+                        "Wing motion must not resize the torso or change scale when breathing fire.");
+                    Assert.AreEqual(0f, renderer.transform.localPosition.y, 0.001f);
                 }
                 else
                 {
@@ -666,6 +711,8 @@ public class Level5CombatTests
     [UnityTest]
     public IEnumerator LevelFiveBossScenesProgressInBuildOrder()
     {
+        var inventoryInput = EventSystem.current;
+        Assert.IsNotNull(inventoryInput);
         yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
         yield return null;
         Assert.IsNotNull(Camera.main, "The first Level 5 scene must render when loaded directly.");
@@ -682,6 +729,10 @@ public class Level5CombatTests
             while (SceneManager.GetActiveScene().name != expectedNext && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Assert.AreEqual(expectedNext, SceneManager.GetActiveScene().name);
+            Assert.IsTrue(inventoryInput != null && inventoryInput.isActiveAndEnabled, expectedNext);
+            Assert.AreSame(inventoryInput, EventSystem.current, expectedNext);
+            Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<EventSystem>()
+                .Count(input => input.isActiveAndEnabled), expectedNext);
         }
     }
 

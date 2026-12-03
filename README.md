@@ -12,7 +12,7 @@ A Unity 2D game developed by Group 1, with six levels, combat, platforming, and 
 4. Open `Assets/Scenes/cutscene.unity` to start from the first configured build scene, or `Assets/Scenes/LV5SceneFight.unity` to work directly on the Chronovar encounter.
 5. Enter Play Mode.
 
-MCP for Unity can be installed locally for editor automation. An MCP server is not required to play the game or run tests from Unity's Test Runner.
+The project includes [MCP for Unity](https://github.com/CoplayDev/unity-mcp) from the `MCPForUnity` directory on `main`. Unity resolves the revision in `Packages/packages-lock.json`. Running the MCP server is optional for gameplay and Unity's Test Runner.
 
 ## Level 5 controls
 
@@ -28,17 +28,17 @@ Level 5 sword attacks have a recovery window and cooldown. Repeated clicks canno
 
 ## Chronovar encounter
 
-The Level 5 rework includes:
+The gold marks on the health bar indicate phase thresholds. The colored fill shows current health, and the gold trail briefly shows damage from recent hits.
 
-- One boss health pool and a decreasing health bar across all three phases of each encounter.
-- A separate physics body and animated visual, preventing player contact from pushing the boss and reducing sprite scale changes.
-- Updated idle and bite animation sheets, with foot anchoring and visual size stabilization.
-- Explicit attack startup, damage, and recovery windows for melee attacks, flight attacks, and phase-three hazards.
-- Hitstop, ground collision checks, lava warning markers, and hazard cleanup on encounter reset.
-- Player attack timing, HUD layout, camera framing, and inventory input cleanup.
-- Scene progression triggered by boss defeat rather than a missing boss reference.
+| Phase | What to watch for |
+| --- | --- |
+| I · Ground | Chronovar closes the gap with a lunge. In close quarters he varies bites and tail sweeps. |
+| II · Flight | At 65% health he takes flight and alternates fire breath with a dive. Move clear of the clock dial before the hand completes a turn. |
+| III · Enraged | At 35% health he lands, pursues between casts and drops lava on locked positions. Keep moving through volleys and watch for a close-range sweep. |
 
-The existing scene sequence is preserved:
+The shared prefab in `Assets/Prefabs/LV5/Chronovar 1.prefab` controls thresholds, range, warning duration and effect shaders. The flight clips share a 25-frame sheet. If you replace it, update the jaw coordinates in `ChronovarFireBreath.cs` and the flight scale in `ChronovarVisualStabilizer.cs` together.
+
+Defeating Chronovar advances the scene sequence.
 
 ```text
 LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
@@ -50,7 +50,7 @@ Each Level 5 scene starts a separate encounter with a fresh health pool. Health 
 
 In the open editor, choose **Tools → Level 5 → Run Combat Regression Tests**. Alternatively, open **Window → General → Test Runner**, select PlayMode, and run `EndlessHour.Level5.Tests`.
 
-The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, hitstop, encounter resets, hazards, sprite alignment, camera bounds, HUD layout, and inventory EventSystem cleanup. The editor callback writes results to `Documentation/TestResults/level5-latest.xml`.
+The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, hitstop, encounter resets, hazards, sprite alignment, camera bounds, HUD layout, and inventory EventSystem cleanup. The editor callback writes the `Level5CombatTests` fixture to `Documentation/TestResults/level5-latest.xml`. The assembly also runs a separate Level 6 transition test.
 
 For Windows batch validation, close Unity first and run from the repository root:
 
@@ -60,7 +60,11 @@ powershell -File Tools/validate-level5.ps1
 
 The script defaults to the standard Unity Hub installation path for 2021.3.10f1. Supply `-UnityEditor "C:\path\to\Unity.exe"` for a different installation. Batch mode requires a valid Unity license. Each run writes a uniquely named result file and rejects failed, skipped, or incomplete suites.
 
-### Verified on September 21, 2026
+### PlayMode verification on December 14, 2026
+
+Unity 2021.3.10f1 passed all 53 tests through MCP. The saved Level 5 report covers 52 of those tests. The extra test follows the Level 6 player and boss across the phase transition. A standalone build was not run for this revision.
+
+### Earlier build verification on September 21, 2026
 
 | Check | Result |
 | --- | --- |
@@ -79,9 +83,10 @@ The latest validation build used Development Build and was written locally to `B
 ## Known limitations and remaining checks
 
 - Some legacy Chronovar attack sheets still differ in anatomy and perspective. Size stabilization cannot fully correct inconsistent artwork.
-- Fire breath and death feedback use provisional visuals.
+- Check the fire and ember shaders on the target graphics hardware. The editor uses the same prefab across the three encounters.
 - Manual verification of all three phases, player death/reset, and scene transitions remains necessary before merge, along with shared Level 6 combat and inventory checks.
-- The validated build reported compiler warnings in TimerScript and Level 1/3 code, an ignored unconditional `machidle_0` Animator transition, a missing script on `PlayerSpawn` in `LV6Scene2`, and a Burst warning concerning `UnityEngine.TestRunner.dll`. A successful build does not resolve these warnings.
+- The full PlayMode run still logs missing Coren Animator parameters (`Phase1` and `Phase2`) and a transient duplicate EventSystem warning when loading Level 6 directly. The Level 5 progression test checks that exactly one input system remains active after each transition.
+- Recheck the September build's Burst warning concerning `UnityEngine.TestRunner.dll` in the next standalone build.
 
 ## Project layout
 

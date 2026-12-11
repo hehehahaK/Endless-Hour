@@ -29,8 +29,8 @@ public class ChronovarPhase3 : ChronovarState
         attackTimer -= Time.deltaTime;
         if (attackTimer > 0f) return;
 
-        float distance = Vector2.Distance(chronovar.transform.position, chronovar.player.position);
-        if (distance <= chronovar.TailReach && attackIndex % 3 == 2)
+        float gap = Mathf.Abs(chronovar.transform.position.x - chronovar.player.position.x);
+        if (gap <= chronovar.TailReach && attackIndex % 3 == 2)
             chronovar.StartCoroutine(chronovar.Phase1TailRoutine());
         else
             chronovar.StartCoroutine(chronovar.Phase3AttackRoutine(attackIndex % 2));

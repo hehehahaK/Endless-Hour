@@ -8,6 +8,7 @@ Shader "Endless Hour/Chronovar Embers"
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
         _Hit ("Hit", Range(0,1)) = 0
         _Ash ("Ash", Range(0,1)) = 0
+        _Contrast ("Pose contrast", Float) = 1
     }
     SubShader
     {
@@ -19,7 +20,7 @@ Shader "Endless Hour/Chronovar Embers"
             #pragma vertex SpriteVert
             #pragma fragment frag
             #include "UnitySprites.cginc"
-            float _Hit, _Ash;
+            float _Hit, _Ash, _Contrast;
             float grain(float2 cell)
             {
                 float3 q = frac(cell.xyx * float3(.1031, .1030, .0973));
@@ -29,6 +30,8 @@ Shader "Endless Hour/Chronovar Embers"
             fixed4 frag(v2f i) : SV_Target
             {
                 fixed4 c = SampleSpriteTexture(i.texcoord) * i.color;
+                c.rgb = pow(saturate(c.rgb), _Contrast);
+                c.a *= smoothstep(.015, .09, c.a);
                 c.rgb = lerp(c.rgb, float3(1,.89,.61), _Hit);
                 if (_Ash > 0)
                 {

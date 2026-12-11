@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class ChronovarPhase2 : ChronovarState
@@ -15,9 +13,7 @@ public class ChronovarPhase2 : ChronovarState
         diveNext = false;
         chronovar.isFlying = true;
         chronovar.rb.gravityScale = 0f;
-        chronovar.anim.SetBool("isFlying", true);
-        Debug.Log("Entered Chronovar Phase 2");
-        chronovar.anim.Play("chronovflyinh", 0, 0f);
+        chronovar.ReturnToLocomotion();
         attackTimer = attackCooldown;
     }
 

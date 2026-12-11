@@ -57,27 +57,14 @@ public class ChronovarFireBreath : MonoBehaviour
         flameRenderer.enabled = false;
     }
 
-    // Jaw positions on the 640 x 588 flight cells, measured from top left.
-    // Wing tips move independently and cannot serve as mouth landmarks.
-    private static readonly Vector2[] Jaw = {
-        new Vector2(269,269), new Vector2(269,260), new Vector2(275,238), new Vector2(280,227), new Vector2(284,221),
-        new Vector2(286,218), new Vector2(288,219), new Vector2(288,224), new Vector2(286,244), new Vector2(283,255),
-        new Vector2(280,264), new Vector2(275,273), new Vector2(271,268), new Vector2(271,260), new Vector2(275,243),
-        new Vector2(277,237), new Vector2(281,227), new Vector2(284,220), new Vector2(287,219), new Vector2(288,226),
-        new Vector2(287,236), new Vector2(285,249), new Vector2(282,260), new Vector2(277,273), new Vector2(272,273)
-    };
     private Sprite alignedSprite;
     private Vector2 localMouth;
 
     private Vector2 MouthPosition(Sprite sprite)
     {
-        string name = sprite.name;
-        if (name.StartsWith("ChronovarFlying25_") &&
-            int.TryParse(name.Substring(name.LastIndexOf('_') + 1), out int frame) && frame >= 0 && frame < Jaw.Length)
-        {
-            Vector2 pixel = new Vector2(Jaw[frame].x, 588f - Jaw[frame].y);
-            return (pixel - sprite.pivot) / sprite.pixelsPerUnit;
-        }
+        // The pivot follows the torso, with the jaw aligned across all 12 poses.
+        if (sprite.texture.name == "ChronovarFlight")
+            return new Vector2(-141f, 54f) / sprite.pixelsPerUnit;
 
         Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
         Vector2 max = new Vector2(float.MinValue, float.MinValue);

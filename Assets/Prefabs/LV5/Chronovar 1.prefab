@@ -382,7 +382,6 @@ MonoBehaviour:
   moveSpeed: 3
   attackDamage: 10
   shortRange: 10
-  midRange: 200
   flyHeight: 1
   isDead: 0
   isAttacking: 0

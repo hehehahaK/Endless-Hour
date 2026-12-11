@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -424,6 +425,32 @@ public class Level5CombatTests
     }
 
     [Test]
+    public void SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike()
+    {
+        var renderer = (SpriteRenderer)Get(boss, "spriteRenderer");
+        var anim = (Animator)Get(boss, "anim");
+        var visual = renderer.GetComponent(Script("ChronovarVisualStabilizer"));
+        float reach = (float)Get(boss, "TailReach");
+        Set(boss, "isAttacking", true);
+        foreach (bool right in new[] { true, false })
+        {
+            renderer.flipX = right;
+            anim.Play("chronoSweep", 0, 0.55f);
+            anim.Update(0f);
+            Call(visual, "LateUpdate");
+            var trail = boss.transform.Find("Chronovar strike").GetComponent<LineRenderer>();
+            Assert.IsTrue(trail.enabled);
+            float direction = right ? 1f : -1f;
+            Assert.AreEqual(boss.transform.position.x - direction * reach, trail.GetPosition(0).x, 0.01f);
+            Assert.AreEqual(boss.transform.position.x + direction * reach, trail.GetPosition(trail.positionCount - 1).x, 0.01f);
+            anim.Play("chronoSweep", 0, 0.9f);
+            anim.Update(0f);
+            Call(visual, "LateUpdate");
+            Assert.IsFalse(trail.enabled);
+        }
+    }
+
+    [Test]
     public void DistantPlayerDoesNotTriggerStationaryMeleeAttacks()
     {
         player.transform.position = boss.transform.position + Vector3.left * 50f;
@@ -524,7 +551,8 @@ public class Level5CombatTests
         Animator animator = boss.GetComponentInChildren<Animator>();
         foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
         {
-            Assert.AreEqual(clip.name == "ChronovarIdle" || clip.name == "chronovflyinh", clip.isLooping, clip.name);
+            bool locomotion = clip.name == "ChronovarIdle" || clip.name == "ChronovarWalk" || clip.name == "chronovflyinh";
+            Assert.AreEqual(locomotion, clip.isLooping, clip.name);
         }
         Assert.AreEqual(70f, Get(boss.GetComponentInChildren<SpriteRenderer>().sprite, "pixelsPerUnit"));
 
@@ -535,52 +563,114 @@ public class Level5CombatTests
         }
     }
 
-    [UnityTest]
-    public IEnumerator AcceptedSheetsKeepBodyScaleWhileLegacySheetsKeepHeight()
+    private static readonly (string state, string sheet, bool airborne)[] Poses =
     {
-        Animator animator = boss.GetComponentInChildren<Animator>();
-        SpriteRenderer renderer = boss.GetComponentInChildren<SpriteRenderer>();
-        MonoBehaviour stabilizer = (MonoBehaviour)boss.transform.Find("Visual").GetComponent(Script("ChronovarVisualStabilizer"));
-        boss.GetComponent<Rigidbody2D>().simulated = false;
-        float referenceHeight = -1f;
-        Vector3? authoredScale = null;
-        Vector3? flightScale = null;
+        ("ChronovarIdle", "ChronovarIdle_Consistent", false),
+        ("chronobite", "ChronovarBite_Consistent", false),
+        ("ChronovarWalk", "ChronovarGround", false),
+        ("chronovarlunge", "ChronovarLunge", false),
+        ("chronovarRoar", "ChronovarRoar", false),
+        ("chronoSweep", "ChronovarSweep", false),
+        ("chronovflyinh", "ChronovarFlight", true),
+        ("chronovarFlyAttack", "ChronovarFlight", true),
+        ("chronoDiveBomb", "ChronovarDescent", true),
+        ("chronoBOMB", "ChronovarDescent", false)
+    };
 
-        foreach (string state in new[] { "ChronovarIdle", "chronovarlunge", "chronoSweep", "chronovarFlyAttack", "chronovflyinh", "chronoDiveBomb", "chronoBOMB", "chronovarRoar", "chronobite" })
+    private static void CheckPoseRig(MonoBehaviour dragon)
+    {
+        Transform visual = dragon.transform.Find("Visual");
+        Assert.IsNotNull(visual);
+        var animator = visual.GetComponent<Animator>();
+        var renderer = visual.GetComponent<SpriteRenderer>();
+        var stabilizer = visual.GetComponent(Script("ChronovarVisualStabilizer"));
+        Assert.IsNotNull(stabilizer);
+        Assert.AreSame(animator, Get(dragon, "anim"));
+        Assert.AreSame(renderer, Get(dragon, "spriteRenderer"));
+        var body = dragon.GetComponent<BoxCollider2D>();
+        float floor = body.offset.y - body.size.y * 0.5f;
+        float hover = (float)Get(stabilizer, "flyingAnchorY");
+        Assert.AreEqual(floor, (float)Get(stabilizer, "groundedAnchorY"), 0.001f);
+        var scales = new Dictionary<string, Vector3>();
+
+        foreach (var pose in Poses)
         {
-            for (int frame = 0; frame < 30; frame++)
+            AnimationClip clip = animator.runtimeAnimatorController.animationClips.Single(c => c.name == pose.state);
+            int samples = Mathf.Max(30, Mathf.CeilToInt(clip.length * clip.frameRate));
+            for (int frame = 0; frame < samples; frame++)
             {
-                animator.Play(state, 0, frame / 30f);
+                animator.Play(pose.state, 0, (frame + 0.01f) / samples);
                 animator.Update(0f);
                 Call(stabilizer, "ApplyCurrentSprite");
-                Vector2[] vertices = renderer.sprite.vertices;
-                float minY = vertices.Min(v => v.y);
-                float maxY = vertices.Max(v => v.y);
-                float height = (maxY - minY) * Mathf.Abs(renderer.transform.lossyScale.y);
-                if (state == "ChronovarIdle" || state == "chronobite")
-                {
-                    if (!authoredScale.HasValue) authoredScale = renderer.transform.localScale;
-                    Assert.Less(Vector3.Distance(authoredScale.Value, renderer.transform.localScale), 0.001f,
-                        "Accepted sheets must not resize the whole body for a changing pose.");
-                }
-                else if (state == "chronovarFlyAttack" || state == "chronovflyinh")
-                {
-                    Assert.AreEqual("ChronovarFlying25", renderer.sprite.texture.name);
-                    if (!flightScale.HasValue) flightScale = renderer.transform.localScale;
-                    Assert.Less(Vector3.Distance(flightScale.Value, renderer.transform.localScale), 0.001f,
-                        "Wing motion must not resize the torso or change scale when breathing fire.");
-                    Assert.AreEqual(0f, renderer.transform.localPosition.y, 0.001f);
-                }
+                string context = $"{dragon.gameObject.scene.name} / {pose.state} sample {frame}";
+                Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName(pose.state), context);
+                Assert.IsNotNull(renderer.sprite, context);
+                Assert.AreEqual(pose.sheet, renderer.sprite.texture.name, context);
+                Assert.AreEqual(70f, renderer.sprite.pixelsPerUnit, context);
+                Assert.Greater(visual.lossyScale.y, 0f, context);
+                Assert.AreEqual(visual.lossyScale.x, visual.lossyScale.y, 0.001f, context);
+                // The bite and idle sheets share a reference body size. Wing tips,
+                // tail swings and crouches must not set scale from their silhouettes.
+                string family = pose.state == "chronobite" ? "ChronovarIdle_Consistent" : pose.sheet;
+                if (!scales.ContainsKey(family)) scales.Add(family, visual.localScale);
+                Assert.Less(Vector3.Distance(scales[family], visual.localScale), 0.001f, context);
+                float anchor = visual.localPosition.y;
+                if (pose.airborne)
+                    Assert.AreEqual(hover, anchor, 0.15f, context);
+                else if (pose.state == "ChronovarIdle" || pose.state == "chronobite")
+                    Assert.AreEqual(floor, anchor + renderer.sprite.vertices.Min(v => v.y) * visual.localScale.y, 0.02f, context);
                 else
-                {
-                    if (referenceHeight < 0f) referenceHeight = height;
-                    Assert.AreEqual(referenceHeight, height, 0.02f, state + " legacy height correction.");
-                }
+                    Assert.AreEqual(floor, anchor, 0.02f, context);
             }
         }
 
         animator.Play("ChronovarIdle", 0, 0f);
-        yield return null;
+        animator.Update(0f);
+        Call(stabilizer, "ApplyCurrentSprite");
+    }
+
+    [Test]
+    public void EachPoseKeepsItsAuthoredBodyScaleAndAnchor()
+    {
+        CheckPoseRig(boss);
+    }
+
+    [Test]
+    public void FlightJawTracksTheHeadAndMirrorsOnEveryFrame()
+    {
+        var breath = (MonoBehaviour)Get(boss, "fireBreath");
+        var animator = (Animator)Get(boss, "anim");
+        var renderer = (SpriteRenderer)Get(boss, "spriteRenderer");
+        var stabilizer = renderer.GetComponent(Script("ChronovarVisualStabilizer"));
+        var checkedPoses = new HashSet<string>();
+        foreach (string state in new[] { "chronovflyinh", "chronovarFlyAttack" })
+        {
+            var clip = animator.runtimeAnimatorController.animationClips.Single(c => c.name == state);
+            int frames = Mathf.CeilToInt(clip.length * clip.frameRate);
+            for (int i = 0; i < frames; i++)
+            {
+                animator.Play(state, 0, (i + 0.01f) / frames);
+                animator.Update(0f);
+                Call(stabilizer, "ApplyCurrentSprite");
+                Sprite sprite = renderer.sprite;
+                checkedPoses.Add(sprite.name);
+                renderer.flipX = false;
+                Call(breath, "AlignMouth");
+                Vector2 left = renderer.transform.InverseTransformPoint(breath.transform.position);
+                Vector2 pixel = left * sprite.pixelsPerUnit + sprite.pivot;
+                Assert.Less(left.x, 0f, sprite.name);
+                // The snout sits near the left edge, above the torso pivot.
+                // Allow a few pixels either side of the painted jaw as it opens.
+                Assert.That(pixel.x, Is.InRange(20f, 55f), sprite.name);
+                Assert.That(pixel.y - sprite.pivot.y, Is.InRange(40f, 80f), sprite.name);
+                renderer.flipX = true;
+                Call(breath, "AlignMouth");
+                Vector2 right = renderer.transform.InverseTransformPoint(breath.transform.position);
+                Assert.AreEqual(-left.x, right.x, 0.001f, sprite.name);
+                Assert.AreEqual(left.y, right.y, 0.001f, sprite.name);
+            }
+        }
+        CollectionAssert.AreEquivalent(Enumerable.Range(0, 12).Select(i => $"ChronovarFlight_{i:00}"), checkedPoses);
     }
 
     [UnityTest]
@@ -692,19 +782,14 @@ public class Level5CombatTests
             Assert.AreEqual(false, Get(p, "isAttacking"));
             Assert.AreEqual(scene, p.gameObject.scene.name);
 
-            if (scene == "LV5SceneFight2")
-            {
-                var otherBoss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
-                Assert.IsNotNull(otherBoss);
-                Assert.IsNull(otherBoss.GetComponent<SpriteRenderer>());
-                Assert.IsNull(otherBoss.GetComponent<Animator>());
-                Transform visual = otherBoss.transform.Find("Visual");
-                Assert.IsNotNull(visual);
-                Assert.IsNotNull(visual.GetComponent(Script("ChronovarVisualStabilizer")));
-                var lava = (GameObject)Get(otherBoss, "lavaProjectilePrefab");
-                Assert.IsTrue(lava.GetComponent<Collider2D>().isTrigger);
-                Assert.AreEqual(RigidbodyType2D.Kinematic, lava.GetComponent<Rigidbody2D>().bodyType);
-            }
+            var otherBoss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+            Assert.IsNotNull(otherBoss);
+            Assert.IsNull(otherBoss.GetComponent<SpriteRenderer>());
+            Assert.IsNull(otherBoss.GetComponent<Animator>());
+            CheckPoseRig(otherBoss);
+            var lava = (GameObject)Get(otherBoss, "lavaProjectilePrefab");
+            Assert.IsTrue(lava.GetComponent<Collider2D>().isTrigger);
+            Assert.AreEqual(RigidbodyType2D.Kinematic, lava.GetComponent<Rigidbody2D>().bodyType);
         }
     }
 
@@ -759,21 +844,26 @@ public class Level5CombatTests
     }
 
     [UnityTest]
-    public IEnumerator GroundAttacksReturnToIdleAfterRecovery()
+    public IEnumerator GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery()
     {
         player.transform.position = boss.transform.position + Vector3.left * 9f;
         player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
         Set(player, "isImmune", true);
         boss.enabled = true;
-        machine.enabled = true;
-        var phaseOne = Get(machine, "phase1State");
-        phaseOne.GetType().GetField("attackTimer", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(phaseOne, 100f);
+        var animator = (Animator)Get(boss, "anim");
         foreach (string attack in new[] { "Phase1BiteRoutine", "Phase1TailRoutine", "Phase1LungeRoutine" })
         {
             yield return Attack(attack);
-            yield return null;
             Assert.IsFalse((bool)Get(boss, "isAttacking"), attack);
-            Assert.IsTrue(boss.GetComponentInChildren<Animator>().GetCurrentAnimatorStateInfo(0).IsName("ChronovarIdle"), attack);
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("ChronovarIdle"), attack);
+            Assert.AreEqual(1f, animator.speed, 0.001f, attack);
+
+            player.transform.position = boss.transform.position + Vector3.left * 50f;
+            Call(boss, "GroundMove");
+            yield return null;
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(0).IsName("ChronovarWalk"), attack);
+            Assert.Greater(animator.speed, 1f, attack);
+            player.transform.position = boss.transform.position + Vector3.left * 9f;
         }
     }
 

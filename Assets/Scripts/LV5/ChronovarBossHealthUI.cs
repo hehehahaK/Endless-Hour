@@ -9,6 +9,10 @@ public class ChronovarBossHealthUI : MonoBehaviour
     private Meter bossMeter;
     private Meter playerMeter;
     private Text phaseLabel;
+    private Text rewindLabel;
+    private float rewindUntil;
+    private float speedBeforeInventory;
+    private bool inventoryWasOpen;
     private int shownPhase;
     private static readonly Color Gold = new Color(1f, 0.8f, 0.49f);
     private static readonly Color Ivory = new Color(1f, 0.94f, 0.8f);
@@ -33,6 +37,10 @@ public class ChronovarBossHealthUI : MonoBehaviour
         AddPhaseTick(bossMeter.track, "Phase 2", boss.phase2Threshold);
         AddPhaseTick(bossMeter.track, "Phase 3", boss.phase3Threshold);
         phaseLabel = Caption(bossMeter.frame, "Phase", null, 23, TextAnchor.MiddleCenter, Gold);
+        rewindLabel = Caption(root.transform, "Rewind", boss.hudFont, 36, TextAnchor.MiddleCenter, Gold);
+        rewindLabel.rectTransform.anchoredPosition = new Vector2(0f, -205f);
+        rewindLabel.text = "THE HOUR REWINDS";
+        rewindLabel.enabled = false;
         Refresh();
 
         player = boss.player != null ? boss.player.GetComponent<PlayerSuperclass>() : null;
@@ -184,7 +192,7 @@ public class ChronovarBossHealthUI : MonoBehaviour
         if (phase != shownPhase)
         {
             shownPhase = phase;
-            phaseLabel.text = phase == 3 ? "PHASE  III" : phase == 2 ? "PHASE  II" : "PHASE  I";
+            phaseLabel.text = $"LOOP  {boss.LoopNumber} / 3    ·    PHASE  {phase}";
         }
         HealthRatio = Mathf.Clamp01((float)boss.currentHealth / Mathf.Max(1, boss.maxHealth));
         Color tint = phase >= 3 ? new Color(0.82f, 0.29f, 0.88f) :
@@ -202,7 +210,41 @@ public class ChronovarBossHealthUI : MonoBehaviour
 
     private void LateUpdate()
     {
+        var inventory = InventoryController.Instance;
+        bool open = inventory != null && inventory.inventoryUI != null && inventory.inventoryUI.activeInHierarchy;
+        if (open && !inventoryWasOpen)
+        {
+            // An overlapping hit stop must finish before we take ownership of the pause.
+            HitStop6.CancelFor(gameObject);
+            speedBeforeInventory = Time.timeScale;
+            Time.timeScale = 0f;
+            inventoryWasOpen = true;
+        }
+        else if (!open && inventoryWasOpen) ResumeCombat();
+
+        if (rewindLabel.enabled)
+        {
+            float remaining = rewindUntil - Time.unscaledTime;
+            rewindLabel.canvasRenderer.SetAlpha(Mathf.Clamp01(remaining / 0.45f));
+            rewindLabel.enabled = remaining > 0f;
+        }
         Refresh();
         RefreshPlayer();
     }
+
+    public void ShowRewind()
+    {
+        rewindUntil = Time.unscaledTime + 1.45f;
+        rewindLabel.enabled = true;
+        rewindLabel.canvasRenderer.SetAlpha(1f);
+    }
+
+    private void ResumeCombat()
+    {
+        if (speedBeforeInventory > 0f && Time.timeScale == 0f) Time.timeScale = speedBeforeInventory;
+        speedBeforeInventory = 0f;
+        inventoryWasOpen = false;
+    }
+
+    private void OnDisable() => ResumeCombat();
 }

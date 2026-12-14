@@ -8,6 +8,9 @@ public class Chronovar : MonoBehaviour
     // Dragon stats
     private bool hasDealtDamage = false;
     public Font hudFont;
+    [SerializeField] private AudioClip rewindClip;
+    private AudioSource rewindSource;
+    public int LoopNumber { get; private set; }
     public int maxHealth = 100;
     public bool isLanding = false;
 
@@ -91,10 +94,21 @@ public class Chronovar : MonoBehaviour
     private readonly RaycastHit2D[] groundHits = new RaycastHit2D[8];
     private readonly List<GameObject> spawnedHazards = new List<GameObject>();
     private Collider2D bodyCollider;
+    private CameraZoom arena;
+    private Collider2D ignoredPlayer;
     private float fireSpawnLocalX;
     private ChronovarBossHealthUI bossHealthUI;
     void Awake()
     {
+        LoopNumber = gameObject.scene.name == "LV5SceneFight2" ? 3 :
+            gameObject.scene.name == "LV5SceneFight" ? 2 : 1;
+        if (rewindClip != null)
+        {
+            rewindSource = gameObject.AddComponent<AudioSource>();
+            rewindSource.playOnAwake = false;
+            rewindSource.clip = rewindClip;
+            rewindSource.spatialBlend = 0f;
+        }
         spawnPosition = transform.position;
         currentHealth = maxHealth;
         rb = GetComponent<Rigidbody2D>();
@@ -131,6 +145,18 @@ public class Chronovar : MonoBehaviour
         if (fireSpawnPoint != null) fireSpawnLocalX = Mathf.Abs(fireSpawnPoint.localPosition.x);
     }
 
+    private void Start()
+    {
+        Camera camera = Camera.main;
+        if (camera != null) arena = camera.GetComponent<CameraZoom>();
+    }
+
+    private void Rewind()
+    {
+        if (rewindSource != null) rewindSource.Play();
+        if (bossHealthUI != null) bossHealthUI.ShowRewind();
+    }
+
     // Raycasts downward against groundLayer; keeps the isGrounded flag meaningful.
     private bool CheckGrounded()
     {
@@ -145,6 +171,9 @@ public class Chronovar : MonoBehaviour
     private void FixedUpdate()
     {
         if (isDead || !rb.simulated) return;
+        // Re-enabling solid contact while the bodies overlap ejects the player.
+        if (ignoredPlayer != null && !isLanding && !bodyCollider.bounds.Intersects(ignoredPlayer.bounds))
+            RestorePlayerContact();
         Vector2 velocity = rb.velocity;
         // Kinematic bodies ignore gravity and collision impulses. Apply gravity
         // ourselves, then sweep the boss body so it stops at the actual floor.
@@ -272,6 +301,8 @@ public class Chronovar : MonoBehaviour
         ReturnToLocomotion();
         if (bossHealthUI != null) bossHealthUI.Refresh();
         Physics2D.SyncTransforms();
+        RestorePlayerContact();
+        Rewind();
     }
 
     private void BeginAttack()
@@ -344,7 +375,18 @@ public class Chronovar : MonoBehaviour
         spawnedHazards.Clear();
     }
 
-    private void OnDisable() { CancelAttacks(); }
+    private void RestorePlayerContact()
+    {
+        if (ignoredPlayer == null) return;
+        Physics2D.IgnoreCollision(bodyCollider, ignoredPlayer, false);
+        ignoredPlayer = null;
+    }
+
+    private void OnDisable()
+    {
+        CancelAttacks();
+        RestorePlayerContact();
+    }
 
     // MOVEMENT  LOGIC
     public IEnumerator FireBreathRoutine()
@@ -435,14 +477,33 @@ public class Chronovar : MonoBehaviour
     {
         if (isDead || isAttacking || player == null) yield break;
         Vector2 impactPoint;
-        if (!TryGetGroundPoint(player.position.x, out impactPoint)) yield break;
+        float targetX = player.position.x;
+        if (arena != null && arena.IsLevelFiveArena && bodyCollider != null)
+        {
+            float halfWidth = bodyCollider.bounds.extents.x + 0.03f;
+            targetX = Mathf.Clamp(targetX, arena.ArenaBounds.min.x + halfWidth,
+                arena.ArenaBounds.max.x - halfWidth);
+        }
+        if (!TryGetGroundPoint(targetX, out impactPoint)) yield break;
         BeginAttack();
         isLanding = true;
         rb.gravityScale = 0f;
         rb.velocity = Vector2.zero;
         float feetOffset = bodyCollider != null ? transform.position.y - bodyCollider.bounds.min.y : 0f;
         Vector2 landingRoot = impactPoint + Vector2.up * feetOffset;
-        Vector2 hoverPos = landingRoot + Vector2.up * Mathf.Max(2f, flightClearance);
+        var targetBody = player.GetComponent<Collider2D>();
+        float clearance = Mathf.Max(2f, flightClearance);
+        if (targetBody != null && bodyCollider != null)
+        {
+            clearance = Mathf.Max(clearance, targetBody.bounds.size.y + 0.5f);
+            // Ignore only body contact. Sword, breath and ground queries stay live.
+            if (!Physics2D.GetIgnoreCollision(bodyCollider, targetBody))
+            {
+                ignoredPlayer = targetBody;
+                Physics2D.IgnoreCollision(bodyCollider, targetBody, true);
+            }
+        }
+        Vector2 hoverPos = landingRoot + Vector2.up * clearance;
         // Preserve the current wingbeat while lining up over the target.
         if (!anim.GetCurrentAnimatorStateInfo(0).IsName("chronovflyinh"))
             PlayState("chronovflyinh");
@@ -596,6 +657,8 @@ public class Chronovar : MonoBehaviour
         if (isDead) return;
         isDead = true;
         CancelAttacks();
+        RestorePlayerContact();
+        if (LoopNumber < 3) Rewind();
         if (stateMachine != null) stateMachine.enabled = false;
         foreach (Collider2D hitbox in GetComponentsInChildren<Collider2D>()) hitbox.enabled = false;
         if (rb != null) rb.simulated = false;

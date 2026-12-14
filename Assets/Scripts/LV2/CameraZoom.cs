@@ -14,16 +14,18 @@ public class CameraZoom : MonoBehaviour
     private float maximumZoom;
     private bool hasBackgroundBounds;
     private Bounds backgroundBounds;
+    private bool levelFiveArena;
+    private const float WallThickness = 0.5f;
     // Keep the source image's thin outer border outside the gameplay view too.
     private const float BackgroundInset = 0.45f;
     void Start()
     {
         Cam = GetComponent<Camera>();
         TargetZoom = Cam.orthographicSize; 
-        bool levelFive = gameObject.scene.name.StartsWith("LV5");
-        minimumZoom = levelFive ? 6f : 3f;
-        maximumZoom = levelFive ? Mathf.Max(9f, TargetZoom) : 6f;
-        if (levelFive)
+        levelFiveArena = gameObject.scene.name.StartsWith("LV5");
+        minimumZoom = levelFiveArena ? 6f : 3f;
+        maximumZoom = levelFiveArena ? Mathf.Max(9f, TargetZoom) : 6f;
+        if (levelFiveArena)
         {
             SpriteRenderer[] backgrounds = FindObjectsOfType<SpriteRenderer>();
             float arenaRow = float.MaxValue;
@@ -38,7 +40,29 @@ public class CameraZoom : MonoBehaviour
                 else backgroundBounds.Encapsulate(background.bounds);
                 hasBackgroundBounds = true;
             }
+            if (hasBackgroundBounds) CreateArenaWalls();
         }
+    }
+
+    public bool IsLevelFiveArena => levelFiveArena && hasBackgroundBounds;
+    public Bounds ArenaBounds { get; private set; }
+
+    private void CreateArenaWalls()
+    {
+        // Leave room for the character artwork and hit-stop kick at either edge.
+        Bounds playable = backgroundBounds;
+        playable.Expand(new Vector3(-2f * (BackgroundInset + 0.8f), 0f, 0f));
+        ArenaBounds = playable;
+        CreateWall("LV5 Arena Left Wall", playable.min.x - WallThickness * 0.5f);
+        CreateWall("LV5 Arena Right Wall", playable.max.x + WallThickness * 0.5f);
+    }
+
+    private void CreateWall(string name, float x)
+    {
+        var wall = new GameObject(name);
+        wall.layer = LayerMask.NameToLayer("ground");
+        wall.transform.position = new Vector3(x, ArenaBounds.center.y, 0f);
+        wall.AddComponent<BoxCollider2D>().size = new Vector2(WallThickness, ArenaBounds.size.y * 2f);
     }
 
     private bool IsArenaBackground(SpriteRenderer background)

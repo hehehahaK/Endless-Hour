@@ -26,9 +26,11 @@ The project includes [MCP for Unity](https://github.com/CoplayDev/unity-mcp) fro
 
 Level 5 sword attacks have a recovery window and cooldown. Repeated clicks cannot restart an active swing, and each swing can damage the boss only once.
 
+The Level 5 sword hitbox requests 0.14 seconds of hit stop when Chronovar loses health. Atreus takes a 0.10 second pause on nonlethal damage. Misses, immunity and the respawn reset skip the effect. Both durations use real time so the freeze can end while simulation time is stopped.
+
 ## Chronovar encounter
 
-The gold marks on the health bar indicate phase thresholds. The colored fill shows current health, and the gold trail briefly shows damage from recent hits.
+Atreus's health is on the left. Chronovar's health and phase are on the right. Gold marks indicate phase thresholds. The colored fill shows current health, and the gold trail briefly shows damage from recent hits. Press **I** to open or close the inventory above the HUD.
 
 | Phase | What to watch for |
 | --- | --- |
@@ -52,7 +54,7 @@ Each Level 5 scene starts a separate encounter with a fresh health pool. Health 
 
 In the open editor, choose **Tools → Level 5 → Run Combat Regression Tests**. Alternatively, open **Window → General → Test Runner**, select PlayMode, and run `EndlessHour.Level5.Tests`.
 
-The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, hitstop, encounter resets, hazards, sprite alignment, camera bounds, HUD layout, and inventory EventSystem cleanup. The editor callback writes the `Level5CombatTests` fixture to `Documentation/TestResults/level5-latest.xml`. The assembly also runs a separate Level 6 transition test.
+The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, encounter resets, hazards, sprite alignment, camera bounds, HUD layout and inventory persistence. The editor callback writes the `Level5CombatTests` fixture to `Documentation/TestResults/level5-latest.xml`. The assembly also runs two animation-driven hit stop tests in `HitStopTests` and a separate Level 6 transition test.
 
 For Windows batch validation, close Unity first and run from the repository root:
 
@@ -64,7 +66,7 @@ The script defaults to the standard Unity Hub installation path for 2021.3.10f1.
 
 ### PlayMode verification on December 14, 2026
 
-Unity 2021.3.10f1 passed all 55 tests through MCP. The saved Level 5 report covers 54 of those tests. The extra test follows the Level 6 player and boss across the phase transition. A standalone build was not run for this revision.
+Unity 2021.3.10f1 passed all 58 tests through MCP. The saved Level 5 report covers 55 of those tests. The remaining three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
 
 ### Earlier build verification on September 21, 2026
 
@@ -88,7 +90,7 @@ The latest validation build used Development Build and was written locally to `B
 - The [combat review](Documentation/CombatReview.md) records the separate Hannibal death and damage probes and the remaining shared gameplay risks.
 - Check the fire and ember shaders on the target graphics hardware. The editor uses the same prefab across the three encounters.
 - Manual verification of all three phases, player death/reset, and scene transitions remains necessary before merge, along with shared Level 6 combat and inventory checks.
-- The full PlayMode run still logs missing Coren Animator parameters (`Phase1` and `Phase2`) and a transient duplicate EventSystem warning when loading Level 6 directly. The Level 5 progression test checks that exactly one input system remains active after each transition.
+- The full PlayMode run still logs missing Coren Animator parameters (`Phase1` and `Phase2`) and transient duplicate EventSystem warnings during scene loads. The Level 5 progression test checks that exactly one input system remains active after each transition.
 - Recheck the September build's Burst warning concerning `UnityEngine.TestRunner.dll` in the next standalone build.
 
 ## Project layout

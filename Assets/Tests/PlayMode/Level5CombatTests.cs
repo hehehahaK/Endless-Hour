@@ -17,6 +17,7 @@ public class Level5CombatTests
     private MonoBehaviour machine;
     private MonoBehaviour player;
     private float fixedStep;
+    private GameObject campaignInventory;
 
     private static Type Script(string name) { return Type.GetType(name + ", Assembly-CSharp", true); }
     private static object Get(object target, string name)
@@ -128,6 +129,8 @@ public class Level5CombatTests
         Time.timeScale = 1f;
         Time.fixedDeltaTime = fixedStep;
         if (boss != null) Call(boss, "CancelAttacks");
+        // Level 1 persists its own canvas instead of the standalone fight's Fullinv prefab.
+        if (campaignInventory != null) UnityEngine.Object.Destroy(campaignInventory);
         yield return null;
     }
 
@@ -1056,6 +1059,7 @@ public class Level5CombatTests
         yield return null;
         var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
         Assert.IsNotNull(inventory);
+        campaignInventory = inventory.transform.root.gameObject;
         yield return SceneManager.LoadSceneAsync("LV5SceneFight");
         yield return null;
         Assert.AreSame(inventory, UnityEngine.Object.FindObjectOfType(Script("InventoryController")));

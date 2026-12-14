@@ -1,89 +1,144 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Runtime-created UI keeps all Level 5 boss scenes consistent and avoids another
-// scene-only Inspector dependency. It can later be replaced by final authored art.
+// Both meters use one screen-space layout in every Chronovar encounter.
 public class ChronovarBossHealthUI : MonoBehaviour
 {
     private Chronovar boss;
-    private Canvas canvas;
-    private Image fill;
-    private RectTransform fillRect;
-    private RectTransform trail;
-    private Text label;
-    private const float TrailDelay = 0.12f;
-    private const float TrailDuration = 0.35f;
-    private float trailStartTime;
-    private float trailStartRatio;
-    private int displayedHealth;
-    private int displayedMax;
-    private int displayedPhase;
-    private bool displayedEnrage;
-    private bool initialized;
-
-    public float HealthRatio { get; private set; } = 1f;
+    private PlayerSuperclass player;
+    private Meter bossMeter;
+    private Meter playerMeter;
+    private Text phaseLabel;
+    private int shownPhase;
+    private static readonly Color Gold = new Color(1f, 0.8f, 0.49f);
+    private static readonly Color Ivory = new Color(1f, 0.94f, 0.8f);
+    public float HealthRatio { get; private set; }
 
     private void Awake()
     {
         boss = GetComponent<Chronovar>();
-        if (boss == null)
-        {
-            enabled = false;
-            return;
-        }
-        Build();
-    }
+        if (boss == null) { enabled = false; return; }
 
-    private void Build()
-    {
         GameObject root = new GameObject("Chronovar Boss Health", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         root.transform.SetParent(transform, false);
-        canvas = root.GetComponent<Canvas>();
+        var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 200;
-        CanvasScaler scaler = root.GetComponent<CanvasScaler>();
+        var scaler = root.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        RectTransform panel = CreateImage(root.transform, "Frame", new Color(0.88f, 0.67f, 0.35f));
-        panel.anchorMin = new Vector2(0.18f, 1f);
-        panel.anchorMax = new Vector2(0.82f, 1f);
-        panel.pivot = new Vector2(0.5f, 1f);
-        panel.anchoredPosition = new Vector2(0f, -64f);
-        panel.sizeDelta = new Vector2(0f, 20f);
-
-        RectTransform background = CreateImage(panel, "Background", new Color(0.16f, 0.04f, 0.025f, 1f));
-        Stretch(background, 2f);
-        AddCap(panel, 0f);
-        AddCap(panel, 1f);
-        trail = CreateImage(background, "Damage Trail", new Color(1f, 0.76f, 0.36f));
-        Stretch(trail, 0f);
-        fillRect = CreateImage(background, "Health Fill", new Color(0.95f, 0.2f, 0.04f, 1f));
-        Stretch(fillRect, 0f);
-        fill = fillRect.GetComponent<Image>();
-        AddPhaseTick(background, "Phase 2", boss.phase2Threshold);
-        AddPhaseTick(background, "Phase 3", boss.phase3Threshold);
-
-        GameObject textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
-        textObject.transform.SetParent(panel, false);
-        RectTransform textRect = textObject.GetComponent<RectTransform>();
-        textRect.anchorMin = new Vector2(0f, 1f);
-        textRect.anchorMax = Vector2.one;
-        textRect.pivot = new Vector2(0.5f, 0f);
-        textRect.anchoredPosition = Vector2.zero;
-        textRect.sizeDelta = new Vector2(0f, 43f);
-        label = textObject.GetComponent<Text>();
-        label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        label.fontSize = 28;
-        label.fontStyle = FontStyle.Bold;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.color = new Color(1f, 0.91f, 0.72f);
-        label.raycastTarget = false;
-        Outline outline = textObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.09f, 0.02f, 0.03f, 0.95f);
-        outline.effectDistance = new Vector2(2f, -2f);
+        bossMeter = new Meter(root.transform, "Chronovar", boss.hudFont, 0.37f, 0.955f);
+        AddPhaseTick(bossMeter.track, "Phase 2", boss.phase2Threshold);
+        AddPhaseTick(bossMeter.track, "Phase 3", boss.phase3Threshold);
+        phaseLabel = Caption(bossMeter.frame, "Phase", null, 23, TextAnchor.MiddleCenter, Gold);
         Refresh();
+
+        player = boss.player != null ? boss.player.GetComponent<PlayerSuperclass>() : null;
+        if (player == null) return;
+        playerMeter = new Meter(root.transform, "Atreus", boss.hudFont, 0.045f, 0.295f);
+        // The shared canvas has a legacy heart baked into both images. Retire
+        // only that panel, leaving the inventory and other canvas children alone.
+        var oldBar = player.healthBarUI;
+        if (oldBar != null && oldBar.healthbarfill != null)
+        {
+            oldBar.enabled = false;
+            oldBar.healthbarfill.transform.parent.gameObject.SetActive(false);
+            oldBar.healthbarfill = playerMeter.fill;
+        }
+        RefreshPlayer();
+    }
+
+    private sealed class Meter
+    {
+        public readonly RectTransform frame;
+        public readonly RectTransform track;
+        public readonly Image fill;
+        private readonly RectTransform trail;
+        private readonly Text value;
+        private float previous = -1f;
+        private float trailStart;
+        private float holdUntil;
+        private int shownHealth = -1;
+        private int shownMax = -1;
+
+        public Meter(Transform parent, string title, Font font, float left, float right)
+        {
+            frame = CreateImage(parent, title + " Frame", new Color(0.87f, 0.63f, 0.33f));
+            frame.anchorMin = new Vector2(left, 1f);
+            frame.anchorMax = new Vector2(right, 1f);
+            frame.pivot = new Vector2(0.5f, 1f);
+            frame.anchoredPosition = new Vector2(0f, -78f);
+            frame.sizeDelta = new Vector2(0f, 24f);
+            track = CreateImage(frame, "Background", new Color(0.095f, 0.048f, 0.075f));
+            Stretch(track, 2f);
+            trail = CreateImage(track, "Damage Trail", Gold);
+            Stretch(trail, 2f);
+            fill = CreateImage(track, "Health Fill", Color.white).GetComponent<Image>();
+            Stretch(fill.rectTransform, 2f);
+            var shine = CreateImage(track, "Highlight", new Color(1f, 1f, 1f, 0.22f));
+            Stretch(shine, 2f);
+            shine.anchorMin = new Vector2(0f, 0.66f);
+            AddCap(frame, 0f);
+            AddCap(frame, 1f);
+            Caption(frame, title, font, 34, TextAnchor.MiddleLeft, Ivory).text = title.ToUpperInvariant();
+            value = Caption(frame, "Health", null, 24, TextAnchor.MiddleRight, Ivory);
+        }
+
+        public void Show(int hp, int max, float ratio, Color tint)
+        {
+            if (hp != shownHealth || max != shownMax)
+            {
+                value.text = $"{hp} / {max}";
+                shownHealth = hp;
+                shownMax = max;
+            }
+            if (previous != ratio)
+            {
+                if (ratio > previous) SetWidth(trail, ratio);
+                else
+                {
+                    trailStart = trail.anchorMax.x;
+                    holdUntil = Time.unscaledTime + 0.12f;
+                }
+                SetWidth(fill.rectTransform, ratio);
+                previous = ratio;
+            }
+            fill.color = tint;
+            if (trail.anchorMax.x > ratio && Time.unscaledTime >= holdUntil)
+                SetWidth(trail, Mathf.SmoothStep(trailStart, ratio, (Time.unscaledTime - holdUntil) / 0.35f));
+        }
+
+        private static void SetWidth(RectTransform rect, float ratio)
+        {
+            rect.anchorMax = new Vector2(ratio, 1f);
+            rect.offsetMin = new Vector2(2f, 2f);
+            rect.offsetMax = new Vector2(2f - 4f * ratio, -2f);
+        }
+    }
+
+    private static Text Caption(Transform parent, string name, Font font, int size, TextAnchor alignment, Color color)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Shadow));
+        go.transform.SetParent(parent, false);
+        var text = go.GetComponent<Text>();
+        text.font = font != null ? font : Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = size;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = alignment;
+        text.color = color;
+        text.raycastTarget = false;
+        var rect = text.rectTransform;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = new Vector2(0f, 3f);
+        rect.sizeDelta = new Vector2(0f, 50f);
+        var shadow = go.GetComponent<Shadow>();
+        shadow.effectColor = new Color(0.03f, 0.01f, 0.04f, 0.95f);
+        shadow.effectDistance = new Vector2(1f, -2f);
+        return text;
     }
 
     private static void AddCap(RectTransform panel, float side)
@@ -102,7 +157,7 @@ public class ChronovarBossHealthUI : MonoBehaviour
         tick.anchorMin = tick.anchorMax = new Vector2(Mathf.Clamp01(threshold), 0f);
         tick.pivot = new Vector2(0.5f, 0f);
         tick.anchoredPosition = Vector2.zero;
-        tick.sizeDelta = new Vector2(4f, 16f);
+        tick.sizeDelta = new Vector2(4f, 20f);
     }
 
     private static RectTransform CreateImage(Transform parent, string name, Color color)
@@ -124,50 +179,30 @@ public class ChronovarBossHealthUI : MonoBehaviour
 
     public void Refresh()
     {
-        if (boss == null || fill == null) return;
+        if (boss == null || bossMeter == null) return;
         int phase = boss.stateMachine != null ? boss.stateMachine.phase : 1;
-        if (initialized && displayedHealth == boss.currentHealth && displayedMax == boss.maxHealth &&
-            displayedPhase == phase && displayedEnrage == boss.isEnraged) return;
+        if (phase != shownPhase)
+        {
+            shownPhase = phase;
+            phaseLabel.text = phase == 3 ? "PHASE  III" : phase == 2 ? "PHASE  II" : "PHASE  I";
+        }
+        HealthRatio = Mathf.Clamp01((float)boss.currentHealth / Mathf.Max(1, boss.maxHealth));
+        Color tint = phase >= 3 ? new Color(0.82f, 0.29f, 0.88f) :
+            phase == 2 ? new Color(0.93f, 0.17f, 0.28f) : new Color(1f, 0.35f, 0.1f);
+        bossMeter.Show(boss.currentHealth, boss.maxHealth, HealthRatio, tint);
+    }
 
-        float ratio = boss.maxHealth > 0 ? Mathf.Clamp01((float)boss.currentHealth / boss.maxHealth) : 0f;
-        if (!initialized || ratio > HealthRatio || displayedMax != boss.maxHealth)
-        {
-            // Healing and encounter resets should never leave a phantom damage segment.
-            trail.anchorMax = new Vector2(ratio, 1f);
-        }
-        else if (ratio < HealthRatio)
-        {
-            trailStartRatio = trail.anchorMax.x;
-            trailStartTime = Time.unscaledTime + TrailDelay;
-        }
-        HealthRatio = ratio;
-        // Resizing the RectTransform works even without a source sprite, unlike
-        // Image.fillAmount which can silently render as a full simple image.
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = new Vector2(HealthRatio, 1f);
-        fillRect.offsetMin = Vector2.zero;
-        fillRect.offsetMax = Vector2.zero;
-        fill.color = boss.isEnraged || phase >= 3 ? new Color(0.74f, 0.09f, 0.78f)
-            : phase == 2 ? new Color(0.85f, 0.08f, 0.18f) : new Color(0.95f, 0.2f, 0.04f);
-        displayedHealth = boss.currentHealth;
-        displayedMax = boss.maxHealth;
-        displayedPhase = phase;
-        displayedEnrage = boss.isEnraged;
-        initialized = true;
-        string numeral = phase == 3 ? "III" : phase == 2 ? "II" : "I";
-        label.text = $"CHRONOVAR    {numeral}     <size=22>{displayedHealth} / {displayedMax}</size>";
+    private void RefreshPlayer()
+    {
+        if (player == null) return;
+        float ratio = player.maxHealth > 0f ? Mathf.Clamp01(player.health / player.maxHealth) : 0f;
+        playerMeter.Show(Mathf.CeilToInt(player.health), Mathf.CeilToInt(player.maxHealth), ratio,
+            ratio <= 0.25f ? new Color(1f, 0.2f, 0.22f) : new Color(0.17f, 0.84f, 0.72f));
     }
 
     private void LateUpdate()
     {
         Refresh();
-        if (trail == null || trail.anchorMax.x <= HealthRatio || Time.unscaledTime < trailStartTime) return;
-        float progress = (Time.unscaledTime - trailStartTime) / TrailDuration;
-        trail.anchorMax = new Vector2(Mathf.SmoothStep(trailStartRatio, HealthRatio, progress), 1f);
-    }
-
-    private void OnDestroy()
-    {
-        if (canvas != null) Destroy(canvas.gameObject);
+        RefreshPlayer();
     }
 }

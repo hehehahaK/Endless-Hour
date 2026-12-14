@@ -31,40 +31,5 @@ public class Atreus5 : Atreus6PlayerSuperclassa
     {
         jumpHeight = level5JumpVelocity;
         base.Start();
-        ConfigureHealthHUD();
-    }
-
-    private void ConfigureHealthHUD()
-    {
-        if (healthBarUI == null) return;
-        UnityEngine.Canvas canvas = healthBarUI.GetComponentInParent<UnityEngine.Canvas>();
-        if (canvas == null) return;
-        var scaler = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
-        if (scaler != null)
-        {
-            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new UnityEngine.Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-        }
-        // The Healthbar behaviour lives on the Canvas in the existing prefab.
-        // Its fill image identifies the actual movable health panel.
-        var panel = healthBarUI.healthbarfill != null
-            ? healthBarUI.healthbarfill.transform.parent as UnityEngine.RectTransform
-            : healthBarUI.transform as UnityEngine.RectTransform;
-        if (panel == null || panel == canvas.transform) return;
-        panel.localScale = UnityEngine.Vector3.one;
-        panel.anchorMin = panel.anchorMax = new UnityEngine.Vector2(0f, 1f);
-        panel.pivot = new UnityEngine.Vector2(0f, 1f);
-        panel.anchoredPosition = new UnityEngine.Vector2(24f, -64f);
-        panel.sizeDelta = new UnityEngine.Vector2(368f, 156f);
-        foreach (var image in panel.GetComponentsInChildren<UnityEngine.UI.Image>())
-        {
-            var rect = image.rectTransform;
-            if (rect == panel) continue;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new UnityEngine.Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = UnityEngine.Vector2.zero;
-            rect.localScale = UnityEngine.Vector3.one;
-            image.raycastTarget = false;
-        }
     }
 }

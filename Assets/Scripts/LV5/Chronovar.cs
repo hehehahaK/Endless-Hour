@@ -7,6 +7,7 @@ public class Chronovar : MonoBehaviour
 
     // Dragon stats
     private bool hasDealtDamage = false;
+    public Font hudFont;
     public int maxHealth = 100;
     public bool isLanding = false;
 

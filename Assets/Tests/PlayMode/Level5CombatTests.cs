@@ -1047,12 +1047,56 @@ public class Level5CombatTests
     }
 
     [UnityTest]
+    public IEnumerator CampaignInventoryFitsAboveCombatHud()
+    {
+        var previous = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        UnityEngine.Object.Destroy(previous.transform.root.gameObject);
+        yield return null;
+        yield return SceneManager.LoadSceneAsync("LV1Scene1");
+        yield return null;
+        var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        Assert.IsNotNull(inventory);
+        yield return SceneManager.LoadSceneAsync("LV5SceneFight");
+        yield return null;
+        Assert.AreSame(inventory, UnityEngine.Object.FindObjectOfType(Script("InventoryController")));
+        Call(inventory, "ToggleInventory");
+        yield return null;
+        var panel = (GameObject)Get(inventory, "inventoryUI");
+        Assert.IsTrue(panel.activeInHierarchy);
+        Canvas.ForceUpdateCanvases();
+        var slots = panel.GetComponentsInChildren(Script("InventorySlot"));
+        Assert.AreEqual(15, slots.Length);
+        var hud = (Component)UnityEngine.Object.FindObjectOfType(Script("ChronovarBossHealthUI"));
+        Assert.Greater(panel.GetComponentInParent<Canvas>().sortingOrder, hud.GetComponentInChildren<Canvas>().sortingOrder);
+        var corners = new Vector3[4];
+        foreach (Component slot in slots)
+        {
+            ((RectTransform)slot.transform).GetWorldCorners(corners);
+            Assert.Greater(corners[0].x, 0f);
+            Assert.Greater(corners[0].y, 0f);
+            Assert.Less(corners[2].x, Screen.width);
+            Assert.Less(corners[2].y, Screen.height);
+            Assert.Greater(corners[2].y - corners[0].y, Mathf.Min(Screen.width, Screen.height) * 0.08f);
+        }
+        Call(inventory, "ToggleInventory");
+    }
+
+    [UnityTest]
     public IEnumerator PlayerHealthDecorationFitsInsideTheGameView()
     {
         var health = (Component)Get(player, "healthBarUI");
         var fill = (UnityEngine.UI.Image)Get(health, "healthbarfill");
         var panel = (RectTransform)fill.transform.parent;
         Canvas.ForceUpdateCanvases();
+        Assert.IsTrue(fill.isActiveAndEnabled);
+        var bossFill = boss.GetComponentsInChildren<RectTransform>()
+            .First(t => t.name == "Health Fill" && t != fill.rectTransform);
+        Assert.Less(fill.rectTransform.position.x, bossFill.position.x);
+        Assert.AreEqual(fill.rectTransform.position.y, bossFill.position.y, 0.1f);
+        Set(player, "health", 25f);
+        yield return null;
+        Assert.AreEqual(0.25f, fill.rectTransform.anchorMax.x, 0.001f);
+        Assert.AreEqual(1f, bossFill.anchorMax.x, 0.001f);
         Vector3[] corners = new Vector3[4];
         foreach (var image in panel.GetComponentsInChildren<UnityEngine.UI.Image>())
         {

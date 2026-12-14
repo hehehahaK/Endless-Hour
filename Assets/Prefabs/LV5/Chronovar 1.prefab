@@ -375,6 +375,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2fd3701418961dd4bab775881f7ea300, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  hudFont: {fileID: 12800000, guid: 08c5ac56d390a8e4180e19761f621a47, type: 3}
   maxHealth: 100
   isLanding: 0
   currentHealth: 0

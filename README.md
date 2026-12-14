@@ -36,7 +36,9 @@ The gold marks on the health bar indicate phase thresholds. The colored fill sho
 | II · Flight | At 65% health he takes flight and alternates fire breath with a dive. Move clear of the clock dial before the hand completes a turn. |
 | III · Enraged | At 35% health he lands, pursues between casts and drops lava on locked positions. Keep moving through volleys and watch for a close-range sweep. |
 
-The shared prefab in `Assets/Prefabs/LV5/Chronovar 1.prefab` controls thresholds, range, warning duration and effect shaders. The flight clips share a 25-frame sheet. If you replace it, update the jaw coordinates in `ChronovarFireBreath.cs` and the flight scale in `ChronovarVisualStabilizer.cs` together.
+The shared prefab in `Assets/Prefabs/LV5/Chronovar 1.prefab` controls thresholds, range, warning duration and effect shaders. Its `Visual` child uses the `Chronovar Test 2_0` controller. All three encounters use the same ten animation states.
+
+The new atlases use the original idle and bite sheets as visual references. Unity imports the active poses at 70 pixels per unit. Keep the custom sprite pivots when replacing artwork. The walk uses the first four cells of `ChronovarGround`. The flight and fire clips share 12 torso-aligned poses with a jaw offset in `ChronovarFireBreath.cs`. The four `ChronovarDescent_Dive_` poses use airborne pivots, followed by eight ground-aligned impact and recovery poses. The remaining sheets use foot pivots. Wing and tail movement must never drive the scale of the whole animal.
 
 Defeating Chronovar advances the scene sequence.
 
@@ -62,7 +64,7 @@ The script defaults to the standard Unity Hub installation path for 2021.3.10f1.
 
 ### PlayMode verification on December 14, 2026
 
-Unity 2021.3.10f1 passed all 53 tests through MCP. The saved Level 5 report covers 52 of those tests. The extra test follows the Level 6 player and boss across the phase transition. A standalone build was not run for this revision.
+Unity 2021.3.10f1 passed all 55 tests through MCP. The saved Level 5 report covers 54 of those tests. The extra test follows the Level 6 player and boss across the phase transition. A standalone build was not run for this revision.
 
 ### Earlier build verification on September 21, 2026
 
@@ -82,7 +84,8 @@ The latest validation build used Development Build and was written locally to `B
 
 ## Known limitations and remaining checks
 
-- Some legacy Chronovar attack sheets still differ in anatomy and perspective. Size stabilization cannot fully correct inconsistent artwork.
+- Small differences in rune shapes and line weight remain between drawn poses. Review changes in motion at gameplay scale, especially at the transition into the folded-wing sweep.
+- The [combat review](Documentation/CombatReview.md) records the separate Hannibal death and damage probes and the remaining shared gameplay risks.
 - Check the fire and ember shaders on the target graphics hardware. The editor uses the same prefab across the three encounters.
 - Manual verification of all three phases, player death/reset, and scene transitions remains necessary before merge, along with shared Level 6 combat and inventory checks.
 - The full PlayMode run still logs missing Coren Animator parameters (`Phase1` and `Phase2`) and a transient duplicate EventSystem warning when loading Level 6 directly. The Level 5 progression test checks that exactly one input system remains active after each transition.

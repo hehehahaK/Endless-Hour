@@ -30430,22 +30430,6 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 1391791055701093741, guid: 765ca42feb1e1ea449b6bd47788a7135, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 1391791055701093741, guid: 765ca42feb1e1ea449b6bd47788a7135, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 1391791055701093741, guid: 765ca42feb1e1ea449b6bd47788a7135, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 1391791055701093741, guid: 765ca42feb1e1ea449b6bd47788a7135, type: 3}
-      propertyPath: m_ConstrainProportionsScale
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 2252708637538759413, guid: 765ca42feb1e1ea449b6bd47788a7135, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1

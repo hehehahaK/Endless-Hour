@@ -5,9 +5,27 @@ public class Atreus5 : Atreus6PlayerSuperclassa
     public float level5Recovery = 0.35f;
     public float level5AttackInterval = 0.65f;
     public float level5JumpVelocity = 8f;
+    public float damageHitStopDuration = 0.10f;
+    public float damageShakeAmount = 0.16f;
     protected override float RecoveryDuration { get { return level5Recovery; } }
     protected override float AttackInterval { get { return level5AttackInterval; } }
     protected override bool UseFrameDamageWindow { get { return true; } }
+
+    public override void TakeDamage(int damage)
+    {
+        float healthBefore = health;
+        base.TakeDamage(damage);
+        // Ignored hits leave health unchanged. A lethal hit already respawned
+        // the player, so it must not freeze a newly reset encounter.
+        if (health < healthBefore)
+            HitStop6.Execute(damageHitStopDuration, damageShakeAmount);
+    }
+
+    public override void CancelCombat()
+    {
+        base.CancelCombat();
+        HitStop6.CancelFor(gameObject);
+    }
 
     public override void Start()
     {

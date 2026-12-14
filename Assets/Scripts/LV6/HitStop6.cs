@@ -13,14 +13,20 @@ public class HitStop6 : MonoBehaviour
     {
         if (duration <= 0f || !Application.isPlaying) return;
         HitStop6 instance = FindObjectOfType<HitStop6>();
+        // A menu pause is never ours to release, even on a fresh scene.
+        if (Time.timeScale <= 0f && (instance == null || !instance.ownsPause)) return;
         // Any combat scene can request hitstop without an Inspector-only dependency.
         if (instance == null)
             instance = new GameObject("HitStop6").AddComponent<HitStop6>();
         instance.enabled = true;
         instance.StopEffect();
-        // Do not take ownership of a pause belonging to a menu or another system.
-        if (Time.timeScale <= 0f) return;
         instance.routine = instance.StartCoroutine(instance.HitStopCoroutine(duration, shakeAmount));
+    }
+
+    public static void CancelFor(GameObject actor)
+    {
+        var instance = FindObjectOfType<HitStop6>();
+        if (instance != null && instance.gameObject.scene == actor.scene) instance.StopEffect();
     }
 
     private IEnumerator HitStopCoroutine(float duration, float shakeAmount)
@@ -28,19 +34,28 @@ public class HitStop6 : MonoBehaviour
         previousTimeScale = Time.timeScale;
         ownsPause = true;
         Time.timeScale = 0f;
-        shakeCamera = Camera.main;
+        shakeCamera = shakeAmount > 0f ? Camera.main : null;
         if (shakeCamera != null) previousCameraPosition = shakeCamera.transform.position;
 
+        // Sword contacts arrive in a physics callback. The previous fixed step
+        // elapsed before impact and must not count toward the visible freeze.
+        double started = Time.realtimeSinceStartupAsDouble;
+        bool levelFive = gameObject.scene.name.StartsWith("LV5");
         float elapsed = 0f;
-        while (elapsed < duration)
+        while (elapsed < duration && Time.timeScale == 0f)
         {
-            elapsed += Time.unscaledDeltaTime;
             if (shakeCamera != null)
             {
-                Vector2 offset = Random.insideUnitCircle * Mathf.Max(0f, shakeAmount);
-                shakeCamera.transform.position = previousCameraPosition + new Vector3(offset.x, offset.y, 0f);
+                // Level 5 kicks immediately and settles before motion resumes.
+                // CameraZoom clamps the resulting view in LateUpdate.
+                float t = elapsed / duration;
+                Vector2 offset = levelFive
+                    ? new Vector2(Mathf.Cos(t * Mathf.PI * 3f), 0.4f * Mathf.Sin(t * Mathf.PI * 4f)) * (1f - t)
+                    : Random.insideUnitCircle;
+                shakeCamera.transform.position = previousCameraPosition + (Vector3)offset * shakeAmount;
             }
             yield return null;
+            elapsed = (float)(Time.realtimeSinceStartupAsDouble - started);
         }
         Restore();
         routine = null;
@@ -50,7 +65,7 @@ public class HitStop6 : MonoBehaviour
     {
         if (shakeCamera != null) shakeCamera.transform.position = previousCameraPosition;
         shakeCamera = null;
-        if (ownsPause) Time.timeScale = previousTimeScale;
+        if (ownsPause && Time.timeScale == 0f) Time.timeScale = previousTimeScale;
         ownsPause = false;
     }
 

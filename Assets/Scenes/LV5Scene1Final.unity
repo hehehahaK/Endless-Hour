@@ -1184,8 +1184,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cf5e6855db1ab3448901270a27c4998, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hitStopDuration: 0.08
-  cameraShakeAmount: 0.06
+  hitStopDuration: 0.14
+  cameraShakeAmount: 0.22
 --- !u!1 &2579111296806714562
 GameObject:
   m_ObjectHideFlags: 0

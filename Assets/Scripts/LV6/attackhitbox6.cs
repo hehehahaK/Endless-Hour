@@ -39,14 +39,14 @@ public class attackhitbox6 : MonoBehaviour
             return;
         }
 
-        // Chronovar (LV5 boss) — same melee + hitstop treatment
         Chronovar chronovar = collision.GetComponentInParent<Chronovar>();
         if (chronovar != null && !chronovar.isDead && CombatHurtboxes.IsBody(collision, chronovar))
         {
+            int healthBefore = chronovar.currentHealth;
             chronovar.TakeDamage(player.AttackDamage);
-            HitStop6.Execute(hitStopDuration, cameraShakeAmount);
+            if (chronovar.currentHealth < healthBefore)
+                HitStop6.Execute(hitStopDuration, cameraShakeAmount);
             canDamage = false;
-            return;
         }
     }
 

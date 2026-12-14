@@ -8,19 +8,20 @@ public class CameraFollow : MonoBehaviour
     public float CameraSpeed;
     public float minX, maxX;
     public float minY, maxY;
+    private CameraZoom levelFiveBounds;
+
+    private void Awake()
+    {
+        levelFiveBounds = GetComponent<CameraZoom>();
+    }
 
     void FixedUpdate()
     {
-        if(Target!=null)
-        {
-            Vector2 newCamPosition = Vector2.Lerp(transform.position , Target.position , Time.deltaTime * CameraSpeed);
-            float ClampX = Mathf. Clamp(newCamPosition.x,minX,maxX);
-            float ClampY = Mathf. Clamp(newCamPosition.y,minY,maxY);
-            transform.position =new Vector3(ClampX,ClampY,-10f);
-        }
-
+        if (Target == null) return;
+        Vector2 next = Vector2.Lerp(transform.position, Target.position, Time.fixedDeltaTime * CameraSpeed);
+        // CameraZoom clamps the full Level 5 viewport after zoom and camera shake.
+        if (levelFiveBounds == null || !levelFiveBounds.IsLevelFiveArena)
+            next.x = Mathf.Clamp(next.x, minX, maxX);
+        transform.position = new Vector3(next.x, Mathf.Clamp(next.y, minY, maxY), -10f);
     }
-
-
-
 }

@@ -493,13 +493,21 @@ public class Level5CombatTests
         Assert.AreEqual(false, Get(boss, "isFlying"));
     }
 
+    private void FreezePlayerOnLavaTarget()
+    {
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        // The scene spawns Atreus airborne. A frozen body never falls into the impact circle.
+        Vector2 target = (Vector2)Call(boss, "GetGroundPoint", boss.transform.position.x - 5f);
+        float footOffset = player.transform.position.y - player.GetComponent<Collider2D>().bounds.min.y;
+        player.transform.position = target + Vector2.up * footOffset;
+        Physics2D.SyncTransforms();
+    }
+
     [UnityTest]
     public IEnumerator PhaseThreeWarningLocksTargetAndLavaDamagesOnce()
     {
         Set(machine, "phase", 3);
-        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
-        player.transform.position = new Vector3(boss.transform.position.x - 5f, player.transform.position.y, 0f);
-        Physics2D.SyncTransforms();
+        FreezePlayerOnLavaTarget();
         Set(player, "isImmune", false);
         Set(player, "health", 100f);
         Set(boss, "lavaWarningDuration", 0.12f);
@@ -516,7 +524,7 @@ public class Level5CombatTests
     public IEnumerator PlayerCanDodgeLockedLavaTarget()
     {
         Set(machine, "phase", 3);
-        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        FreezePlayerOnLavaTarget();
         Set(player, "isImmune", false);
         Set(player, "health", 100f);
         Set(boss, "lavaWarningDuration", 0.2f);
@@ -805,13 +813,20 @@ public class Level5CombatTests
         yield return null;
         Assert.IsNotNull(Camera.main, "The first Level 5 scene must render when loaded directly.");
 
+        int loop = 1;
         foreach (string expectedNext in new[] { "LV5SceneFight", "LV5SceneFight2", "LV6Scene1" })
         {
             var sceneBoss = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
             Assert.IsNotNull(sceneBoss, SceneManager.GetActiveScene().name + " needs a boss to drive progression.");
             var exit = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("changeScene"));
             Assert.IsNotNull(exit, SceneManager.GetActiveScene().name + " needs a boss-completion exit.");
+            Assert.AreEqual(loop, Get(sceneBoss, "LoopNumber"));
+            Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<AudioListener>()
+                .Count(listener => listener.isActiveAndEnabled), "Audio listener count in loop " + loop);
             Call(sceneBoss, "TakeDamage", 10000);
+            var message = sceneBoss.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(t => t.name == "Rewind");
+            Assert.AreEqual(loop < 3, message.enabled, "Only a repeating encounter should signal a rewind.");
+            loop++;
 
             float deadline = Time.realtimeSinceStartup + 5f;
             while (SceneManager.GetActiveScene().name != expectedNext && Time.realtimeSinceStartup < deadline)
@@ -973,8 +988,37 @@ public class Level5CombatTests
         Assert.AreEqual(1, Get(machine, "phase"));
         Assert.AreEqual(0, Get(boss, "ActiveHazardCount"));
         Assert.AreEqual(Vector2.zero, player.GetComponent<Rigidbody2D>().velocity);
+        var cue = boss.GetComponent<AudioSource>();
+        Assert.AreEqual("HourRewind", cue.clip.name);
+        Assert.IsFalse(cue.playOnAwake);
+        Assert.IsTrue(boss.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(t => t.name == "Rewind").enabled);
         yield return null;
         Assert.IsTrue(hazard == null);
+    }
+
+    [UnityTest]
+    public IEnumerator InventoryPausesWindupAndRestoresCombatSpeed()
+    {
+        var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        var panel = (GameObject)Get(inventory, "inventoryUI");
+        Time.timeScale = 0.75f;
+        Attack("Phase1BiteRoutine");
+        try
+        {
+            Call(inventory, "ToggleInventory");
+            yield return null;
+            Assert.AreEqual(0f, Time.timeScale);
+            var animator = (Animator)Get(boss, "anim");
+            float pose = animator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+            yield return new WaitForSecondsRealtime(0.18f);
+            Assert.AreEqual(pose, animator.GetCurrentAnimatorStateInfo(0).normalizedTime, 0.001f);
+        }
+        finally
+        {
+            if (panel.activeSelf) Call(inventory, "ToggleInventory");
+        }
+        yield return null;
+        Assert.AreEqual(0.75f, Time.timeScale);
     }
 
     [UnityTest]

@@ -204,6 +204,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: edc638762b8404f40a22178504665b4e, type: 3}
+--- !u!1 &350276143 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2533787031609236582, guid: edc638762b8404f40a22178504665b4e, type: 3}
+  m_PrefabInstance: {fileID: 66344434}
+  m_PrefabAsset: {fileID: 0}
+--- !u!81 &350276144
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 350276143}
+  m_Enabled: 1
 --- !u!114 &350276145 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6258448791337128663, guid: a38153e7a9c087c4497307697402b016, type: 3}

@@ -9,6 +9,7 @@ public class ChronovarLavaWarning : MonoBehaviour
     private const int Segments = 60;
     private float startTime;
     private float duration;
+    public bool IsDue => Time.time >= startTime + duration;
     private float sweepRadius;
     private int completedSegments = -1;
 

@@ -2,6 +2,7 @@
 // The inherited Start only enables player persistence in LV6 scenes.
 public class Atreus5 : Atreus6PlayerSuperclassa
 {
+    private CameraZoom arena;
     public float level5Recovery = 0.35f;
     public float level5AttackInterval = 0.65f;
     public float level5JumpVelocity = 8f;
@@ -31,5 +32,20 @@ public class Atreus5 : Atreus6PlayerSuperclassa
     {
         jumpHeight = level5JumpVelocity;
         base.Start();
+        var camera = UnityEngine.Camera.main;
+        if (camera != null) arena = camera.GetComponent<CameraZoom>();
+    }
+
+    public override void Update()
+    {
+        if (UnityEngine.Time.timeScale == 0f) return;
+        if (arena != null && arena.IsLevelFiveArena && transform.position.y < arena.ArenaBounds.min.y)
+        {
+            // Recover even if a knockback or teleport crossed the floor during immunity.
+            isImmune = false;
+            TakeDamage(UnityEngine.Mathf.CeilToInt(maxHealth));
+            return;
+        }
+        base.Update();
     }
 }

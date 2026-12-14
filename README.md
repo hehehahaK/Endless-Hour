@@ -30,7 +30,7 @@ The Level 5 sword hitbox requests 0.14 seconds of hit stop when Chronovar loses 
 
 ## Chronovar encounter
 
-Atreus's health is on the left. Chronovar's health and phase are on the right. Gold marks indicate phase thresholds. The colored fill shows current health, and the gold trail briefly shows damage from recent hits. Press **I** to open or close the inventory above the HUD.
+Atreus's health is on the left. Chronovar's health, loop and phase are on the right. Gold marks indicate phase thresholds. The colored fill shows current health, and the gold trail briefly shows damage from recent hits. Press **I** to pause combat while the inventory is open.
 
 | Phase | What to watch for |
 | --- | --- |
@@ -48,7 +48,7 @@ Defeating Chronovar advances the scene sequence.
 LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
 ```
 
-Each Level 5 scene starts a separate encounter with a fresh health pool. Health is shared across phases within an encounter, not across these scenes.
+Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/Assets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
 
 ## Tests
 
@@ -66,7 +66,7 @@ The script defaults to the standard Unity Hub installation path for 2021.3.10f1.
 
 ### PlayMode verification on December 14, 2026
 
-Unity 2021.3.10f1 passed all 58 tests through MCP. The saved Level 5 report covers 55 of those tests. The remaining three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
+Unity 2021.3.10f1 passed all 62 tests through MCP. The saved Level 5 report covers 56 of those tests. Three arena tests check camera framing at both walls, dive approach contact and lava impact timing. The other three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
 
 ### Earlier build verification on September 21, 2026
 

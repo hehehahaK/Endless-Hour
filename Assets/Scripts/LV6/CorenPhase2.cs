@@ -25,10 +25,19 @@ public class CorenPhase2 : CorenState
     private float attackTimer = 8f;
     private int lastAttack = -1;
 
+    private GameObject clockHand;
+    private GameObject auraBurst;
+
+    public override void Exit()
+    {
+        StopAllCoroutines();
+        if (clockHand != null) Destroy(clockHand);
+        if (auraBurst != null) Destroy(auraBurst);
+    }
+
     public override void EnterState()
     {
         Debug.Log("Entered Coren Phase 2");
-        coren.anim.SetTrigger("Phase2");
         attackTimer = 0f;
     }
 
@@ -58,7 +67,6 @@ public class CorenPhase2 : CorenState
     private void ClockSweep()
     {
         Debug.Log("Clock Sweep triggered!");
-        coren.anim.SetTrigger("Attack1");
         StartCoroutine(ClockSweepSequence());
     }
 
@@ -73,7 +81,7 @@ public class CorenPhase2 : CorenState
         }
 
         Vector3 clockPos = new Vector3(coren.transform.position.x, 0f, 0f);
-        GameObject clockHand = Instantiate(clockHandPrefab, clockPos, Quaternion.identity);
+        clockHand = Instantiate(clockHandPrefab, clockPos, Quaternion.identity);
         Debug.Log("Clock instantiated at " + clockPos);
         clockHand.SetActive(true);
 
@@ -108,7 +116,6 @@ public class CorenPhase2 : CorenState
     private void AuraBurst()
     {
         Debug.Log("Aura Burst triggered!");
-        coren.anim.SetTrigger("Attack2");
         StartCoroutine(AuraBurstSequence());
     }
 
@@ -122,10 +129,11 @@ public class CorenPhase2 : CorenState
             yield break;
         }
 
-        GameObject auraBurst = new GameObject("AuraBurst");
+        auraBurst = new GameObject("AuraBurst");
         auraBurst.transform.position = coren.transform.position;
         SpriteRenderer spriteRenderer = auraBurst.AddComponent<SpriteRenderer>();
         spriteRenderer.sortingOrder = -1;
+        spriteRenderer.sprite = auraBurstSpritesheet[0];
 
         float elapsedTime = 0f;
         float frameTimer = 0f;
@@ -134,18 +142,18 @@ public class CorenPhase2 : CorenState
         {
             elapsedTime += Time.deltaTime;
             frameTimer += Time.deltaTime;
-            
+
             if (frameTimer >= spriteFrameTime)
             {
                 int frameIndex = (int)(elapsedTime / spriteFrameTime) % auraBurstSpritesheet.Length;
                 spriteRenderer.sprite = auraBurstSpritesheet[frameIndex];
                 frameTimer = 0f;
             }
-            
+
             float scale = Mathf.Lerp(auraBurstStartScale, auraBurstEndScale, elapsedTime / auraBurstDuration);
             auraBurst.transform.localScale = new Vector3(scale, scale, 1);
-            
-            Collider2D[] hits = Physics2D.OverlapCircleAll(coren.transform.position, auraBurstRadius * (scale / auraBurstEndScale));
+
+            Collider2D[] hits = Physics2D.OverlapCircleAll(auraBurst.transform.position, auraBurstRadius * (scale / auraBurstEndScale));
             foreach (Collider2D hit in hits)
             {
                 if (hit.CompareTag("Player"))

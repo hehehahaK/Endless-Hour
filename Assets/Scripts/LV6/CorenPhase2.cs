@@ -83,6 +83,7 @@ public class CorenPhase2 : CorenState
         Vector3 clockPos = new Vector3(coren.transform.position.x, 0f, 0f);
         clockHand = Instantiate(clockHandPrefab, clockPos, Quaternion.identity);
         Debug.Log("Clock instantiated at " + clockPos);
+        coren.SizeWarning(clockHand.GetComponent<SpriteRenderer>(), clockSweepRadius);
         clockHand.SetActive(true);
 
         float elapsedTime = 0f;
@@ -98,17 +99,7 @@ public class CorenPhase2 : CorenState
 
         if (clockHand != null)
         {
-            Collider2D[] hits = Physics2D.OverlapCircleAll(clockPos, clockSweepRadius);
-            foreach (Collider2D hit in hits)
-            {
-                if (hit.CompareTag("Player"))
-                {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)clockSweepDamage);
-                    Debug.Log("Player hit by Clock Sweep!");
-                    break;
-                }
-            }
-
+            coren.TryHitPlayer(clockPos, clockSweepRadius, (int)clockSweepDamage);
             Destroy(clockHand);
         }
     }
@@ -132,7 +123,7 @@ public class CorenPhase2 : CorenState
         auraBurst = new GameObject("AuraBurst");
         auraBurst.transform.position = coren.transform.position;
         SpriteRenderer spriteRenderer = auraBurst.AddComponent<SpriteRenderer>();
-        spriteRenderer.sortingOrder = -1;
+        bool hitPlayer = false;
         spriteRenderer.sprite = auraBurstSpritesheet[0];
 
         float elapsedTime = 0f;
@@ -151,18 +142,10 @@ public class CorenPhase2 : CorenState
             }
 
             float scale = Mathf.Lerp(auraBurstStartScale, auraBurstEndScale, elapsedTime / auraBurstDuration);
-            auraBurst.transform.localScale = new Vector3(scale, scale, 1);
-
-            Collider2D[] hits = Physics2D.OverlapCircleAll(auraBurst.transform.position, auraBurstRadius * (scale / auraBurstEndScale));
-            foreach (Collider2D hit in hits)
-            {
-                if (hit.CompareTag("Player"))
-                {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)auraBurstDamage);
-                    Debug.Log("Player hit by Aura Burst!");
-                    break;
-                }
-            }
+            float radius = auraBurstRadius * scale / auraBurstEndScale;
+            coren.SizeWarning(spriteRenderer, radius);
+            if (!hitPlayer && Time.timeScale > 0f)
+                hitPlayer = coren.TryHitPlayer(auraBurst.transform.position, radius, (int)auraBurstDamage);
 
             yield return null;
         }

@@ -1,7 +1,5 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class Atreus6PlayerSuperclassa : MonoBehaviour
 {
@@ -16,8 +14,6 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public KeyCode L = KeyCode.A;
     public KeyCode R = KeyCode.D;
     public KeyCode RunKey = KeyCode.LeftShift;
-    public Transform groundCheck;// empty child positioned at the player's feet. Used to detect if the player is touching ground.
-    public float groundCheckRadius;
     public LayerMask whatIsGround; //this variable stores what is considered a ground to the character,defines which physics layers count as ground.
     private bool grounded;
     private Animator anim; // ANIMATOR
@@ -93,32 +89,10 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         if (Input.GetKeyDown(Spacebar) && grounded)
         { Jump(); }
 
-        if (!Input.GetKey(L) && !Input.GetKey(R))
-        {
-            rb.velocity = new Vector2(0, rb.velocity.y);
-        }
-
-        if (Input.GetKey(L))
-        {
-            //Debug.Log("going left"); // note to anyone, remove later on!!
-            rb.velocity = new Vector2(-currentSpeed, rb.velocity.y);
-            //player character moves horizontally to the left along the x-axis without disrupting jump
-            if (sr != null)
-            {
-                transform.localScale = new Vector3(-1, 1, 1); // Flip the whole player
-            }
-        }
-
-        if (Input.GetKey(R))
-        {
-            //Debug.Log("going right");
-            rb.velocity = new Vector2(currentSpeed, rb.velocity.y);
-            //player character moves horizontally to the right along the x-axis without disrupting jump
-            if (sr != null)
-            {
-                transform.localScale = new Vector3(1, 1, 1); // Flip back
-            }
-        }
+        int direction = (Input.GetKey(R) ? 1 : 0) - (Input.GetKey(L) ? 1 : 0);
+        rb.velocity = new Vector2(direction * currentSpeed, rb.velocity.y);
+        if (direction != 0)
+            transform.localScale = new Vector3(direction, 1, 1);
 
         if (isImmune == true)
         {
@@ -163,6 +137,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         slashVFX.SetActive(false);
         isAttacking = false;
         anim.SetBool("isAttacking", false);
+        grounded = false;
         rb.velocity = Vector2.zero;
         FindObjectOfType<LevelManager>().RespawnPlayer();
     }
@@ -174,12 +149,25 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             Respawn();
             return;
         }
-        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround); //this statement calculates when
-        //exactly the character is considered by Unity's engine to be standing on the ground.
+        grounded = false;
+        if (rb.velocity.y > 0.1f) return;
+        int count = rb.GetContacts(contacts);
+        for (int i = 0; i < count; i++)
+        {
+            var contact = contacts[i];
+            if (contact.normal.y > 0.6f && (whatIsGround.value & (1 << contact.collider.gameObject.layer)) != 0)
+            {
+                grounded = true;
+                break;
+            }
+        }
     }
+
+    private readonly ContactPoint2D[] contacts = new ContactPoint2D[16];
 
     void Jump()
     {
+        grounded = false;
         rb.velocity = new Vector2(rb.velocity.x, jumpHeight);
     }
 
@@ -241,7 +229,6 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         // Debug.Log("Player Attack Damage:" + AttackDamage.ToString());
     }
 
-    // Permanent damage upgrade (doesn't expire)
     public void speedBoost(int boostAmount)
     {
         speedBoostTime = 0f;
@@ -264,6 +251,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     }
     public void PlaySlashVFX()
     {
+        if (!isAttacking) return;
         slashVFX.SetActive(true);
         StartCoroutine(DisableVFXAfterDelay(0.3f));
     }

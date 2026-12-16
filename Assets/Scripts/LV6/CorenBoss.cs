@@ -28,6 +28,27 @@ public class CorenBoss : MonoBehaviour
         stateMachine = GetComponent<CorenStateMachine>();
     }
 
+    // Only the body counts. A sword trigger extending into a hazard is safe.
+    public bool TryHitPlayer(Vector2 center, float radius, int damage)
+    {
+        var player = playerTransform.GetComponent<Atreus6PlayerSuperclassa>();
+        if (player.isImmune) return false;
+        var body = player.GetComponent<BoxCollider2D>();
+        if ((body.ClosestPoint(center) - center).sqrMagnitude > radius * radius)
+            return false;
+        player.TakeDamage(damage);
+        return true;
+    }
+
+    public void SizeWarning(SpriteRenderer warning, float radius)
+    {
+        if (!warning.sprite) return;
+        Vector2 size = warning.sprite.bounds.size;
+        warning.transform.localScale = new Vector3(2f * radius / size.x, 2f * radius / size.y, 1f);
+        warning.sortingLayerID = GetComponent<SpriteRenderer>().sortingLayerID;
+        warning.sortingOrder = GetComponent<SpriteRenderer>().sortingOrder - 1;
+    }
+
     public void TakeDamage(int damage)
     {
         if (transitioning || currentHealth <= 0 || damage <= 0) return;

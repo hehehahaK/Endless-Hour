@@ -24,6 +24,17 @@ public class CorenMovement : MonoBehaviour
     public float diveBombRadius = 2f;
     private GameObject diveBombMarker;
 
+    private float leftLimit, rightLimit, floorY;
+
+    public void SetArena(float left, float right, float surface)
+    {
+        float inset = Mathf.Max(GetComponent<BoxCollider2D>().bounds.extents.x,
+            GetComponent<SpriteRenderer>().bounds.extents.x) + 0.5f;
+        leftLimit = left + inset;
+        rightLimit = right - inset;
+        floorY = surface;
+    }
+
     void OnEnable()
     {
         anim = GetComponent<Animator>();
@@ -38,8 +49,12 @@ public class CorenMovement : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale <= 0f) return;
         UpdateMovement();
         UpdateAirborneState();
+        Vector3 position = transform.position;
+        position.x = Mathf.Clamp(position.x, leftLimit, rightLimit);
+        transform.position = position;
     }
 
     private void UpdateMovement()
@@ -106,8 +121,13 @@ public class CorenMovement : MonoBehaviour
     private void SpawnDiveBombMarker()
     {
         Vector3 playerPos = playerTransform.position;
-        Vector3 markerPos = new Vector3(playerPos.x, -3.6f, 0);
+        Vector3 markerPos = new Vector3(Mathf.Clamp(playerPos.x, leftLimit, rightLimit), floorY + 0.2f, 0);
         diveBombMarker = Instantiate(diveBombMarkerPrefab, markerPos, Quaternion.identity);
+        var warning = diveBombMarker.GetComponent<SpriteRenderer>();
+        float size = 2f * diveBombRadius / warning.sprite.bounds.size.x;
+        Vector3 scale = warning.transform.localScale;
+        warning.transform.localScale = new Vector3(size, scale.y, scale.z);
+        diveBombMarker.SetActive(true);
     }
 
     private void DealDiveBombDamage()
@@ -115,14 +135,7 @@ public class CorenMovement : MonoBehaviour
         if (diveBombMarker != null)
         {
             Vector3 markerPos = diveBombMarker.transform.position;
-            Collider2D[] hits = Physics2D.OverlapCircleAll(markerPos, diveBombRadius);
-            foreach (Collider2D hit in hits)
-            {
-                if (hit.CompareTag("Player"))
-                {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)diveBombDamage);
-                }
-            }
+            GetComponent<CorenBoss>().TryHitPlayer(markerPos, diveBombRadius, (int)diveBombDamage);
             Destroy(diveBombMarker);
             diveBombMarker = null;
         }

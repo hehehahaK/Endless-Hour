@@ -54,7 +54,7 @@ public class CorenPhase1 : CorenState
         Vector3 boxPos = coren.playerTransform.position;
         boxPos.y += 1f;
         box = Instantiate(timeReversalBoxPrefab, boxPos, Quaternion.identity);
-        box.transform.localScale = new Vector3(0.4f, 0.4f, 0.4f);
+        coren.SizeWarning(box.GetComponent<SpriteRenderer>(), boxRadius);
 
         box.SetActive(true);
 
@@ -63,18 +63,8 @@ public class CorenPhase1 : CorenState
         if (box == null)
             yield break;
 
-        Collider2D[] hits = Physics2D.OverlapCircleAll(boxPos, boxRadius);
-        foreach (Collider2D hit in hits)
-        {
-            if (hit.CompareTag("Player"))
-            {
-                hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)boxDamageAmount);
-                coren.currentHealth += (int)boxHealAmount;
-                coren.currentHealth = Mathf.Min(coren.currentHealth, coren.maxHealth);
-                Debug.Log("Coren healed for " + boxHealAmount);
-                break;
-            }
-        }
+        if (coren.TryHitPlayer(boxPos, boxRadius, (int)boxDamageAmount))
+            coren.currentHealth = Mathf.Min(coren.currentHealth + (int)boxHealAmount, coren.maxHealth);
 
         if (box != null)
             Destroy(box);

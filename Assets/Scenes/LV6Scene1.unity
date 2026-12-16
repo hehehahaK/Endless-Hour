@@ -660,8 +660,8 @@ Camera:
   m_GameObject: {fileID: 471392848}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 1
-  m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.035, g: 0.025, b: 0.065, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -716,7 +716,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 471392848}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8a4602a0945c862499e87894fb96b9c8, type: 3}
   m_Name: 
@@ -735,13 +735,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e89c98ac299295940a126b43030a393b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: {fileID: 923662903}
+  backdrop: {fileID: 934473132}
+  floor: {fileID: 949877555}
   smoothSpeed: 0.125
   offset: {x: 0, y: 0, z: -10}
-  minX: 1
-  maxX: 33.4
-  minY: 1
-  maxY: 14
 --- !u!1 &478931691
 GameObject:
   m_ObjectHideFlags: 0
@@ -1581,7 +1578,7 @@ Rigidbody2D:
   m_Material: {fileID: 0}
   m_Interpolate: 1
   m_SleepingMode: 1
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
   m_Constraints: 4
 --- !u!212 &923662902
 SpriteRenderer:
@@ -1698,8 +1695,6 @@ MonoBehaviour:
   L: 97
   R: 100
   RunKey: 304
-  groundCheck: {fileID: 1399083273}
-  groundCheckRadius: 0.2
   whatIsGround:
     serializedVersion: 2
     m_Bits: 128

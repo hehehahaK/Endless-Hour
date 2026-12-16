@@ -1,82 +1,12 @@
-// ============ CorenPhase1.cs ============
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
-public class CorenPhase1 : CorenState
+// Each opening lasts long enough for a full three-hit combination.
+public static class CorenPhase1
 {
-    [Header("Time Reversal Box")]
-    public GameObject timeReversalBoxPrefab;
-    public float boxDuration = 10f;
-    public float boxHealAmount = 30f;
-    public float boxDamageAmount = 15f;
-    public float boxRadius = 3f;
-
-    [Header("Attack Timing")]
-    private float attackCooldown = 10f;
-    private float attackTimer = 10f;
-
-    private GameObject box;
-
-    public override void Exit()
+    static readonly HourMove[] bell = { HourMove.Low, HourMove.Dive, HourMove.High, HourMove.Cut };
+    static readonly HourMove[] first = { HourMove.Dive, HourMove.Pulse, HourMove.Low, HourMove.Return,
+        HourMove.Cut, HourMove.Needles, HourMove.High, HourMove.Cut };
+    public static HourMove Pattern(int turn, bool guardian)
     {
-        StopAllCoroutines();
-        if (box != null) Destroy(box);
-    }
-
-    public override void EnterState()
-    {
-        Debug.Log("Entered Coren Phase 1");
-        attackTimer = 0f;
-    }
-
-    public override void UpdateState()
-    {
-        if (machine.activeState != this)
-            return;
-
-        attackTimer += Time.deltaTime;
-
-        if (attackTimer >= attackCooldown)
-        {
-            TimeReversal();
-            attackTimer = 0f;
-        }
-    }
-
-    private void TimeReversal()
-    {
-        StartCoroutine(TimeReversalSequence());
-    }
-
-    private IEnumerator TimeReversalSequence()
-    {
-        Vector3 boxPos = coren.playerTransform.position;
-        boxPos.y += 1f;
-        box = Instantiate(timeReversalBoxPrefab, boxPos, Quaternion.identity);
-        box.transform.localScale = new Vector3(0.4f, 0.4f, 0.4f);
-
-        box.SetActive(true);
-
-        yield return new WaitForSeconds(boxDuration);
-
-        if (box == null)
-            yield break;
-
-        Collider2D[] hits = Physics2D.OverlapCircleAll(boxPos, boxRadius);
-        foreach (Collider2D hit in hits)
-        {
-            if (hit.CompareTag("Player"))
-            {
-                hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)boxDamageAmount);
-                coren.currentHealth += (int)boxHealAmount;
-                coren.currentHealth = Mathf.Min(coren.currentHealth, coren.maxHealth);
-                Debug.Log("Coren healed for " + boxHealAmount);
-                break;
-            }
-        }
-
-        if (box != null)
-            Destroy(box);
+        var order = guardian ? bell : first;
+        return order[turn % order.Length];
     }
 }

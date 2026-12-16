@@ -1,277 +1,171 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
+// Animation events belong to the existing Atreus clips. Combat follows the
+// simulation clock so looping clips cannot repeat an attack.
 public class Atreus6PlayerSuperclassa : MonoBehaviour
 {
-    // Movement Variables incl. jump and its relation w/ ground and speed
-    public GameObject slashVFX;
-    private bool attackConnected;
-    private attackhitbox6 attackHitbox; // Reference to attack hitbox script
-    private float currentSpeed;
-    public float moveSpeed;
-    public float jumpHeight;
-    public KeyCode Spacebar = KeyCode.Space;
-    public KeyCode L = KeyCode.A;
-    public KeyCode R = KeyCode.D;
-    public KeyCode RunKey = KeyCode.LeftShift;
-    public Transform groundCheck;// empty child positioned at the player's feet. Used to detect if the player is touching ground.
-    public float groundCheckRadius;
-    public LayerMask whatIsGround; //this variable stores what is considered a ground to the character,defines which physics layers count as ground.
-    private bool grounded;
-    private Animator anim; // ANIMATOR
-    private SpriteRenderer sr; //SpritRenderer for flickering effect
-    private Rigidbody2D rb;
-    private float speedBoostTime = 0f;
-    public float originalMoveSpeed = 5f;
-    public float speedBoostDuration = 10f;
-    // Health Variables
-    public float health = 100;
-    public float maxHealth = 100;
-    public Healthbar healthBarUI;
-    private int normalAttackDamage = 5;
-    private float BoostDuration = 30f;
-    private float BoostTime = 0f;
-    public int AttackDamage = 5;
-    private bool speedBoosted = false;
-    private float flickerTime = 0f;
-    private float flickerDuration = 0.1f;
-    public bool isImmune = false;
-    public bool isBoosted = false;
-    private float immunityTime = 0f;
-    public float immunityDuration = 1.5f;
-    public float attackDuration = 1f; // How long the attack lasts
-    public bool isAttacking = false;
-    void Start()
+    public float health = 100, maxHealth = 100;
+    public float aura, dashCD, guard, guardCD, grace, swing, anchorLife, echoCD;
+    public int facing = 1, chain;
+    public Vector2 pos, anchor;
+    public bool Dashing => dash > 0;
+    public bool Air => pos.y > 0.001f;
+    public SpriteRenderer body;
+    public SpriteRenderer slash;
+    public Animator anim;
+    float vx, vy, dash, combo, jumpBuffer, attackBuffer, heal, lastSwing;
+    int dashDir;
+    bool airDash;
+
+    public void Respawn() { ResetAt(-7); }
+    public void ResetAt(float x)
     {
-        normalAttackDamage = AttackDamage;
-        moveSpeed = originalMoveSpeed;
-        anim = GetComponent<Animator>();
-        sr = GetComponent<SpriteRenderer>();
-        rb = GetComponent<Rigidbody2D>();
-        attackHitbox = GetComponentInChildren<attackhitbox6>();
+        pos = new Vector2(x, 0);
+        vx = vy = dash = dashCD = guard = guardCD = swing = combo = 0;
+        anchorLife = echoCD = heal = jumpBuffer = attackBuffer = 0;
+        grace = .45f;
+        chain = 0;
+        facing = x > 0 ? -1 : 1;
+        airDash = false;
+        health = maxHealth;
+        aura = 30;
+        Draw();
     }
 
-    void Attack()
+    public int Tick(CorenBoss game, float dt)
     {
-        isAttacking = true;
-        attackConnected = false;
-        attackHitbox.DisableDamage();
-        StartCoroutine(ResetAttack());
-
-    }
-    public void OnAttackConnect()
-    {
-        if (!isAttacking || attackConnected) return;
-        attackConnected = true;
-        attackHitbox.EnableDamage();
-    }
-    IEnumerator ResetAttack()
-    {
-        yield return new WaitForSeconds(attackDuration);
-        attackHitbox.DisableDamage();
-        isAttacking = false;
-    }
-
-    void Update()
-    {
-        if (Time.timeScale == 0f) return;
-        if (Input.GetMouseButtonDown(0) && !isAttacking)
+        grace -= dt;
+        guard -= dt;
+        guardCD -= dt;
+        dash -= dt;
+        dashCD -= dt;
+        swing -= dt;
+        combo -= dt;
+        anchorLife -= dt;
+        echoCD -= dt;
+        jumpBuffer -= dt;
+        attackBuffer -= dt;
+        int dir = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
+                - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+        if (Input.GetKeyDown(KeyCode.Space)) jumpBuffer = .13f;
+        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.J)) attackBuffer = .15f;
+        if (!Dashing && dir != 0 && swing < .1f) facing = dir;
+        if (Input.GetKeyDown(KeyCode.Q) && echoCD <= 0)
         {
-            Attack();
+            if (anchorLife > 0)
+            {
+                game.Burst(pos + Vector2.up, HourArt.Mint);
+                pos = anchor;
+                anchorLife = vx = vy = dash = 0;
+                echoCD = 2;
+                grace = .35f;
+                game.Chime(660);
+            }
+            else
+            {
+                anchor = pos;
+                anchorLife = 6;
+                game.Chime(440);
+            }
         }
-
-        if (Input.GetKey(RunKey))
+        if ((Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.K))
+            && dashCD <= 0 && !airDash)
         {
-            currentSpeed = moveSpeed * 2f;
+            dashDir = dir == 0 ? facing : dir;
+            facing = dashDir;
+            dash = .16f;
+            dashCD = .62f;
+            airDash = Air;
+            guard = swing = 0;
+            game.Chime(170);
+        }
+        if (!Dashing && guardCD <= 0 && (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.L)))
+        {
+            guard = .22f;
+            guardCD = .72f;
+            swing = 0;
+            game.Chime(830);
+        }
+        if (Dashing)
+        {
+            vx = dashDir * 25;
+            vy = 0;
         }
         else
         {
-            currentSpeed = moveSpeed;
-        }
-        if (Input.GetKeyDown(Spacebar) && grounded)
-        { Jump(); }
-
-        if (!Input.GetKey(L) && !Input.GetKey(R))
-        {
-            rb.velocity = new Vector2(0, rb.velocity.y);
-        }
-
-        if (Input.GetKey(L))
-        {
-            //Debug.Log("going left"); // note to anyone, remove later on!!
-            rb.velocity = new Vector2(-currentSpeed, rb.velocity.y);
-            //player character moves horizontally to the left along the x-axis without disrupting jump
-            if (sr != null)
+            vx = Mathf.Clamp(vx, -8.5f, 8.5f);
+            vx = Mathf.MoveTowards(vx, dir * 8.5f, dt * (Air ? 66 : 100));
+            if (!Air && jumpBuffer > 0)
             {
-                transform.localScale = new Vector3(-1, 1, 1); // Flip the whole player
+                vy = 16;
+                jumpBuffer = 0;
+                game.Chime(310);
+            }
+            if (Input.GetKeyUp(KeyCode.Space) && vy > 6) vy *= .48f;
+            vy = Mathf.Max(-23, vy - 38 * dt);
+        }
+        pos += new Vector2(vx, vy) * dt;
+        pos.x = Mathf.Clamp(pos.x, -13, 13);
+        if (pos.y <= 0)
+        {
+            pos.y = vy = 0;
+            airDash = false;
+        }
+        if (Input.GetKey(KeyCode.F) && !Air && dir == 0 && !Dashing && swing <= 0
+            && aura >= 40 && health < maxHealth)
+        {
+            heal += dt;
+            if (heal >= .65f)
+            {
+                health = Mathf.Min(maxHealth, health + 32);
+                aura -= 40;
+                heal = 0;
+                game.Burst(pos + Vector2.up, HourArt.Mint);
+                game.Chime(720);
             }
         }
-
-        if (Input.GetKey(R))
+        else heal = 0;
+        if (attackBuffer > 0 && swing <= 0 && !Dashing && guard <= 0)
         {
-            //Debug.Log("going right");
-            rb.velocity = new Vector2(currentSpeed, rb.velocity.y);
-            //player character moves horizontally to the right along the x-axis without disrupting jump
-            if (sr != null)
-            {
-                transform.localScale = new Vector3(1, 1, 1); // Flip back
-            }
+            chain = combo > 0 ? chain % 3 + 1 : 1;
+            combo = .77f;
+            attackBuffer = 0;
+            swing = lastSwing = chain == 3 ? .42f : .26f;
+            game.Chime(210 + 42 * chain);
+            return chain == 3 ? 23 : 13;
         }
-
-        if (isImmune == true)
-        {
-            SpriteFlicker();
-            immunityTime += Time.deltaTime;
-            if (immunityTime >= immunityDuration)
-            {
-                isImmune = false;
-                sr.enabled = true;
-            }
-        }
-        if (isBoosted == true)
-        {
-            BoostTime += Time.deltaTime;
-            if (BoostTime >= BoostDuration)
-            {
-                isBoosted = false;
-                AttackDamage = normalAttackDamage;
-            }
-
-        }
-        if (speedBoosted == true)
-        {
-            speedBoostTime += Time.deltaTime;
-            if (speedBoostTime >= speedBoostDuration)
-            {
-                speedBoosted = false;
-                moveSpeed = originalMoveSpeed;
-            }
-        }
-        anim.SetFloat("Speed", Mathf.Abs(rb.velocity.x));
-        anim.SetFloat("Height", rb.velocity.y);
-        anim.SetBool("Grounded", grounded);
-        anim.SetBool("IsRunning", Input.GetKey(RunKey));
-        anim.SetBool("isAttacking", isAttacking);
+        return 0;
     }
 
-    public void Respawn()
+    public void Hurt(int amount)
     {
-        StopAllCoroutines();
-        attackHitbox.DisableDamage();
-        slashVFX.SetActive(false);
-        isAttacking = false;
-        anim.SetBool("isAttacking", false);
-        rb.velocity = Vector2.zero;
-        FindObjectOfType<LevelManager>().RespawnPlayer();
+        health = Mathf.Max(0, health - amount);
+        grace = .92f;
+        heal = 0;
     }
 
-    void FixedUpdate()
+    public void Draw()
     {
-        if (transform.position.y < -10f)
+        transform.position = pos;
+        transform.localScale = new Vector3(facing, 1, 1);
+        anim.SetFloat("Speed", Mathf.Abs(vx));
+        anim.SetFloat("Height", vy);
+        anim.SetBool("Grounded", !Air);
+        anim.SetBool("IsRunning", Mathf.Abs(vx) > 6);
+        anim.SetBool("isAttacking", swing > 0);
+        body.color = Dashing ? HourArt.Mint : grace > 0 && Mathf.Sin(grace * 36) > 0
+            ? new Color(1, .65f, .65f, .55f) : Color.white;
+        slash.enabled = swing > .04f;
+        if (slash.enabled)
         {
-            Respawn();
-            return;
-        }
-        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround); //this statement calculates when
-        //exactly the character is considered by Unity's engine to be standing on the ground.
-    }
-
-    void Jump()
-    {
-        rb.velocity = new Vector2(rb.velocity.x, jumpHeight);
-    }
-
-    void SpriteFlicker()
-    {
-        if (flickerTime < flickerDuration)
-        {
-            flickerTime += Time.deltaTime;
-        }
-        else if (flickerTime >= flickerDuration)
-        {
-            sr.enabled = !sr.enabled;
-            flickerTime = 0;
+            float t = 1 - swing / lastSwing;
+            slash.transform.localRotation = Quaternion.Euler(0, 0, (chain == 2 ? -1 : 1) * (65 - t * 155));
+            slash.transform.localPosition = new Vector3(1.6f, 1.35f, 0);
+            slash.transform.localScale = Vector3.one * (chain == 3 ? 2.45f : 1.85f);
+            slash.color = chain == 3 ? HourArt.Gold : HourArt.Mint;
         }
     }
 
-    //Damage function, we send a DMG INT value to subtract from health. it also calls LevelManager to respawn player upon death.
-    public void TakeDamage(int damage)
-    {
-        if (!isImmune)
-        {
-            health -= damage;
-            health = Mathf.Clamp(health, 0f, maxHealth);
-            healthBarUI.updateHealthBar();
-
-            if (health <= 0)
-            {
-                Respawn();
-                health = maxHealth;
-                healthBarUI.updateHealthBar();
-
-            }
-            //     Debug.Log("Player Health:" + health.ToString());
-            isImmune = true;
-            immunityTime = 0f;
-        }
-        else
-        {
-            //   Debug.Log("Player took no damage.");
-        }
-    }
-
-    public void Heal(int healAmount)
-    {
-        health = Mathf.Clamp(health + healAmount, 0f, maxHealth);
-        healthBarUI.updateHealthBar();
-
-        //Debug.Log("Player Health:" + health.ToString());
-    }
-
-    public void AttackBoost(int boostAmount)
-    {
-        if (!isBoosted)
-        {
-            AttackDamage += boostAmount;
-            isBoosted = true;
-        }
-        BoostTime = 0f;
-        // Debug.Log("Player Attack Damage:" + AttackDamage.ToString());
-    }
-
-    // Permanent damage upgrade (doesn't expire)
-    public void speedBoost(int boostAmount)
-    {
-        speedBoostTime = 0f;
-        if (!speedBoosted)
-        {
-            moveSpeed += boostAmount;
-            speedBoosted = true;
-        }
-
-        Debug.Log("Speed Upgrade: " + moveSpeed.ToString());
-
-    }
-
-    public void SpecialBoost(int boostAmount)
-    {
-        normalAttackDamage += boostAmount;
-        AttackDamage += boostAmount;
-        Debug.Log("Permanent Attack Damage Upgrade: " + AttackDamage.ToString());
-
-    }
-    public void PlaySlashVFX()
-    {
-        slashVFX.SetActive(true);
-        StartCoroutine(DisableVFXAfterDelay(0.3f));
-    }
-
-    IEnumerator DisableVFXAfterDelay(float delay)
-    {
-        yield return new WaitForSeconds(delay);
-        slashVFX.SetActive(false);
-    }
-
+    public void PlaySlashVFX() { if (swing > 0) slash.enabled = true; }
+    public void OnAttackConnect() { }
 }

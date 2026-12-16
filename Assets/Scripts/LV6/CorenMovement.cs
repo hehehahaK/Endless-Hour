@@ -1,130 +1,22 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class CorenMovement : MonoBehaviour
+public static class CorenMovement
 {
-    public Transform playerTransform;
-    public float followDistance = 5f;
-    public float followHeight = 2f;
-    public float followSpeed = 3f;
-    public float hoverRange = 2f;
-    public float hoverSpeed = 2f;
-    public float groundedDuration = 6f;
-    public float airborneDuration = 8f;
-
-    private float groundedTime = 0f;
-    private float airborneTime = 0f;
-
-    public bool isAirborne = false;
-    private Animator anim;
-
-    public GameObject diveBombMarkerPrefab;
-    public float diveBombDamage = 20f;
-    public float diveBombRadius = 2f;
-    private GameObject diveBombMarker;
-
-    void OnEnable()
+    public static Vector2 Approach(CorenState cue, Vector2 target, Vector2 current, float dt)
     {
-        anim = GetComponent<Animator>();
-        isAirborne = true;
-        airborneTime = groundedTime = 0f;
-    }
-
-    void OnDisable()
-    {
-        if (diveBombMarker != null) Destroy(diveBombMarker);
-    }
-
-    void Update()
-    {
-        UpdateMovement();
-        UpdateAirborneState();
-    }
-
-    private void UpdateMovement()
-    {
-        if (!isAirborne) return;
-
-        Vector3 playerPos = playerTransform.position;
-        float hoverOffset = Mathf.Sin(Time.time * hoverSpeed) * hoverRange;
-        Vector3 newPos = transform.position;
-        newPos.x = Mathf.Lerp(newPos.x, playerPos.x + hoverOffset, followSpeed * Time.deltaTime);
-        transform.position = newPos;
-
-        if (playerPos.x > transform.position.x)
+        if (cue.move == HourMove.Rest)
+            return Vector2.MoveTowards(current, new Vector2(current.x, 1.65f), dt * 14);
+        float t = cue.Progress;
+        if (cue.move == HourMove.Dive)
         {
-            transform.localScale = new Vector3(4, 3, 1);
+            Vector2 peak = new Vector2(cue.x, 6.8f);
+            if (t < .68f) return Vector2.Lerp(cue.source, peak, t / .68f);
+            return Vector2.Lerp(peak, new Vector2(cue.x, 1.6f), Mathf.Pow((t - .68f) / .32f, 2));
         }
-        else
-        {
-            transform.localScale = new Vector3(-4, 3, 1);
-        }
-    }
-
-    private void UpdateAirborneState()
-    {
-        if (isAirborne)
-        {
-            airborneTime += Time.deltaTime;
-            Vector3 newPos = transform.position;
-            newPos.y = Mathf.Lerp(newPos.y, 3f, 2f * Time.deltaTime);
-            transform.position = newPos;
-            anim.SetBool("CorenGrounded", false);
-
-            if (airborneTime >= airborneDuration)
-            {
-                isAirborne = false;
-                airborneTime = 0f;
-                groundedTime = 0f;
-                SpawnDiveBombMarker();
-            }
-        }
-        else
-        {
-            groundedTime += Time.deltaTime;
-            Vector3 newPos = transform.position;
-            newPos.y = Mathf.Lerp(newPos.y, -0.5f, 2f * Time.deltaTime);
-            if (diveBombMarker != null)
-                newPos.x = Mathf.Lerp(newPos.x, diveBombMarker.transform.position.x, 4f * Time.deltaTime);
-            transform.position = newPos;
-            anim.SetBool("CorenGrounded", true);
-
-            if (newPos.y <= -0.1f && diveBombMarker != null)
-            {
-                DealDiveBombDamage();
-            }
-            if (groundedTime >= groundedDuration)
-            {
-                isAirborne = true;
-                groundedTime = 0f;
-                airborneTime = 0f;
-            }
-        }
-    }
-
-    private void SpawnDiveBombMarker()
-    {
-        Vector3 playerPos = playerTransform.position;
-        Vector3 markerPos = new Vector3(playerPos.x, -3.6f, 0);
-        diveBombMarker = Instantiate(diveBombMarkerPrefab, markerPos, Quaternion.identity);
-    }
-
-    private void DealDiveBombDamage()
-    {
-        if (diveBombMarker != null)
-        {
-            Vector3 markerPos = diveBombMarker.transform.position;
-            Collider2D[] hits = Physics2D.OverlapCircleAll(markerPos, diveBombRadius);
-            foreach (Collider2D hit in hits)
-            {
-                if (hit.CompareTag("Player"))
-                {
-                    hit.GetComponent<Atreus6PlayerSuperclassa>().TakeDamage((int)diveBombDamage);
-                }
-            }
-            Destroy(diveBombMarker);
-            diveBombMarker = null;
-        }
+        if (cue.move == HourMove.Cut)
+            return Vector2.Lerp(cue.source, new Vector2(cue.x, 1.65f), Mathf.SmoothStep(0, 1, (t - .52f) / .48f));
+        if (cue.move == HourMove.Pulse) return cue.source;
+        float x = Mathf.Clamp(target.x + (current.x < target.x ? -4 : 4), -11, 11);
+        return Vector2.MoveTowards(current, new Vector2(x, 3 + Mathf.Sin(t * Mathf.PI)), dt * 5);
     }
 }

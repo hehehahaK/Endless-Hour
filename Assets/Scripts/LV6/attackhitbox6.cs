@@ -1,48 +1,33 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-public class attackhitbox6 : MonoBehaviour
+public sealed class attackhitbox6
 {
-    private Atreus6PlayerSuperclassa player;
-    private bool canDamage = false;
+    public Vector2 position, velocity;
+    public bool reflected;
+    public float life = 7;
 
-    void Start()
+    public attackhitbox6(Vector2 origin, Vector2 aim, float speed)
     {
-        player = GetComponentInParent<Atreus6PlayerSuperclassa>();
+        position = origin;
+        velocity = (aim - origin).normalized * speed;
     }
 
-    void OnTriggerEnter2D(Collider2D collision)
+    public bool Tick(CorenBoss game, float dt)
     {
-        DealDamage(collision);
-    }
-
-    void OnTriggerStay2D(Collider2D collision)
-    {
-        DealDamage(collision);
-    }
-
-    private void DealDamage(Collider2D collision)
-    {
-        if (canDamage && collision.CompareTag("CorenEnemy"))
+        life -= dt;
+        if (reflected)
+            velocity = (game.fight.pos - position).normalized * 22;
+        position += velocity * dt;
+        if (reflected && Vector2.Distance(position, game.fight.pos) < 1.25f)
         {
-            CorenBoss coren = collision.GetComponent<CorenBoss>();
-            if (coren != null)
-            {
-                coren.TakeDamage(player.AttackDamage);
-                HitStop6.Execute(0.6f,0.15f); 
-                canDamage = false;
-            }
+            game.fight.Damage(game, 24);
+            return true;
         }
-    }
-
-    public void EnableDamage()
-    {
-        canDamage = true;
-    }
-
-    public void DisableDamage()
-    {
-        canDamage = false;
+        if (!reflected && Vector2.Distance(position, game.hero.pos + Vector2.up * 1.2f) < 1.12f)
+        {
+            if (!game.Incoming(13, false)) return true;
+            reflected = true;
+        }
+        return life <= 0 || Mathf.Abs(position.x) > 16 || position.y < -.6f;
     }
 }

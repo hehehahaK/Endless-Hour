@@ -3,36 +3,45 @@ using UnityEngine;
 
 public class HitStop6 : MonoBehaviour
 {
-    private Camera mainCamera;
-
-    void Start()
-    {
-        mainCamera = Camera.main;
-    }
+    private bool running;
+    private float previousScale;
+    private Camera view;
+    private Vector3 origin;
 
     public static void Execute(float duration, float shakeAmount)
     {
-        FindObjectOfType<HitStop6>().StartCoroutine(HitStopCoroutine(duration, shakeAmount));
+        var effect = FindObjectOfType<HitStop6>();
+        if (effect != null && !effect.running && Time.timeScale > 0f)
+            effect.StartCoroutine(effect.Shake(duration, shakeAmount));
     }
 
-    private static IEnumerator HitStopCoroutine(float duration, float shakeAmount)
+    private IEnumerator Shake(float duration, float amount)
     {
+        running = true;
+        previousScale = Time.timeScale;
         Time.timeScale = 0f;
-        
-        Camera cam = Camera.main;
-        Vector3 originalPos = cam.transform.position;
-        float elapsed = 0f;
-
-        while (elapsed < duration)
+        view = Camera.main;
+        if (view != null) origin = view.transform.position;
+        for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
         {
-            elapsed += Time.unscaledDeltaTime;
-            float randomX = Random.Range(-shakeAmount, shakeAmount);
-            float randomY = Random.Range(-shakeAmount, shakeAmount);
-            cam.transform.position = originalPos + new Vector3(randomX, randomY, 0);
+            if (view != null)
+                view.transform.position = origin + (Vector3)Random.insideUnitCircle * amount;
             yield return null;
         }
+        Restore();
+    }
 
-        cam.transform.position = originalPos;
-        Time.timeScale = 1f;
+    void OnDisable()
+    {
+        StopAllCoroutines();
+        Restore();
+    }
+
+    private void Restore()
+    {
+        if (!running) return;
+        if (view != null) view.transform.position = origin;
+        Time.timeScale = previousScale;
+        running = false;
     }
 }

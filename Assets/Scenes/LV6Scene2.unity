@@ -755,6 +755,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 240aee6de3aa36c43a2bb238b6491349, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  clockHandPrefab: {fileID: 1956000965}
 --- !u!4 &1883587586
 Transform:
   m_ObjectHideFlags: 0
@@ -770,3 +771,8 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 6
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1956000965 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1788101080229677249, guid: a8a7c852242326a40b026f78fb818452, type: 3}
+  m_PrefabInstance: {fileID: 1538030875}
+  m_PrefabAsset: {fileID: 0}

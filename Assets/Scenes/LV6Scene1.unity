@@ -134,7 +134,7 @@ GameObject:
   - component: {fileID: 67904371}
   - component: {fileID: 67904370}
   - component: {fileID: 67904372}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -328,7 +328,7 @@ GameObject:
   - component: {fileID: 338295159}
   - component: {fileID: 338295158}
   - component: {fileID: 338295160}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -439,7 +439,7 @@ GameObject:
   - component: {fileID: 385167729}
   - component: {fileID: 385167728}
   - component: {fileID: 385167730}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -881,7 +881,7 @@ GameObject:
   - component: {fileID: 656185471}
   - component: {fileID: 656185470}
   - component: {fileID: 656185472}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -992,7 +992,7 @@ GameObject:
   - component: {fileID: 736681176}
   - component: {fileID: 736681175}
   - component: {fileID: 736681177}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1269,7 +1269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9972a634ee38ce94d8ccfe27493d06c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  clockHandPrefab: {fileID: 956069965}
+  clockHandPrefab: {fileID: 0}
   clockSweepDamage: 25
   clockSweepRadius: 4
   clockSweepDuration: 1.5
@@ -1643,8 +1643,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 923662898}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -3.67, y: -4.32, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 0}
+  m_LocalPosition: {x: -3.67, y: -3.81, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1326496900}
@@ -1952,7 +1952,7 @@ GameObject:
   - component: {fileID: 1138263897}
   - component: {fileID: 1138263896}
   - component: {fileID: 1138263898}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2645,7 +2645,7 @@ GameObject:
   - component: {fileID: 1752463016}
   - component: {fileID: 1752463015}
   - component: {fileID: 1752463017}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_0
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2864,7 +2864,7 @@ GameObject:
   - component: {fileID: 1901812614}
   - component: {fileID: 1901812613}
   - component: {fileID: 1901812615}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: platformsdone_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}

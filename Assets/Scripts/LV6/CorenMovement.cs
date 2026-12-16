@@ -15,7 +15,7 @@ public class CorenMovement : MonoBehaviour
 
     private float groundedTime = 0f;
     private float airborneTime = 0f;
-    private Vector3 targetPosition;
+
     public bool isAirborne = false;
     private Animator anim;
 
@@ -24,10 +24,16 @@ public class CorenMovement : MonoBehaviour
     public float diveBombRadius = 2f;
     private GameObject diveBombMarker;
 
-    void Start()
+    void OnEnable()
     {
         anim = GetComponent<Animator>();
         isAirborne = true;
+        airborneTime = groundedTime = 0f;
+    }
+
+    void OnDisable()
+    {
+        if (diveBombMarker != null) Destroy(diveBombMarker);
     }
 
     void Update()
@@ -41,17 +47,9 @@ public class CorenMovement : MonoBehaviour
         if (!isAirborne) return;
 
         Vector3 playerPos = playerTransform.position;
-        Vector3 playerPosIgnoreY = new Vector3(playerPos.x, 0, playerPos.z);
-
-        Vector3 backOffset = -playerTransform.forward * followDistance;
-        Vector3 baseFollowPos = playerPosIgnoreY + backOffset + Vector3.up * followHeight;
-
         float hoverOffset = Mathf.Sin(Time.time * hoverSpeed) * hoverRange;
-        targetPosition = baseFollowPos + playerTransform.right * hoverOffset;
-
         Vector3 newPos = transform.position;
-        newPos.x = Mathf.Lerp(newPos.x, targetPosition.x, followSpeed * Time.deltaTime);
-        newPos.z = Mathf.Lerp(newPos.z, targetPosition.z, followSpeed * Time.deltaTime);
+        newPos.x = Mathf.Lerp(newPos.x, playerPos.x + hoverOffset, followSpeed * Time.deltaTime);
         transform.position = newPos;
 
         if (playerPos.x > transform.position.x)
@@ -87,10 +85,12 @@ public class CorenMovement : MonoBehaviour
             groundedTime += Time.deltaTime;
             Vector3 newPos = transform.position;
             newPos.y = Mathf.Lerp(newPos.y, -0.5f, 2f * Time.deltaTime);
+            if (diveBombMarker != null)
+                newPos.x = Mathf.Lerp(newPos.x, diveBombMarker.transform.position.x, 4f * Time.deltaTime);
             transform.position = newPos;
             anim.SetBool("CorenGrounded", true);
 
-            if (newPos.y <= -0.1f && groundedTime < 5f) // Only trigger once at start
+            if (newPos.y <= -0.1f && diveBombMarker != null)
             {
                 DealDiveBombDamage();
             }
@@ -124,6 +124,7 @@ public class CorenMovement : MonoBehaviour
                 }
             }
             Destroy(diveBombMarker);
+            diveBombMarker = null;
         }
     }
 }

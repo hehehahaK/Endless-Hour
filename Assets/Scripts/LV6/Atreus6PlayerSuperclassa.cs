@@ -7,6 +7,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
 {
     // Movement Variables incl. jump and its relation w/ ground and speed
     public GameObject slashVFX;
+    private bool attackConnected;
     private attackhitbox6 attackHitbox; // Reference to attack hitbox script
     private float currentSpeed;
     public float moveSpeed;
@@ -19,7 +20,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public float groundCheckRadius;
     public LayerMask whatIsGround; //this variable stores what is considered a ground to the character,defines which physics layers count as ground.
     private bool grounded;
-    private Animator anim; // ANIMATOR 
+    private Animator anim; // ANIMATOR
     private SpriteRenderer sr; //SpritRenderer for flickering effect
     private Rigidbody2D rb;
     private float speedBoostTime = 0f;
@@ -44,35 +45,38 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public bool isAttacking = false;
     void Start()
     {
+        normalAttackDamage = AttackDamage;
         moveSpeed = originalMoveSpeed;
         anim = GetComponent<Animator>();
         sr = GetComponent<SpriteRenderer>();
         rb = GetComponent<Rigidbody2D>();
         attackHitbox = GetComponentInChildren<attackhitbox6>();
-        DontDestroyOnLoad(gameObject); // Keep player across scenes
-        // Get the attack hitbox component test if no work just comment all attachhitbox lines
     }
 
     void Attack()
     {
         isAttacking = true;
-        anim.SetTrigger("isAttacking");
+        attackConnected = false;
+        attackHitbox.DisableDamage();
         StartCoroutine(ResetAttack());
 
     }
     public void OnAttackConnect()
     {
-        attackHitbox.EnableDamage(); // Called from animation event at the right frame
+        if (!isAttacking || attackConnected) return;
+        attackConnected = true;
+        attackHitbox.EnableDamage();
     }
     IEnumerator ResetAttack()
     {
         yield return new WaitForSeconds(attackDuration);
-        attackHitbox.DisableDamage();// comment if no work
+        attackHitbox.DisableDamage();
         isAttacking = false;
     }
 
     void Update()
     {
+        if (Time.timeScale == 0f) return;
         if (Input.GetMouseButtonDown(0) && !isAttacking)
         {
             Attack();
@@ -152,10 +156,26 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         anim.SetBool("isAttacking", isAttacking);
     }
 
+    public void Respawn()
+    {
+        StopAllCoroutines();
+        attackHitbox.DisableDamage();
+        slashVFX.SetActive(false);
+        isAttacking = false;
+        anim.SetBool("isAttacking", false);
+        rb.velocity = Vector2.zero;
+        FindObjectOfType<LevelManager>().RespawnPlayer();
+    }
+
     void FixedUpdate()
     {
-        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround); //this statement calculates when 
-        //exactly the character is considered by Unity's engine to be standing on the ground. 
+        if (transform.position.y < -10f)
+        {
+            Respawn();
+            return;
+        }
+        grounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround); //this statement calculates when
+        //exactly the character is considered by Unity's engine to be standing on the ground.
     }
 
     void Jump()
@@ -185,10 +205,9 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             health = Mathf.Clamp(health, 0f, maxHealth);
             healthBarUI.updateHealthBar();
 
-
             if (health <= 0)
             {
-                FindObjectOfType<LevelManager>().RespawnPlayer();
+                Respawn();
                 health = maxHealth;
                 healthBarUI.updateHealthBar();
 
@@ -205,11 +224,9 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
 
     public void Heal(int healAmount)
     {
-        health += healAmount;
-        if (health > maxHealth)
-        {
-            health = maxHealth;
-        }
+        health = Mathf.Clamp(health + healAmount, 0f, maxHealth);
+        healthBarUI.updateHealthBar();
+
         //Debug.Log("Player Health:" + health.ToString());
     }
 
@@ -227,6 +244,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     // Permanent damage upgrade (doesn't expire)
     public void speedBoost(int boostAmount)
     {
+        speedBoostTime = 0f;
         if (!speedBoosted)
         {
             moveSpeed += boostAmount;
@@ -240,7 +258,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public void SpecialBoost(int boostAmount)
     {
         normalAttackDamage += boostAmount;
-        AttackDamage = normalAttackDamage;
+        AttackDamage += boostAmount;
         Debug.Log("Permanent Attack Damage Upgrade: " + AttackDamage.ToString());
 
     }

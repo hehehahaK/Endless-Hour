@@ -1,168 +1,101 @@
 using System.Collections;
-using System.Collections.Generic;
-using UnityEngine.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class CorenBoss : MonoBehaviour
 {
     public Transform playerTransform;
-    // Health parameters
     public int maxHealth = 100;
     public int currentHealth;
-    public float phase2Threshold = 0.35f; // 35% health to enter phase 2
-    private bool hasEnteredPhase2 = false; // Prevent multiple transitions
-    
-    //Combat parameters
-    public float attackDamage = 10f;
-    public float meleeAttackCooldown = 3f;
-    private float meleeAttackTimer = 0f;
-    
-    // Components
+    public float phase2Threshold = 0.35f;
     public Animator anim;
     public Rigidbody2D rb;
     public CorenStateMachine stateMachine;
-    
-    // Prefab paths (load from Resources folder)
-    private string clockHandPrefabPath = "Assets/Prefabs/clocksweep"; // Adjust path as needed
-    private string auraBurstSpritesheetPath = "Sprites/AuraBurst"; // Adjust path as needed
-    
-    void Start()
+
+    private bool transitioning;
+    private bool phaseTwo;
+    private CorenMovement movement;
+    private Vector3 startPosition;
+    private GameObject[] transfer;
+
+    void Awake()
     {
         currentHealth = maxHealth;
+        startPosition = transform.position;
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<Animator>();
+        movement = GetComponent<CorenMovement>();
         stateMachine = GetComponent<CorenStateMachine>();
-        DontDestroyOnLoad(gameObject);
-
-        // Find player in new scene
-        if (playerTransform == null)
-        {
-            playerTransform = FindObjectOfType<Atreus6PlayerSuperclassa>()?.transform;
-        }
-    }
-
-    void Update()
-    {
-        stateMachine.Update();
-    }
-
-    // Phase 1 attacks
-    public void TimeBoltBarrage()
-    {
-        Debug.Log("Coren Boss Phase 1 Attack 1 executed.");
-    }
-
-    public void ClockHandSweep()
-    {
-        Debug.Log("Coren Boss Phase 1 Attack 3 executed.");
-    }
-
-    public void TimeProjectiles()
-    {
-        Debug.Log("Coren Boss Phase 1 Attack 4 executed.");
-    }
-
-    // Phase 2 attacks
-    public void TemporalCloning()
-    {
-        Debug.Log("Coren Boss Phase 2 Attack 1 executed.");
-    }
-
-    public void TimeFreezeTrap()
-    {
-        Debug.Log("Coren Boss Phase 2 Attack 2 executed.");
-    }
-
-    public void DiveBomb()
-    {
-        Debug.Log("Coren Boss Phase 2 Attack 4 executed.");
-    }
-
-    private void UpdateMeleeAttack()
-    {
-        meleeAttackTimer -= Time.deltaTime;
-        if (meleeAttackTimer <= 0f)
-        {
-            anim.SetTrigger("MeleeAttack");
-            meleeAttackTimer = meleeAttackCooldown;
-        }
     }
 
     public void TakeDamage(int damage)
     {
-        currentHealth -= damage;
-        Debug.Log("Coren took " + damage + " damage. Health: " + currentHealth);
-
-        // Check for phase transition
-        if (!hasEnteredPhase2 && currentHealth <= maxHealth * phase2Threshold && currentHealth > 0)
+        if (transitioning || currentHealth <= 0 || damage <= 0) return;
+        currentHealth = Mathf.Max(0, currentHealth - damage);
+        if (currentHealth == 0)
         {
-            hasEnteredPhase2 = true;
-            Debug.Log("Coren entering Phase 2!");
+            StopCombat();
+            GetComponent<Collider2D>().enabled = false;
+            anim.SetTrigger("Death");
+            StartCoroutine(DeathSequence());
+        }
+        else if (!phaseTwo && currentHealth <= maxHealth * phase2Threshold)
+        {
+            transitioning = true;
+            StopCombat();
             StartCoroutine(TransitionToPhase2());
         }
+    }
 
-        if (currentHealth <= 0)
-        {
-            Die();
-        }
+    private void StopCombat()
+    {
+        stateMachine.ChangeState(null);
+        movement.enabled = false;
+        rb.velocity = Vector2.zero;
     }
 
     private IEnumerator TransitionToPhase2()
     {
-        // Load Phase 2 scene
-        SceneManager.LoadScene(2); // Change to your Phase 2 scene index/name
+        // The connecting hit starts hit-stop after TakeDamage returns.
         yield return null;
-        
-        // Wait one more frame for scene to fully load
-        yield return null;
-        
-        // Load prefabs from Resources and pass to Phase 2
-        if (stateMachine != null && stateMachine.phase2State != null)
-        {
-            GameObject clockHand = Resources.Load<GameObject>(clockHandPrefabPath);
-            Sprite[] auraBurst = Resources.LoadAll<Sprite>(auraBurstSpritesheetPath);
-            
-            if (clockHand != null)
-            {
-                stateMachine.phase2State.clockHandPrefab = clockHand;
-                Debug.Log("Clock Hand Prefab loaded from Resources");
-            }
-            else
-            {
-                Debug.LogError($"Could not load Clock Hand from {clockHandPrefabPath}");
-            }
-            
-            if (auraBurst.Length > 0)
-            {
-                stateMachine.phase2State.auraBurstSpritesheet = auraBurst;
-                Debug.Log("Aura Burst spritesheet loaded from Resources");
-            }
-            else
-            {
-                Debug.LogError($"Could not load Aura Burst sprites from {auraBurstSpritesheetPath}");
-            }
-            
-            // Change to Phase 2 state
-            stateMachine.ChangeState(stateMachine.phase2State);
-        }
-        
-        // Reset position
-        transform.position = new Vector2(0, 0);
+        while (Time.timeScale == 0f) yield return null;
+
+        var player = playerTransform.GetComponent<Atreus6PlayerSuperclassa>();
+        var manager = FindObjectOfType<LevelManager>();
+        var hitStop = FindObjectOfType<HitStop6>();
+        transfer = new GameObject[] {
+            gameObject, player.gameObject, manager.gameObject,
+            player.healthBarUI.transform.root.gameObject, hitStop.gameObject
+        };
+        foreach (var root in transfer) DontDestroyOnLoad(root);
+        SceneManager.sceneLoaded += OnArenaLoaded;
+        SceneManager.LoadScene("LV6Scene2");
     }
 
-    private void Die()
+    private void OnArenaLoaded(Scene scene, LoadSceneMode mode)
     {
-        Debug.Log("Coren died!");
-        anim.SetTrigger("Death"); // Trigger your death animation
-        StartCoroutine(DeathSequence());
+        SceneManager.sceneLoaded -= OnArenaLoaded;
+        // Return ownership to the arena so replay and scene exits clean up normally.
+        foreach (var root in transfer) SceneManager.MoveGameObjectToScene(root, scene);
+        transfer = null;
+        var spawn = FindObjectOfType<PlayerSpawn>();
+        spawn.Place(playerTransform.GetComponent<Atreus6PlayerSuperclassa>());
+        transform.position = startPosition;
+        movement.enabled = true;
+        stateMachine.phase2State.clockHandPrefab = spawn.clockHandPrefab;
+        phaseTwo = true;
+        transitioning = false;
+        stateMachine.ChangeState(stateMachine.phase2State);
+    }
+
+    void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= OnArenaLoaded;
     }
 
     private IEnumerator DeathSequence()
     {
-        // Wait for the death animation to complete
-        // Replace 2f with your actual animation length
         yield return new WaitForSeconds(2f);
-        
         gameObject.SetActive(false);
     }
 }

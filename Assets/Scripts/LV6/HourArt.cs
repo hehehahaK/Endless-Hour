@@ -12,7 +12,7 @@ public sealed class HourArt
     readonly List<SpriteRenderer> pool = new List<SpriteRenderer>();
     readonly List<Sprite> brushes = new List<Sprite>();
     readonly Sprite bar, ring, halo, orb;
-    readonly Animator enemy;
+    readonly HourPlayers players = new HourPlayers();
     readonly Transform stage;
     int used;
     float time, lens, cameraX, cameraY;
@@ -25,7 +25,7 @@ public sealed class HourArt
     {
         g = game;
         cam = g.GetComponent<Camera>();
-        enemy = g.coren.GetComponent<Animator>();
+
         g.coren.enabled = false;
         stage = new GameObject("Hourworks").transform;
         bar = Brush(0);
@@ -70,6 +70,7 @@ public sealed class HourArt
 
     public void Dispose()
     {
+        players.Dispose();
         foreach (var sprite in brushes)
         {
             if (!sprite) continue;
@@ -247,22 +248,72 @@ public sealed class HourArt
                 }
             }
         }
-        if(g.mode!=HourMode.Story) return;
-        if(g.room==HourRoom.Crown || g.room==HourRoom.Crypt)
+    }
+
+    public void ClearCombat() { age = 99; }
+
+    void District(float cx,float cy,float extent)
+    {
+        if(!g.map.Wide) return;
+        float edge=g.map.edge;
+        for(int i=-10;i<=10;i++)
         {
-            // The previous crossings echo behind the living pair.
-            for(int i=0;i<4;i++)
+            float x=i*8;
+            if(Mathf.Abs(x-cx)>extent+9 || Mathf.Abs(x)>edge+3) continue;
+            float h=8+3*Mathf.Sin(i*19.3f);
+            float px=x+(cx-x)*.22f;
+            Paint(bar,P(px,h/2),2.4f,h,A(Ink,.65f),-57);
+            Circle(P(px,h),1.19f,A(tint,.34f),-56);
+            for(int j=1;j<6;j++)
+                Paint(bar,P(px+.49f*Mathf.Cos(j*3.14f),j*h/6),.12f,.51f,A(Gold,.52f),-55);
+            Stroke(P(x,0),P(x+8,0),.075f,tint,-6);
+            for(int j=0;j<7;j++)
             {
-                float u=Mathf.Repeat(time*.16f+i*.25f,1);
-                Paint(g.hero.body.sprite,P(-7+12*u,1.3f+Mathf.Sin(u*Mathf.PI)*2.6f),
-                    2.66f,2.62f,A(Mint,.29f*Mathf.Sin(u*Mathf.PI)),-2,-70*u*u);
+                Vector2 p=P(x+j,cy+Mathf.Repeat(time*.44f+i*21+j*3.7f,16)-8);
+                Paint(bar,p,.045f,.045f,A(tint,.58f),-16,45);
             }
         }
-        if(g.room==HourRoom.Atrium)
+        foreach(var s in g.map.shelves)
         {
-            float u=Mathf.Repeat(time*.78f,1);
-            Paint(orb,P(-6,6-5*u*u),.15f,.33f,Mint,6);
-            Circle(P(-6,1),.5f*u,A(Mint,1-u),6);
+            if(Mathf.Abs(s.x-cx)>extent+4) continue;
+            Vector2 p=P(s.x,s.y);
+            Paint(bar,p-P(0,.28f),s.width,.54f,Ink,-5);
+            Paint(bar,p-P(0,.1f),s.width,.17f,A(tint,.9f),-4);
+            Paint(bar,p-P(0,.46f),s.width-.6f,.05f,Gold,-3);
+            for(int sign=-1;sign<=1;sign+=2)
+            {
+                Vector2 end=p+P(sign*(s.width/2-.3f),-.3f);
+                Paint(bar,end,.36f,.36f,Gold,-2,45);
+                Stroke(end,p-P(0,1.12f),.11f,Ink,-5);
+            }
+            if(s.y>13)
+            {
+                bool prize=!g.map.Collected && Mathf.Abs(g.map.relicX-s.x)<1;
+                Circle(p+P(0,1.8f),1.69f,tint,-4);
+                Circle(p+P(0,1.8f),1.45f,A(Gold,.62f),-4);
+                Glow(p+P(0,1.8f),2,prize?Gold:tint,-5);
+                Paint(bar,p+P(0,1.8f),.53f,.53f,prize?Gold:Mint,1,45+time*35);
+            }
+        }
+        foreach(var w in g.map.patrol)
+        {
+            if(w.life<=0 || Mathf.Abs(w.x-cx)>extent+3) continue;
+            Vector2 p=P(w.x,w.elevation);
+            if(w.timer<.68f)
+            {
+                Paint(bar,P(w.mark,.95f),3.6f,1.9f,A(Rose,.24f),4);
+                Stroke(p,P(w.mark,.15f),.052f,Rose,5);
+                Circle(p,.72f+w.timer*1.9f,Rose,7);
+            }
+            Glow(p,1.45f,A(Rose,.54f),2);
+            Paint(orb,p,1.14f,1.14f,Ink,5);
+            Circle(p,.59f,w.flash>0?Color.white:Gold,6);
+            for(int i=0;i<6;i++)
+            {
+                float a=i*Mathf.PI/3+time*1.8f;
+                Paint(bar,p+P(Mathf.Cos(a),Mathf.Sin(a))*.76f,.48f,.13f,tint,6,a*Mathf.Rad2Deg+44);
+            }
+            Paint(orb,p,.25f,.63f,Rose,7);
         }
     }
 
@@ -271,26 +322,12 @@ public sealed class HourArt
         var room = g.room;
         bool story = g.mode == HourMode.Story;
         bool boss = room == HourRoom.Crown || room == HourRoom.Midnight;
-        g.lyra.enabled = room == HourRoom.Atrium || room == HourRoom.Mirror && story;
-        g.marcus.enabled = room == HourRoom.Foundry || room == HourRoom.Bell && story;
         g.glass.enabled = room == HourRoom.Atrium || room == HourRoom.Archive;
         g.glass.transform.position = P(0,2+.13f*Mathf.Sin(time));
         g.glass.transform.localScale = Vector3.one*.64f;
         g.glass.color = g.bell && g.mirror ? Gold : tint;
-        Fit(g.lyra,3.9f,3.9f,P(-5,1.9f+.06f*Mathf.Sin(time*2)));
-        Fit(g.marcus,3.75f,3.75f,P(3,1.8f+.05f*Mathf.Sin(time*2)));
-        g.coren.enabled = boss;
-        Vector2 enemyPos = g.Fighting ? g.fight.pos : P(5,2+.19f*Mathf.Sin(time*2));
-        if (boss)
-        {
-            g.coren.transform.position = enemyPos;
-            float s = g.hero.pos.x < enemyPos.x ? -1 : 1;
-            g.coren.transform.localScale = new Vector3(3.5f*s,2.85f,1);
-            g.coren.transform.rotation = Quaternion.Euler(0,0,g.fight.flash>0 ? 8*s : 0);
-            g.coren.color = g.fight.flash>0 ? Rose : Color.white;
-            enemy.SetBool("CorenGrounded",enemyPos.y<2);
-            Glow(enemyPos,3.4f,A(tint,.47f),1);
-        }
+        Vector2 enemyPos = g.Fighting ? g.fight.pos : P(4,1.8f);
+        if (boss) Glow(enemyPos,3.4f,A(tint,.47f),1);
         if (g.Fighting && !boss)
         {
             Glow(enemyPos,3,tint,2);
@@ -306,9 +343,9 @@ public sealed class HourArt
             Paint(orb,enemyPos,.7f,.7f,Ink,6);
             Paint(orb,enemyPos,.23f,.5f,Rose,7);
         }
-        if (g.Fighting || boss) return;
-        if (room!=HourRoom.Bell) Beacon(-12,tint);
-        if (room!=HourRoom.Crypt && room!=HourRoom.Mirror) Beacon(12,tint);
+        if (story || g.Fighting || boss) return;
+        if (room!=HourRoom.Bell) Beacon(1-g.map.edge,tint);
+        if (room!=HourRoom.Crypt && room!=HourRoom.Mirror) Beacon(g.map.edge-1,tint);
         if (room==HourRoom.Foundry)
         {
             Beacon(-4,Gold);
@@ -327,6 +364,14 @@ public sealed class HourArt
 
     void Telegraph()
     {
+        if(g.fight.echoTime>0)
+        {
+            Color LilacMark=new Color(.81f,.55f,1);
+            Vector2 mark=g.fight.echo;
+            Circle(mark,2.3f,LilacMark,14);
+            Circle(mark,2.3f*g.fight.echoTime/1.05f,LilacMark,13);
+            Paint(orb,mark,4.6f,4.6f,A(LilacMark,.22f),10);
+        }
         CorenState c = g.fight.cue;
         float t = c.Progress;
         Color red = A(Rose,.2f+.36f*t);
@@ -382,6 +427,15 @@ public sealed class HourArt
         float aspect=Mathf.Max(.1f,cam.aspect);
         float desired=Mathf.Max(7.25f,15.2f/aspect);
         float pan=hero.pos.x*.055f;
+        bool roam = g.map.Wide || g.room==HourRoom.Mirror;
+        float track=0, height=3.7f;
+        if(roam)
+        {
+            desired=Mathf.Max(6.8f,9/aspect);
+            float limit=Mathf.Max(0,g.map.edge-desired*aspect+3.6f);
+            track=Mathf.Clamp(hero.pos.x+hero.Speed*.092f,-limit,limit);
+            height=3.25f+Mathf.Max(0,hero.pos.y-1.2f);
+        }
         if(story)
         {
             bool duel = g.room==HourRoom.Crown || g.room==HourRoom.Midnight;
@@ -391,36 +445,34 @@ public sealed class HourArt
             desired=Mathf.Max(4.65f-push,(Mathf.Abs(hero.pos.x-other)*.5f+3.6f)/aspect);
             pan=(hero.pos.x+other)*.5f + Mathf.Sign(other-hero.pos.x)*(replying ? -push : push);
         }
-        float follow = lens == 0 || !story ? 1 : 1 - Mathf.Exp(-4*dt);
+        float follow = lens == 0 || Mathf.Abs(cameraX-track)>9 && !story || Mathf.Abs(cameraY-height)>7 && !story ? 1 : 1 - Mathf.Exp(-(story?5:10)*dt);
         lens = Mathf.Lerp(lens,desired,follow);
-        cameraX = Mathf.Lerp(cameraX,story ? pan : 0,follow);
-        cameraY = Mathf.Lerp(cameraY,story ? 1.55f : 3.7f,follow);
+        cameraX = Mathf.Lerp(cameraX,story ? pan : track,follow);
+        cameraY = Mathf.Lerp(cameraY,story ? 1.55f : height,follow);
         float cx = cameraX, cy = cameraY;
         desired = cam.orthographicSize = lens;
         cam.transform.position=new Vector3(cx+g.shake*Mathf.Sin(time*135),cy+g.shake*Mathf.Cos(time*156),-10);
         float width=Mathf.Max(36,desired*aspect*2+4);
-        Fit(g.sky,width,Mathf.Max(21,desired*2+3),P(cx*.9f,cy));
+        Fit(g.sky,width,Mathf.Max(21,desired*2+3),P(cx*.99f,cy));
         g.sky.color=Color.Lerp(Ink,tint,.46f);
         Fit(g.floor,width,3,P(cx,-1.5f));
         g.floor.color=Color.Lerp(Color.white,tint,.38f);
         Paint(bar,P(cx,-3-desired),width,desired*2+.02f,Ink,-12);
         Architecture(pan);
+        if(!story) District(cx,cy,lens*aspect);
         Details();
         Cast();
+        players.Draw(g,time);
         if(g.Fighting) Telegraph();
         Vector2 p=hero.pos+Vector2.up*1.2f;
         Paint(orb,P(hero.pos.x,.04f),2.3f,.22f,A(Ink,.65f),-2);
-        if(hero.guard>0) Circle(p,1.5f,Mint,27);
-        if(hero.Dashing)
-            for(int i=1;i<=4;i++)
-                Paint(hero.body.sprite,p-P(hero.facing*i*.63f,0),hero.facing*2.6f,2.6f,A(Mint,.42f-i*.075f),15);
-        if(hero.anchorLife>0)
+        if(!story && hero.guard>0) Circle(p,1.5f,Mint,27);
+        if(!story && hero.anchorLife>0)
         {
-            Paint(hero.body.sprite,hero.anchor+Vector2.up*1.3f,2.7f,2.6f,A(Mint,.48f),8);
             Circle(hero.anchor+Vector2.up*1.3f,1.65f,Mint,9);
             Glow(hero.anchor,1.8f,Mint,8);
         }
-        if(age<.4f)
+        if(!story && age<.4f)
         {
             float u=age/.4f;
             Circle(burst,2*u,A(spark,1-u),28);

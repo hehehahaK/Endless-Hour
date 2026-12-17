@@ -9,7 +9,21 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public int facing = 1, chain;
     public Vector2 pos, anchor;
     public bool Dashing => dash > 0;
-    public bool Air => pos.y > 0.001f;
+    bool landed = true;
+    float coyote;
+    public bool Air => !landed;
+    public float Speed => vx;
+    public float Stride { get; private set; }
+    public float SwingProgress => lastSwing > 0 ? 1 - swing / lastSwing : 0;
+    public void Settle()
+    {
+        vx = vy = dash = swing = guard = grace = jumpBuffer = attackBuffer = combo = heal = anchorLife = 0;
+        pos.y = 0;
+        chain = 0;
+        landed = true;
+        airDash = false;
+        slash.enabled = false;
+    }
     public SpriteRenderer body;
     public SpriteRenderer slash;
     public Animator anim;
@@ -20,6 +34,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public void Respawn() { ResetAt(-7); }
     public void ResetAt(float x)
     {
+        Settle();
         pos = new Vector2(x, 0);
         vx = vy = dash = dashCD = guard = guardCD = swing = combo = 0;
         anchorLife = echoCD = heal = jumpBuffer = attackBuffer = 0;
@@ -34,6 +49,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
 
     public int Tick(CorenBoss game, float dt)
     {
+        coyote = landed ? .09f : coyote - dt;
         grace -= dt;
         guard -= dt;
         guardCD -= dt;
@@ -56,6 +72,8 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             {
                 game.Burst(pos + Vector2.up, HourArt.Mint);
                 pos = anchor;
+                landed = false;
+                coyote = 0;
                 anchorLife = vx = vy = dash = 0;
                 echoCD = 2;
                 grace = .35f;
@@ -95,21 +113,28 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         {
             vx = Mathf.Clamp(vx, -8.5f, 8.5f);
             vx = Mathf.MoveTowards(vx, dir * 8.5f, dt * (Air ? 66 : 100));
-            if (!Air && jumpBuffer > 0)
+            if (coyote > 0 && jumpBuffer > 0)
             {
                 vy = 16;
+                coyote = 0;
+                landed = false;
                 jumpBuffer = 0;
                 game.Chime(310);
             }
             if (Input.GetKeyUp(KeyCode.Space) && vy > 6) vy *= .48f;
             vy = Mathf.Max(-23, vy - 38 * dt);
         }
+        Vector2 old = pos;
         pos += new Vector2(vx, vy) * dt;
-        pos.x = Mathf.Clamp(pos.x, -13, 13);
-        if (pos.y <= 0)
+        pos.x = Mathf.Clamp(pos.x, -game.map.edge, game.map.edge);
+        float surface = game.map.Land(old,pos,Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow));
+        landed = vy <= 0 && pos.y <= surface;
+        if (landed)
         {
-            pos.y = vy = 0;
+            pos.y = surface;
+            vy = 0;
             airDash = false;
+            Stride += Mathf.Abs(pos.x-old.x)*2.18f;
         }
         if (Input.GetKey(KeyCode.F) && !Air && dir == 0 && !Dashing && swing <= 0
             && aura >= 40 && health < maxHealth)
@@ -144,28 +169,8 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         heal = 0;
     }
 
-    public void Draw()
-    {
-        transform.position = pos;
-        transform.localScale = new Vector3(facing, 1, 1);
-        anim.SetFloat("Speed", Mathf.Abs(vx));
-        anim.SetFloat("Height", vy);
-        anim.SetBool("Grounded", !Air);
-        anim.SetBool("IsRunning", Mathf.Abs(vx) > 6);
-        anim.SetBool("isAttacking", swing > 0);
-        body.color = Dashing ? HourArt.Mint : grace > 0 && Mathf.Sin(grace * 36) > 0
-            ? new Color(1, .65f, .65f, .55f) : Color.white;
-        slash.enabled = swing > .04f;
-        if (slash.enabled)
-        {
-            float t = 1 - swing / lastSwing;
-            slash.transform.localRotation = Quaternion.Euler(0, 0, (chain == 2 ? -1 : 1) * (65 - t * 155));
-            slash.transform.localPosition = new Vector3(1.6f, 1.35f, 0);
-            slash.transform.localScale = Vector3.one * (chain == 3 ? 2.45f : 1.85f);
-            slash.color = chain == 3 ? HourArt.Gold : HourArt.Mint;
-        }
-    }
-
-    public void PlaySlashVFX() { if (swing > 0) slash.enabled = true; }
+    public void Draw() { transform.position = pos; }
+    // Legacy clip events are inert while the articulated renderer owns the pose.
+    public void PlaySlashVFX() { }
     public void OnAttackConnect() { }
 }

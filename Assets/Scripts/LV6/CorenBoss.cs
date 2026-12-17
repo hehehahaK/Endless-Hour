@@ -17,7 +17,11 @@ public class CorenBoss : MonoBehaviour
     public int line;
     public float lineTime;
     public bool Fighting => fight.active;
+    public readonly HourDistrict map = new HourDistrict();
     public HourArt art;
+    public float found;
+    float entry;
+    static int carryRelics;
     HourStory ui;
     HitStop6 sound;
     float stop;
@@ -30,6 +34,11 @@ public class CorenBoss : MonoBehaviour
     {
         Time.timeScale = 1;
         sound = gameObject.AddComponent<HitStop6>();
+        hero.anim.enabled = false;
+        coren.GetComponent<Animator>().enabled = false;
+        hero.body.enabled = hero.slash.enabled = coren.enabled = lyra.enabled = marcus.enabled = false;
+        map.relics = midnight ? carryRelics : 0;
+        carryRelics = 0;
         art = new HourArt(this);
         ui = new HourStory(this);
         memory = midnight && carryMemory;
@@ -44,6 +53,23 @@ public class CorenBoss : MonoBehaviour
 
     void Say(System.Action done, params string[] script)
     {
+        hero.Settle();
+        if (room == HourRoom.Crown || room == HourRoom.Midnight)
+        {
+            hero.pos = new Vector2(-4,0);
+            hero.facing = 1;
+        }
+        else if (room == HourRoom.Atrium && Mathf.Abs(hero.pos.x+5)<2)
+            hero.pos.x = -7;
+        else if (room == HourRoom.Foundry && Mathf.Abs(hero.pos.x-3)<2)
+            hero.pos.x = 1;
+        if (room==HourRoom.Mirror && Mathf.Abs(hero.pos.x+5)<2) hero.pos.x=-7;
+        if (room==HourRoom.Bell && Mathf.Abs(hero.pos.x-3)<2) hero.pos.x=1;
+        if(room==HourRoom.Atrium || room==HourRoom.Mirror) hero.facing=hero.pos.x<-5?-1:1;
+        if(room==HourRoom.Foundry || room==HourRoom.Bell) hero.facing=hero.pos.x<3?-1:1;
+        stop = shake = pulse = 0;
+        fight.flash = 0;
+        art.ClearCombat();
         lines = script;
         line = 0;
         lineTime = 0;
@@ -55,12 +81,15 @@ public class CorenBoss : MonoBehaviour
     void Enter(HourRoom next, float x)
     {
         room = next;
+        map.Build(next);
+        found = 0;
+        entry = x;
         mode = HourMode.Walking;
         fight.active = false;
         fight.bolts.Clear();
         stop = shake = seal = pulse = 0;
         prompt = objective = "";
-        hero.maxHealth = memory ? 125 : 100;
+        hero.maxHealth = (memory ? 125 : 100) + map.Bonus;
         hero.ResetAt(x);
         fade = 1;
         title = HourStory.Names[(int)room];
@@ -71,7 +100,7 @@ public class CorenBoss : MonoBehaviour
         if (next == HourRoom.Crown || next == HourRoom.Midnight)
         {
             bool last = next == HourRoom.Midnight;
-            System.Action begin = () => fight.Begin(last ? 420 : 315);
+            System.Action begin = () => fight.Begin(last ? 540 : 395);
             if (introSeen) begin();
             else
             {
@@ -104,8 +133,8 @@ public class CorenBoss : MonoBehaviour
         {
             case HourRoom.Atrium:
                 objective = bell && mirror ? "Return to the central clock" : "Find the two seals   /   West bell   +   East mirror";
-                Offer(-12, "West   /   Foundry", () => Enter(HourRoom.Foundry, 10));
-                Offer(12, "East   /   Archive", () => Enter(HourRoom.Archive, -10));
+                Offer(1-map.edge, "West   /   Foundry", () => Enter(HourRoom.Foundry, 63));
+                Offer(map.edge-1, "East   /   Archive", () => Enter(HourRoom.Archive, -69));
                 Offer(-5, "Speak to Lyra", () => {
                     if (metLyra && bell && mirror)
                     {
@@ -124,8 +153,8 @@ public class CorenBoss : MonoBehaviour
                 break;
             case HourRoom.Foundry:
                 objective = bell ? "East to the Atrium   /   The bell is yours" : "Visit Marcus   /   West to the Bell Warden";
-                Offer(12, "East   /   Atrium", () => Enter(HourRoom.Atrium, -10));
-                Offer(-12, "West   /   Bell vault", () => Enter(HourRoom.Bell, 8));
+                Offer(map.edge-1, "East   /   Atrium", () => Enter(HourRoom.Atrium, -51));
+                Offer(1-map.edge, "West   /   Bell vault", () => Enter(HourRoom.Bell, 8));
                 Offer(3, "Speak to Marcus", () => {
                     if (metMarcus && bell)
                     {
@@ -148,12 +177,12 @@ public class CorenBoss : MonoBehaviour
                 break;
             case HourRoom.Bell:
                 objective = "Bell seal recovered   /   Return east";
-                Offer(12, "East   /   Foundry", () => Enter(HourRoom.Foundry, -10));
+                Offer(map.edge-1, "East   /   Foundry", () => Enter(HourRoom.Foundry, -63));
                 break;
             case HourRoom.Archive:
                 objective = mirror ? "The lower archive is open   /   Optional memory below" : "East to the twin plates   /   Q leaves an echo";
-                Offer(-12, "West   /   Atrium", () => Enter(HourRoom.Atrium, 10));
-                Offer(12, "East   /   Mirror chamber", () => Enter(HourRoom.Mirror, -10));
+                Offer(1-map.edge, "West   /   Atrium", () => Enter(HourRoom.Atrium, 51));
+                Offer(map.edge-1, "East   /   Mirror chamber", () => Enter(HourRoom.Mirror, -21));
                 Offer(0, mirror ? "Descend   /   The lost memory" : "Examine the sealed hatch", () => {
                     if (mirror) Enter(HourRoom.Crypt, -8);
                     else Say(null, "LYRA'S NOTE|Leave an echo on one plate with Q. Stand on the other until the glass sings.",
@@ -164,7 +193,7 @@ public class CorenBoss : MonoBehaviour
                 break;
             case HourRoom.Mirror:
                 objective = mirror ? "Mirror seal recovered   /   Return west" : "Q on one plate   /   Stand on the other for one second";
-                Offer(-12, "West   /   Archive", () => Enter(HourRoom.Archive, 10));
+                Offer(1-map.edge, "West   /   Archive", () => Enter(HourRoom.Archive, 69));
                 if (!mirror)
                 {
                     bool paired = hero.anchorLife > 0 && hero.anchor.y < .2f && !hero.Air &&
@@ -183,10 +212,32 @@ public class CorenBoss : MonoBehaviour
                 break;
             case HourRoom.Crypt:
                 objective = "Memory restored   /   Return west";
-                Offer(-12, "Rise   /   Archive", () => Enter(HourRoom.Archive, 2));
+                Offer(1-map.edge, "Rise   /   Archive", () => Enter(HourRoom.Archive, 2));
                 break;
         }
-        if (interact != null && Input.GetKeyDown(KeyCode.E)) interact();
+        if (map.Wide && hero.pos.y > 13.8f && !hero.Air)
+        {
+            if (Mathf.Abs(hero.pos.x-map.relicX)<3 && !map.Collected)
+            {
+                map.relics |= map.bit;
+                hero.maxHealth += 8;
+                hero.health = hero.maxHealth;
+                found = 3;
+                Chime(880);
+                Burst(hero.pos + Vector2.up, HourArt.Mint);
+            }
+            if (Mathf.Abs(Mathf.Abs(hero.pos.x)-32)<3)
+            {
+                bool west = hero.pos.x < 0;
+                HourRoom dest = room == HourRoom.Atrium ? (west ? HourRoom.Foundry : HourRoom.Archive)
+                    : room == HourRoom.Archive ? (west ? HourRoom.Atrium : HourRoom.Foundry)
+                    : west ? HourRoom.Archive : HourRoom.Atrium;
+                prompt = "Skyway   /   " + HourStory.Names[(int)dest];
+                interact = () => Enter(dest, west ? 8 : -8);
+            }
+        }
+        bool crossing = Mathf.Abs(hero.pos.x) >= map.edge-.01f && hero.Speed*hero.pos.x > 0;
+        if (interact != null && (Input.GetKeyDown(KeyCode.E) || crossing)) interact();
     }
 
     void Won()
@@ -202,17 +253,17 @@ public class CorenBoss : MonoBehaviour
         else if (room == HourRoom.Crypt)
         {
             memory = true;
-            hero.health = hero.maxHealth = 125;
+            hero.health = hero.maxHealth = 125 + map.Bonus;
             Say(null, "A MEMORY   /   COREN|If I forget how to stop, remind me of the river.",
                 "A MEMORY   /   ATREUS|The one we crossed in winter?",
                 "A MEMORY   /   COREN|You took my hand. We crossed together.   [+25 vitality]");
         }
         else if (!midnight)
-            Say(() => { carryMemory = memory; Load("LV6Scene2"); },
+            Say(() => { carryMemory = memory; carryRelics = map.relics; Load("LV6Scene2"); },
                 "COREN|Can you hear them? Every bell we silenced.", "ATREUS|Then we let them ring.");
         else
         {
-            coren.GetComponent<Animator>().SetTrigger("Death");
+
             if (memory)
                 Say(End, "ATREUS|Remember the river. You took my hand.",
                     "COREN|The ice was breaking.", "ATREUS|It held long enough for two.",
@@ -237,7 +288,7 @@ public class CorenBoss : MonoBehaviour
     {
         if (hero.guard > 0)
         {
-            hero.aura = Mathf.Min(100, hero.aura + 26);
+            hero.aura = Mathf.Min(100, hero.aura + 18);
             hero.guard = 0;
             hero.guardCD = .18f;
             hero.grace = .35f;
@@ -280,7 +331,7 @@ public class CorenBoss : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.R))
             {
                 if (mode == HourMode.Ending) Load("LV6Scene1");
-                else Enter(room, -7);
+                else Enter(room, entry);
             }
             return;
         }
@@ -289,12 +340,19 @@ public class CorenBoss : MonoBehaviour
             mode = mode == HourMode.Pause ? HourMode.Walking : HourMode.Pause;
             return;
         }
-        if (mode == HourMode.Pause) return;
+        if (mode == HourMode.Pause || (!Fighting && Input.GetKey(KeyCode.Tab))) return;
         shake = Mathf.Max(0, shake - dt);
         if (stop > 0) { stop -= dt; return; }
         fade = Mathf.Max(0, fade - dt * 3);
         int power = hero.Tick(this, dt);
-        if (!Fighting) { Explore(dt); return; }
+        if (!Fighting)
+        {
+            found -= dt;
+            map.Tick(this,dt,power);
+            if (hero.health <= 0) mode = HourMode.Fallen;
+            else Explore(dt);
+            return;
+        }
         prompt = "";
         objective = "";
         Vector2 delta = fight.pos - hero.pos - Vector2.up * 1.35f;
@@ -304,7 +362,7 @@ public class CorenBoss : MonoBehaviour
             // A winding clock resists direct hits. Parries and reflected needles
             // bypass this protection and create a longer opening.
             fight.Damage(this, fight.cue.move == HourMove.Rest ? power : Mathf.Max(1, power / 3));
-            hero.aura = Mathf.Min(100, hero.aura + 11);
+            hero.aura = Mathf.Min(100, hero.aura + (fight.cue.move == HourMove.Rest ? 10 : 3));
         }
         if (fight.active) fight.Tick(this, dt);
         if (hero.health <= 0) mode = HourMode.Fallen;
@@ -314,11 +372,8 @@ public class CorenBoss : MonoBehaviour
     void LateUpdate()
     {
         if (loading) return;
-        float speed = mode == HourMode.Pause || stop > 0 ? 0 : 1;
-        hero.anim.speed = speed;
-        coren.GetComponent<Animator>().speed = speed;
         hero.Draw();
-        art.Render(mode == HourMode.Pause ? 0 : Mathf.Min(.04f, Time.unscaledDeltaTime));
+        art.Render(mode == HourMode.Pause || stop > 0 || (!Fighting && mode == HourMode.Walking && Input.GetKey(KeyCode.Tab)) ? 0 : Mathf.Min(.04f, Time.unscaledDeltaTime));
     }
 
     void OnGUI() { if (ui != null && !loading) ui.Draw(); }

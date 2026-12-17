@@ -8,7 +8,10 @@ public sealed class CorenStateMachine
     public bool active;
     public readonly List<HourNeedle> bolts = new List<HourNeedle>();
     public readonly CorenState cue = new CorenState();
-    public float flash;
+    public float flash, echoTime;
+    public Vector2 echo;
+    int chain;
+    HourMove previous;
     public bool Guardian => maximum <= 130;
 
     public void Begin(int amount)
@@ -16,7 +19,8 @@ public sealed class CorenStateMachine
         active = true;
         hp = maximum = amount;
         turn = 0;
-        flash = 0;
+        flash = echoTime = chain = 0;
+        previous = HourMove.Rest;
         bolts.Clear();
         pos = new Vector2(7, 1.65f);
         Rest(.95f);
@@ -45,12 +49,32 @@ public sealed class CorenStateMachine
         var player = game.hero.pos;
         cue.move = game.room == HourRoom.Crypt ? CorenPhase2.Pattern(turn + 2, false)
             : last ? CorenPhase2.Pattern(turn, rage) : CorenPhase1.Pattern(turn, Guardian);
+        // A distant player invites a dive. Repeated close attacks draw a pulse.
+        // Follow-ups use a different response from the first strike.
+        if (!Guardian && turn > 0)
+        {
+            float gap = Mathf.Abs(pos.x-player.x);
+            if (chain == 0 && gap > 7.5f) cue.move = HourMove.Dive;
+            else if (chain == 0 && gap < 2.5f && turn%3 == 1) cue.move = HourMove.Pulse;
+            if (chain > 0)
+            {
+                if (previous == HourMove.Low) cue.move = HourMove.High;
+                else if (previous == HourMove.Dive || previous == HourMove.Cut) cue.move = HourMove.Low;
+                else if (previous == HourMove.Needles) cue.move = HourMove.Dive;
+                else cue.move = gap < 5 ? HourMove.Cut : HourMove.Needles;
+            }
+            if (cue.move == previous) cue.move = previous == HourMove.Return ? HourMove.Storm : HourMove.Return;
+        }
+        previous = cue.move;
         turn++;
         cue.source = pos;
         cue.x = Mathf.Clamp(player.x, -11, 11);
         cue.y = 1.3f;
         cue.radius = 2.7f;
-        float wind = rage ? .76f : last ? .92f : 1.12f;
+        float wind = Guardian ? 1.12f : rage ? .67f : last ? .78f : .94f;
+        if (chain>0) wind = Mathf.Max(.57f,wind-.12f);
+        if (cue.move==HourMove.Dive && !Guardian)
+            cue.x = Mathf.Clamp(player.x + game.hero.Speed*.18f,-11,11);
         switch (cue.move)
         {
             case HourMove.Pulse:
@@ -67,6 +91,13 @@ public sealed class CorenStateMachine
     public void Tick(CorenBoss game, float dt)
     {
         flash -= dt;
+        if (echoTime > 0 && (echoTime -= dt) <= 0)
+        {
+            if (Vector2.Distance(game.hero.pos+Vector2.up,echo) < 2.3f)
+                game.Incoming(17,true);
+            game.Burst(echo,HourArt.Rose);
+            if(game.hero.health<=0) return;
+        }
         for (int i = bolts.Count - 1; i >= 0; i--)
         {
             if (bolts[i].Tick(game, dt)) bolts.RemoveAt(i);
@@ -82,7 +113,7 @@ public sealed class CorenStateMachine
         {
             Vector2 aim = game.hero.pos + Vector2.up;
             for (int i = -1; i <= 1; i++)
-                bolts.Add(new HourNeedle(pos, aim + Vector2.up * i * 1.9f, last ? 11 : 9));
+                bolts.Add(new HourNeedle(pos, aim + Vector2.up * i * 1.9f, last ? 13 : 9));
         }
         else
         {
@@ -95,14 +126,32 @@ public sealed class CorenStateMachine
             if (hit)
             {
                 float before = game.hero.health;
-                parried = game.Incoming(last ? 19 : 15, true);
+                parried = game.Incoming(last ? 24 : Guardian ? 15 : 19, true);
                 if (cue.move == HourMove.Return && before > game.hero.health)
                     hp = Mathf.Min(maximum, hp + 12);
             }
             game.Burst(new Vector2(cue.x, cue.y), parried ? HourArt.Mint : HourArt.Rose);
         }
         if (parried) Damage(game, 18);
-        Rest(parried ? 2.05f : last ? .89f : 1.25f);
+        if (!active) return;
+        if (!Guardian && !parried)
+        {
+            if (last && chain == 0)
+            {
+                echo = game.hero.pos + Vector2.up;
+                echoTime = 1.05f;
+            }
+            int extra = last ? (hp < maximum*.4f ? 2 : 1) : (turn%3==1 ? 1 : 0);
+            if (chain < extra)
+            {
+                chain++;
+                WindUp(game);
+                return;
+            }
+        }
+        chain = 0;
+        if (parried) echoTime = 0;
+        Rest(parried ? 1.56f : last ? .73f : Guardian ? 1.25f : .98f);
     }
 }
 

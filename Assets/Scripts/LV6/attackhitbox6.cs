@@ -1,33 +1,31 @@
 using UnityEngine;
 
-public sealed class attackhitbox6
+// Retain the original component and animation-event contract for existing prefabs.
+// The rebuilt Level 6 handles direct strikes in CorenBoss and bolts separately.
+public sealed class attackhitbox6 : MonoBehaviour
 {
-    public Vector2 position, velocity;
-    public bool reflected;
-    public float life = 7;
+    private bool armed;
+    private PlayerSuperclass wielder;
 
-    public attackhitbox6(Vector2 origin, Vector2 aim, float speed)
+    void Awake()
     {
-        position = origin;
-        velocity = (aim - origin).normalized * speed;
+        wielder = GetComponentInParent<PlayerSuperclass>();
     }
 
-    public bool Tick(CorenBoss game, float dt)
+    public void EnableDamage() { armed = true; }
+    public void DisableDamage() { armed = false; }
+    void OnDisable() { DisableDamage(); }
+
+    void OnTriggerEnter2D(Collider2D other) { TryStrike(other); }
+    void OnTriggerStay2D(Collider2D other) { TryStrike(other); }
+
+    private void TryStrike(Collider2D other)
     {
-        life -= dt;
-        if (reflected)
-            velocity = (game.fight.pos - position).normalized * 22;
-        position += velocity * dt;
-        if (reflected && Vector2.Distance(position, game.fight.pos) < 1.25f)
-        {
-            game.fight.Damage(game, 24);
-            return true;
-        }
-        if (!reflected && Vector2.Distance(position, game.hero.pos + Vector2.up * 1.2f) < 1.12f)
-        {
-            if (!game.Incoming(13, false)) return true;
-            reflected = true;
-        }
-        return life <= 0 || Mathf.Abs(position.x) > 16 || position.y < -.6f;
+        if (!armed || !other.CompareTag("CorenEnemy")) return;
+        var boss = other.GetComponentInParent<CorenBoss>();
+        if (!boss || !boss.Fighting) return;
+
+        DisableDamage();
+        boss.fight.Damage(boss, wielder ? wielder.AttackDamage : 13);
     }
 }

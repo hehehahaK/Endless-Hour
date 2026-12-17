@@ -6,7 +6,7 @@ public sealed class CorenStateMachine
     public Vector2 pos;
     public int hp, maximum, turn;
     public bool active;
-    public readonly List<attackhitbox6> bolts = new List<attackhitbox6>();
+    public readonly List<HourNeedle> bolts = new List<HourNeedle>();
     public readonly CorenState cue = new CorenState();
     public float flash;
     public bool Guardian => maximum <= 130;
@@ -82,7 +82,7 @@ public sealed class CorenStateMachine
         {
             Vector2 aim = game.hero.pos + Vector2.up;
             for (int i = -1; i <= 1; i++)
-                bolts.Add(new attackhitbox6(pos, aim + Vector2.up * i * 1.9f, last ? 11 : 9));
+                bolts.Add(new HourNeedle(pos, aim + Vector2.up * i * 1.9f, last ? 11 : 9));
         }
         else
         {
@@ -103,5 +103,37 @@ public sealed class CorenStateMachine
         }
         if (parried) Damage(game, 18);
         Rest(parried ? 2.05f : last ? .89f : 1.25f);
+    }
+}
+
+public sealed class HourNeedle
+{
+    public Vector2 position, velocity;
+    public bool reflected;
+    public float life = 7;
+
+    public HourNeedle(Vector2 origin, Vector2 aim, float speed)
+    {
+        position = origin;
+        velocity = (aim - origin).normalized * speed;
+    }
+
+    public bool Tick(CorenBoss game, float dt)
+    {
+        life -= dt;
+        if (reflected)
+            velocity = (game.fight.pos - position).normalized * 22;
+        position += velocity * dt;
+        if (reflected && Vector2.Distance(position, game.fight.pos) < 1.25f)
+        {
+            game.fight.Damage(game, 24);
+            return true;
+        }
+        if (!reflected && Vector2.Distance(position, game.hero.pos + Vector2.up * 1.2f) < 1.12f)
+        {
+            if (!game.Incoming(13, false)) return true;
+            reflected = true;
+        }
+        return life <= 0 || Mathf.Abs(position.x) > 16 || position.y < -.6f;
     }
 }

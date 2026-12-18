@@ -30,6 +30,54 @@ public class LAVA : MonoBehaviour
             body.gravityScale = 0f;
             body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         }
+        BuildBottomAnchoredVisual();
+    }
+
+    // The prefab sprite pivot is centered and the object is spawned rotated 90 degrees, so its
+    // center sat on the physics point and half the sprite (~3.3 units) hung below the target.
+    // A child renderer shifted along the parent's local +X (world up) puts the sprite's lower end
+    // on the physics point instead.
+    private SpriteRenderer source;
+    private Transform visual;
+    private SpriteRenderer visualRenderer;
+    private Vector2 bottomOffset; // parent-local offset that puts the sprite's lower end at the origin
+    private float flashAge = -1f;
+    private float flashLength;
+    private Color flashColor;
+
+    private void BuildBottomAnchoredVisual()
+    {
+        source = GetComponent<SpriteRenderer>();
+        if (source == null || source.sprite == null) return;
+        Bounds b = source.sprite.bounds;
+        bottomOffset = new Vector2(b.extents.x - b.center.x, -b.center.y);
+        var child = new GameObject("LavaVisual");
+        visual = child.transform;
+        visual.SetParent(transform, false);
+        visual.localPosition = bottomOffset;
+        visualRenderer = child.AddComponent<SpriteRenderer>();
+        visualRenderer.sprite = source.sprite;
+        visualRenderer.color = source.color;
+        visualRenderer.flipX = source.flipX;
+        visualRenderer.flipY = source.flipY;
+        visualRenderer.sharedMaterial = source.sharedMaterial;
+        visualRenderer.sortingLayerID = source.sortingLayerID;
+        visualRenderer.sortingOrder = source.sortingOrder;
+        source.enabled = false;
+    }
+
+    private void Update()
+    {
+        if (flashAge < 0f || visual == null) return;
+        flashAge += Time.deltaTime;
+        float t = Mathf.Clamp01(flashAge / flashLength);
+        // Squash toward the ground along the (rotated) vertical axis, keeping the bottom on the floor.
+        float squash = Mathf.Lerp(1f, 0.3f, t);
+        visual.localScale = new Vector3(squash, 1f, 1f);
+        visual.localPosition = new Vector3(bottomOffset.x * squash, bottomOffset.y, 0f);
+        Color c = flashColor;
+        c.a = Mathf.Lerp(flashColor.a, 0f, t);
+        visualRenderer.color = c;
     }
 
     public void Configure(Chronovar encounterOwner, Vector2 impactPoint, float speed, int hitDamage, float radius)
@@ -57,15 +105,19 @@ public class LAVA : MonoBehaviour
         IsResolved = true;
         if (warning != null) warning.Remove();
         transform.position = target;
-        transform.rotation = Quaternion.identity;
+        // Keep the upright spawn rotation: resetting it laid the sprite sideways as a stripe.
         if (body != null) body.velocity = Vector2.zero;
         foreach (Collider2D hit in Physics2D.OverlapCircleAll(target, impactRadius))
         {
             var player = CombatHurtboxes.Player(hit);
             if (player != null) player.TakeDamage(damage);
         }
-        SpriteRenderer visual = GetComponent<SpriteRenderer>();
-        if (visual != null) visual.color = new Color(0.35f, 0.25f, 0.2f, 0.35f);
+        if (visualRenderer != null)
+        {
+            flashColor = visualRenderer.color;
+            flashLength = Mathf.Max(0.01f, Mathf.Min(0.3f, activeDuration));
+            flashAge = 0f;
+        }
         Invoke(nameof(Remove), activeDuration);
     }
 

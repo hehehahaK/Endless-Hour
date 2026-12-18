@@ -1139,6 +1139,49 @@ public class Level5CombatTests
     }
 
     [UnityTest]
+    public IEnumerator CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings()
+    {
+        var previous = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        UnityEngine.Object.Destroy(previous.transform.root.gameObject);
+        yield return null;
+
+        var warnings = new List<string>();
+        void OnLog(string message, string stack, LogType type)
+        {
+            if (type == LogType.Warning && (message.Contains("Event System") || message.Contains("EventSystem")))
+                warnings.Add(message);
+        }
+
+        // A duplicate can register in OnEnable and be gone by the first Update.
+        Application.logMessageReceived += OnLog;
+        try
+        {
+            EventSystem persistent = null;
+            foreach (string scene in new[] { "LV1Scene1", "LV1Scene1", "LV5SceneFight" })
+            {
+                yield return SceneManager.LoadSceneAsync(scene);
+                yield return null;
+
+                var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+                Assert.IsNotNull(inventory, scene);
+                if (campaignInventory == null) campaignInventory = inventory.transform.root.gameObject;
+                Assert.IsEmpty(warnings, scene + " " + string.Join(" | ", warnings));
+                var active = UnityEngine.Object.FindObjectsOfType<EventSystem>().Where(es => es.isActiveAndEnabled).ToArray();
+                Assert.AreEqual(1, active.Length, scene);
+                Assert.AreSame(active[0], EventSystem.current, scene);
+                Assert.IsTrue(active[0].GetComponents<BaseInputModule>().Any(m => m.isActiveAndEnabled), scene);
+                Assert.AreSame(campaignInventory, active[0].transform.root.gameObject, scene);
+                if (ReferenceEquals(persistent, null)) persistent = active[0];
+                Assert.AreSame(persistent, active[0], scene);
+            }
+        }
+        finally
+        {
+            Application.logMessageReceived -= OnLog;
+        }
+    }
+
+    [UnityTest]
     public IEnumerator CampaignInventoryFitsAboveCombatHud()
     {
         var previous = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));

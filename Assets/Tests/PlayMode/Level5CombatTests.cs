@@ -1156,6 +1156,24 @@ public class Level5CombatTests
         Application.logMessageReceived += OnLog;
         try
         {
+#if UNITY_EDITOR
+            // The preview has a scene EventSystem and isn't in the player build.
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/LV5SceneLoop.unity", new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            Assert.AreEqual(1, Camera.allCamerasCount);
+            Assert.IsNotNull(Camera.main);
+            Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<AudioListener>().Count(a => a.isActiveAndEnabled));
+            Assert.IsEmpty(warnings, string.Join(" | ", warnings));
+            Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<EventSystem>().Count(es => es.isActiveAndEnabled));
+            Assert.IsNotNull(EventSystem.current);
+            Assert.IsNotNull(EventSystem.current.currentInputModule);
+            var preview = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+            Assert.IsNotNull(preview);
+            Assert.AreSame(preview.transform.root, EventSystem.current.transform.root);
+            UnityEngine.Object.Destroy(preview.transform.root.gameObject);
+            yield return null;
+#endif
             EventSystem persistent = null;
             foreach (string scene in new[] { "LV1Scene1", "LV1Scene1", "LV5SceneFight" })
             {

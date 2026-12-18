@@ -73,7 +73,7 @@ public class ChronovarFireBreath : MonoBehaviour
         return new Vector2(Mathf.Lerp(min.x, max.x, mouthAnchor.x), Mathf.Lerp(min.y, max.y, mouthAnchor.y));
     }
 
-    private void AlignMouth()
+    internal void AlignMouth()
     {
         if (owner == null || owner.spriteRenderer == null || owner.spriteRenderer.sprite == null) return;
         SpriteRenderer sr = owner.spriteRenderer;

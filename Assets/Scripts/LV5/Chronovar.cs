@@ -143,6 +143,8 @@ public class Chronovar : MonoBehaviour
             if (fireSpawnPoint == null) fireSpawnPoint = fireBreath.transform;
         }
         if (fireSpawnPoint != null) fireSpawnLocalX = Mathf.Abs(fireSpawnPoint.localPosition.x);
+        gameObject.AddComponent<ChronovarEffects>();
+        gameObject.AddComponent<ChronovarSound>();
     }
 
     private void Start()
@@ -371,7 +373,13 @@ public class Chronovar : MonoBehaviour
     private void DestroySpawnedHazards()
     {
         for (int i = spawnedHazards.Count - 1; i >= 0; i--)
-            if (spawnedHazards[i] != null) Destroy(spawnedHazards[i]);
+        {
+            var hazard = spawnedHazards[i];
+            if (hazard == null) continue;
+            // Destroy is deferred. Suppress pending damage in this same frame.
+            hazard.SetActive(false);
+            Destroy(hazard);
+        }
         spawnedHazards.Clear();
     }
 
@@ -659,6 +667,7 @@ public class Chronovar : MonoBehaviour
         CancelAttacks();
         RestorePlayerContact();
         if (LoopNumber < 3) Rewind();
+        else if (bossHealthUI != null) bossHealthUI.ShowFinale();
         if (stateMachine != null) stateMachine.enabled = false;
         foreach (Collider2D hitbox in GetComponentsInChildren<Collider2D>()) hitbox.enabled = false;
         if (rb != null) rb.simulated = false;
@@ -707,12 +716,20 @@ public class Chronovar : MonoBehaviour
         FinishAttack();
     }
 
+    private float lockedLungeX;
+
+    internal float LungeTravel(float direction, float seconds)
+    {
+        float remaining = Mathf.Max(0f, (lockedLungeX - rb.position.x) * direction - stoppingDistance * 0.65f);
+        return HorizontalTravel(Mathf.Min(remaining, moveSpeed * 2.2f * seconds), direction);
+    }
+
     public IEnumerator Phase1LungeRoutine()
     {
         if (isDead || isAttacking || player == null) yield break;
         BeginAttack();
         FacePlayer();
-        Vector2 lockedTarget = new Vector2(player.position.x, rb.position.y);
+        lockedLungeX = player.position.x;
         PlayState("chronovarlunge");
         yield return WaitForState("chronovarlunge", lungeStartTime);
         if (!animationWaitSucceeded) { FinishAttack(); yield break; }
@@ -721,9 +738,7 @@ public class Chronovar : MonoBehaviour
             anim.GetCurrentAnimatorStateInfo(0).normalizedTime < lungeEndTime)
         {
             float direction = spriteRenderer.flipX ? 1f : -1f;
-            float remaining = Mathf.Max(0f, (lockedTarget.x - rb.position.x) * direction - stoppingDistance * 0.65f);
-            float step = Mathf.Min(remaining, moveSpeed * 2.2f * Time.fixedDeltaTime);
-            step = HorizontalTravel(step, direction);
+            float step = LungeTravel(direction, Time.fixedDeltaTime);
             Vector2 center = AttackCenter(lungeHitboxOffset);
             DealDamageInBox(center + Vector2.right * direction * step * 0.5f,
                 lungeHitboxSize + Vector2.right * step);

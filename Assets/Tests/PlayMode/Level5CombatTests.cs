@@ -823,9 +823,22 @@ public class Level5CombatTests
             Assert.AreEqual(loop, Get(sceneBoss, "LoopNumber"));
             Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<AudioListener>()
                 .Count(listener => listener.isActiveAndEnabled), "Audio listener count in loop " + loop);
+            foreach (string support in new[] { "ChronovarEffects", "ChronovarSound" })
+                Assert.IsNotNull(sceneBoss.GetComponent(Script(support)), support + " in loop " + loop);
+            Assert.IsNotNull(Camera.main.GetComponent(Script("ChronovarArena")), "ChronovarArena in loop " + loop);
+
+            var labels = sceneBoss.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            string[] titles = { "CHRONOVAR  ·  THE GUARDIAN", "CHRONOVAR  ·  THE REMEMBERING", "CHRONOVAR  ·  THE UNBOUND" };
+            Assert.AreEqual(titles[loop - 1], labels.Single(t => t.name == "Boss Title").text, "Title in loop " + loop);
+            Assert.IsFalse(labels.Single(t => t.name == "Final Words").enabled, "Finale text before the kill in loop " + loop);
+
             Call(sceneBoss, "TakeDamage", 10000);
-            var message = sceneBoss.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(t => t.name == "Rewind");
+            var message = labels.Single(t => t.name == "Rewind");
             Assert.AreEqual(loop < 3, message.enabled, "Only a repeating encounter should signal a rewind.");
+            yield return null;
+            Assert.AreEqual(loop == 3, labels.Single(t => t.name == "Final Words").enabled,
+                "The finale text belongs to loop three only.");
+            Assert.IsFalse(labels.Single(t => t.name == "Boss Title").enabled, "The intro must stay hidden after the kill.");
             loop++;
 
             float deadline = Time.realtimeSinceStartup + 5f;

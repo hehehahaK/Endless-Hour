@@ -6,6 +6,9 @@ Shader "Endless Hour/Chronovar Embers"
         _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] _RendererColor ("Renderer Color", Color) = (1,1,1,1)
         [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
+        _Fracture ("Ember fractures", Range(0,1)) = 0
+        _FissureTint ("Fissure tint", Color) = (1,.45,.08,1)
+        _Frame ("Atlas pivot and scale", Vector) = (0,0,1,1)
         _Hit ("Hit", Range(0,1)) = 0
         _Ash ("Ash", Range(0,1)) = 0
         _Contrast ("Pose contrast", Float) = 1
@@ -20,7 +23,8 @@ Shader "Endless Hour/Chronovar Embers"
             #pragma vertex SpriteVert
             #pragma fragment frag
             #include "UnitySprites.cginc"
-            float _Hit, _Ash, _Contrast;
+            float _Hit, _Ash, _Contrast, _Fracture;
+            float4 _Frame, _FissureTint;
             float grain(float2 cell)
             {
                 float3 q = frac(cell.xyx * float3(.1031, .1030, .0973));
@@ -32,6 +36,17 @@ Shader "Endless Hour/Chronovar Embers"
                 fixed4 c = SampleSpriteTexture(i.texcoord) * i.color;
                 c.rgb = pow(saturate(c.rgb), _Contrast);
                 c.a *= smoothstep(.015, .09, c.a);
+                // Anchor the fractures to each frame's pivot, not the sheet or the screen.
+                if (_Fracture > 0)
+                {
+                    float2 p = (i.texcoord - _Frame.xy) * _Frame.zw;
+                    float fault = p.x + p.y*.52 + .22*sin(p.y*4) + .08*sin(p.y*11) + .035*sin(p.y*29);
+                    float seam = abs(frac(fault*.63 + .1) - .5);
+                    float vein = 1-smoothstep(.002,.022,seam);
+                    float halo = 1-smoothstep(0,.11,seam);
+                    float heat = _Fracture * (.24*halo + .76*vein);
+                    c.rgb = lerp(c.rgb, _FissureTint.rgb, heat);
+                }
                 c.rgb = lerp(c.rgb, float3(1,.89,.61), _Hit);
                 if (_Ash > 0)
                 {

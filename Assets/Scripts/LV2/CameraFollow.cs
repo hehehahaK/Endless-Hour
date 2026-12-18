@@ -18,7 +18,10 @@ public class CameraFollow : MonoBehaviour
     void FixedUpdate()
     {
         if (Target == null) return;
-        Vector2 next = Vector2.Lerp(transform.position, Target.position, Time.fixedDeltaTime * CameraSpeed);
+        Vector2 focus = Target.position;
+        if (levelFiveBounds != null && levelFiveBounds.Arena != null)
+            focus = levelFiveBounds.Arena.Focus(focus);
+        Vector2 next = Vector2.Lerp(transform.position, focus, Time.fixedDeltaTime * CameraSpeed);
         // CameraZoom clamps the full Level 5 viewport after zoom and camera shake.
         if (levelFiveBounds == null || !levelFiveBounds.IsLevelFiveArena)
             next.x = Mathf.Clamp(next.x, minX, maxX);

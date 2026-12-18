@@ -6,6 +6,7 @@ using UnityEngine;
 public class CameraZoom : MonoBehaviour
 {
     private Camera Cam;
+    public ChronovarArena Arena { get; private set; }
 
     public float TargetZoom = 3;
     private float ScrollData;       
@@ -40,7 +41,16 @@ public class CameraZoom : MonoBehaviour
                 else backgroundBounds.Encapsulate(background.bounds);
                 hasBackgroundBounds = true;
             }
-            if (hasBackgroundBounds) CreateArenaWalls();
+            if (hasBackgroundBounds)
+            {
+                CreateArenaWalls();
+                Chronovar boss = FindObjectOfType<Chronovar>();
+                if (boss != null && boss.gameObject.scene == gameObject.scene)
+                {
+                    Arena = gameObject.AddComponent<ChronovarArena>();
+                    Arena.Initialize(boss, Cam, ArenaBounds.center);
+                }
+            }
         }
     }
 
@@ -73,10 +83,16 @@ public class CameraZoom : MonoBehaviour
     void Update()
     {
         ScrollData = Input.GetAxis("Mouse ScrollWheel");
-        TargetZoom = TargetZoom - ScrollData;
+        if (Arena != null && ScrollData != 0f)
+        {
+            Arena.ManualZoom = true;
+            TargetZoom = Cam.orthographicSize;
+        }
+        TargetZoom -= ScrollData;
         float limit = MaximumFittingZoom();
         TargetZoom = Mathf.Clamp(TargetZoom, Mathf.Min(minimumZoom, limit), limit);
-        Cam.orthographicSize = Mathf.Lerp(Cam.orthographicSize, TargetZoom, Time.deltaTime * ZoomSpeed);
+        float goal = Arena != null ? Mathf.Min(limit, Arena.FrameSize(TargetZoom)) : TargetZoom;
+        Cam.orthographicSize = Mathf.Lerp(Cam.orthographicSize, goal, Time.deltaTime * ZoomSpeed);
     }
 
     private float MaximumFittingZoom()

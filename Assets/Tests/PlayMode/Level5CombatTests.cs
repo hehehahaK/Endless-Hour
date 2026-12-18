@@ -1062,6 +1062,29 @@ public class Level5CombatTests
     }
 
     [UnityTest]
+    public IEnumerator DamageFlickerKeepsPlayerRenderedAndRestoresColor()
+    {
+        player.enabled = true;
+        yield return null;
+        var sr = (SpriteRenderer)Get(player, "sr");
+        Color baseColor = sr.color;
+        Call(player, "TakeDamage", 5);
+        Assert.AreEqual(true, Get(player, "isImmune"));
+        bool tinted = false;
+        float deadline = Time.realtimeSinceStartup + 4f;
+        while ((bool)Get(player, "isImmune") && Time.realtimeSinceStartup < deadline)
+        {
+            Assert.IsTrue(sr.enabled, "Player must stay rendered while immune.");
+            tinted |= sr.color != baseColor;
+            yield return null;
+        }
+        Assert.IsFalse((bool)Get(player, "isImmune"), "Immunity should have expired.");
+        Assert.IsTrue(tinted, "Immunity should pulse a tint.");
+        Assert.IsTrue(sr.enabled);
+        Assert.AreEqual(baseColor, sr.color);
+    }
+
+    [UnityTest]
     public IEnumerator DeathOwnsVisualScaleAndDoesNotRestartAttacks()
     {
         var anim = boss.GetComponentInChildren<Animator>();
@@ -1206,10 +1229,47 @@ public class Level5CombatTests
                     visual.transform.TransformPoint(vertices[i])), 0.001f, "Visible flame must use its damage outline.");
             Vector3 forward = collider.transform.TransformVector(Vector3.right).normalized;
             Assert.Greater(forward.x * direction, 0f, "Breath should face the target on either side.");
+            var bossSprite = (SpriteRenderer)Get(boss, "spriteRenderer");
+            var playerSprite = player.GetComponent<SpriteRenderer>();
+            Assert.AreEqual(bossSprite.sortingLayerID, playerSprite.sortingLayerID);
+            Assert.AreEqual(bossSprite.sortingLayerID, visual.sortingLayerID);
+            Assert.Less(bossSprite.sortingOrder, playerSprite.sortingOrder, "Atreus must draw in front of the boss.");
+            Assert.Less(playerSprite.sortingOrder, visual.sortingOrder, "Flame must draw in front of Atreus.");
             Call(boss, "CancelAttacks");
             Assert.IsFalse(collider.enabled);
             Assert.IsFalse(visual.enabled);
         }
+    }
+
+    [UnityTest]
+    public IEnumerator DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt()
+    {
+        var breath = (MonoBehaviour)Get(boss, "fireBreath");
+        LayerMask groundLayer = (LayerMask)Get(boss, "groundLayer");
+        var playerBody = player.GetComponent<Collider2D>();
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+
+        Vector2 ground = (Vector2)Call(boss, "GetGroundPoint", boss.transform.position.x);
+        Set(boss, "isFlying", true);
+        boss.transform.position = new Vector3(ground.x, ground.y + 5f, 0f);
+        Physics2D.SyncTransforms();
+        Call(breath, "AlignMouth");
+        Vector3 mouth = breath.transform.position;
+
+        // Stand the player on the real floor directly below the mouth so the breath aims straight down.
+        RaycastHit2D floor = Physics2D.Raycast(mouth, Vector2.down, 50f, groundLayer);
+        Assert.IsNotNull(floor.collider, "Scene needs ground below the airborne boss.");
+        Assert.Greater(mouth.y - floor.point.y, 3f, "Mouth must be high enough that an unclipped 7-unit breath would pierce the floor.");
+        player.transform.position += new Vector3(mouth.x - playerBody.bounds.center.x, floor.point.y - playerBody.bounds.min.y, 0f);
+        Physics2D.SyncTransforms();
+
+        Call(breath, "ActivateBreath");
+        yield return new WaitForSeconds(0.7f); // past extendDuration (0.5s)
+
+        Vector3 forward = breath.transform.TransformVector(Vector3.right).normalized;
+        Assert.Less(forward.y, -0.99f, "Breath must point straight down at the grounded player.");
+        Vector3 tip = breath.transform.TransformPoint(new Vector3(1.4f, 0f, 0f));
+        Assert.AreEqual(floor.point.y, tip.y, 0.1f, "Fully extended breath tip must stop at the floor.");
     }
 
     [UnityTest]

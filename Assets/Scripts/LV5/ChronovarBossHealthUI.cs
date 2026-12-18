@@ -219,7 +219,7 @@ public class ChronovarBossHealthUI : MonoBehaviour
         if (finaleStart >= 0f)
         {
             float f = now - finaleStart;
-            SetAlpha(finaleLabel, Mathf.Clamp01(f / 0.4f));
+            finaleLabel.canvasRenderer.SetAlpha(Mathf.Clamp01(f / 0.4f));
             bossGroup.alpha = Mathf.Lerp(1f, 0.3f, Mathf.SmoothStep(0f, 1f, f / FinaleDuration));
         }
     }
@@ -232,6 +232,9 @@ public class ChronovarBossHealthUI : MonoBehaviour
         rewindUntil = 0f;
         introDismissed = true;
         rewindLabel.enabled = false;
+        // LateUpdate can run this same frame with f=0; UpdateDecor only fades alpha, so it stays enabled.
+        finaleLabel.enabled = true;
+        finaleLabel.canvasRenderer.SetAlpha(0f);
         SetAlpha(titleLabel, 0f);
         SetAlpha(lineLabel, 0f);
         introStart = finaleStart - 100f;

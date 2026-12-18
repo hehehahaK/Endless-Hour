@@ -1,18 +1,21 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class PlayerSpawn : MonoBehaviour
 {
-    private void Start()
-    {
-        var player = FindObjectOfType<Atreus6PlayerSuperclassa>();
-        if (player == null) return;
+    public GameObject clockHandPrefab;
 
-        player.CancelCombat();
-        player.transform.position = transform.position;
-        if (player.TryGetComponent(out Rigidbody2D body))
-        {
-            body.velocity = Vector2.zero;
-            body.angularVelocity = 0f;
-        }
+    void Start()
+    {
+        // Opening the second arena directly lacks the first arena's combatants.
+        if (FindObjectOfType<Atreus6PlayerSuperclassa>() == null)
+            SceneManager.LoadScene("LV6Scene1");
+    }
+
+    public void Place(Atreus6PlayerSuperclassa player)
+    {
+        var manager = FindObjectOfType<LevelManager>();
+        manager.SetCheckpoint(transform.position);
+        player.Respawn();
     }
 }

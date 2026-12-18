@@ -50,6 +50,12 @@ LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
 
 Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/Assets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
 
+## Level 6 · The Still Atrium
+
+The third Chronovar victory opens the Atrium. The chapter uses its own illustrated characters and controls. Advance dialogue with Space, E or a click. Escape skips dialogue or toggles pause while walking. Hold Tab outside combat to view the map. The campaign inventory stays closed in both Level 6 scenes.
+
+Use J or left click to strike, K or Left Shift to dash, L or right click to guard, and Q for the echo. Collect the two seals to reach the Crown. Victory there loads Midnight with a fresh player and carries over relics and the optional memory.
+
 ## Tests
 
 In the open editor, choose **Tools → Level 5 → Run Combat Regression Tests**. Alternatively, open **Window → General → Test Runner**, select PlayMode, and run `EndlessHour.Level5.Tests`.
@@ -64,7 +70,7 @@ powershell -File Tools/validate-level5.ps1
 
 The script defaults to the standard Unity Hub installation path for 2021.3.10f1. Supply `-UnityEditor "C:\path\to\Unity.exe"` for a different installation. Batch mode requires a valid Unity license. Each run writes a uniquely named result file and rejects failed, skipped, or incomplete suites.
 
-### PlayMode verification on December 14, 2026
+### PlayMode verification on December 14, 2026 (before the Level 6 rework)
 
 Unity 2021.3.10f1 passed all 62 tests through MCP. The saved Level 5 report covers 56 of those tests. Three arena tests check camera framing at both walls, dive approach contact and lava impact timing. The other three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
 
@@ -89,8 +95,8 @@ The latest validation build used Development Build and was written locally to `B
 - Small differences in rune shapes and line weight remain between drawn poses. Review changes in motion at gameplay scale, especially at the transition into the folded-wing sweep.
 - The [combat review](Documentation/CombatReview.md) records the separate Hannibal death and damage probes and the remaining shared gameplay risks.
 - Check the fire and ember shaders on the target graphics hardware. The editor uses the same prefab across the three encounters.
-- Manual verification of all three phases, player death/reset, and scene transitions remains necessary before merge, along with shared Level 6 combat and inventory checks.
-- The full PlayMode run still logs missing Coren Animator parameters (`Phase1` and `Phase2`) and transient duplicate EventSystem warnings during scene loads. The Level 5 progression test checks that exactly one input system remains active after each transition.
+- Rerun PlayMode after the Level 6 merge. The progression test now checks the handoff to the Atrium, and the transition test checks that memory and relics survive the move from the Crown to Midnight. The December 14 report predates these changes.
+- Check the HUD, controls and audio during a full campaign transition. Earlier runs logged transient duplicate EventSystem warnings during scene loads.
 - Recheck the September build's Burst warning concerning `UnityEngine.TestRunner.dll` in the next standalone build.
 
 ## Project layout

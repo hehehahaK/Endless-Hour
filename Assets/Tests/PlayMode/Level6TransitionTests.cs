@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using NUnit.Framework;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -15,36 +16,52 @@ public class Level6TransitionTests
         return component;
     }
 
+    private static object Field(object target, string name) => target.GetType().GetField(name).GetValue(target);
+
+    private static void Invoke(object target, string name, params object[] args)
+    {
+        target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Invoke(target, args);
+    }
+
     [UnityTest]
-    public IEnumerator PhaseTwoKeepsPlayerAndClockTemplateAcrossSceneUnload()
+    public IEnumerator CrownVictoryCarriesMemoryAndRelicsToMidnight()
     {
         yield return SceneManager.LoadSceneAsync("LV6Scene1");
         yield return null;
-
         var boss = FindScript("CorenBoss");
         var player = FindScript("Atreus6PlayerSuperclassa");
-        // Isolate spawn placement from gravity and ground penetration correction.
-        player.GetComponent<Rigidbody2D>().simulated = false;
-        var health = (int)boss.GetType().GetField("currentHealth").GetValue(boss);
-        boss.GetType().GetMethod("TakeDamage").Invoke(boss, new object[] { health - 1 });
+        Assert.AreSame(player, Field(boss, "hero"));
+        Assert.AreEqual("Atrium", Field(boss, "room").ToString());
+        Invoke(boss, "FinishDialogue");
+
+        // Skip exploration and simulate collecting the memory and two relics.
+        boss.GetType().GetField("memory").SetValue(boss, true);
+        var map = Field(boss, "map");
+        map.GetType().GetField("relics").SetValue(map, 5);
+        Invoke(boss, "Enter", Enum.Parse(Field(boss, "room").GetType(), "Crown"), -7f);
+        Invoke(boss, "FinishDialogue");
+        var fight = Field(boss, "fight");
+        Assert.AreEqual(true, Field(fight, "active"));
+        Invoke(fight, "Damage", boss, Field(fight, "hp"));
+        Assert.AreEqual(false, Field(fight, "active"));
+        Invoke(boss, "Won");
+        Invoke(boss, "FinishDialogue");
 
         var timeout = Time.realtimeSinceStartup + 15f;
         while (SceneManager.GetActiveScene().name != "LV6Scene2" && Time.realtimeSinceStartup < timeout)
             yield return null;
         Assert.AreEqual("LV6Scene2", SceneManager.GetActiveScene().name);
         yield return null;
-        yield return null;
-
-        Assert.AreSame(player, FindScript("Atreus6PlayerSuperclassa"));
-        Assert.AreSame(boss, FindScript("CorenBoss"));
-        var spawn = FindScript("PlayerSpawn");
-        Assert.Less(Vector3.Distance(player.transform.position, spawn.transform.position), 0.01f);
-        var machine = FindScript("CorenStateMachine");
-        var phase = FindScript("CorenPhase2");
-        Assert.AreSame(phase, machine.GetType().GetField("activeState").GetValue(machine));
-        var clock = (GameObject)phase.GetType().GetField("clockHandPrefab").GetValue(phase);
-        Assert.IsTrue(clock != null, "Clock template was lost on scene unload");
-        Assert.IsFalse(clock.scene.IsValid(), "Clock template must reference a prefab asset");
+        Assert.IsTrue(player == null && boss == null, "Old combatants survived the scene change.");
+        var midnight = FindScript("CorenBoss");
+        Assert.AreEqual("Midnight", Field(midnight, "room").ToString());
+        Assert.AreEqual(true, Field(midnight, "memory"));
+        Assert.AreEqual(5, Field(Field(midnight, "map"), "relics"));
+        Assert.AreEqual(141f, Field(Field(midnight, "hero"), "health"));
+        Invoke(midnight, "FinishDialogue");
+        Assert.AreEqual(true, Field(Field(midnight, "fight"), "active"));
+        Assert.AreEqual(540, Field(Field(midnight, "fight"), "hp"));
     }
 
     [UnityTearDown]

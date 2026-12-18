@@ -837,6 +837,15 @@ public class Level5CombatTests
             Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<EventSystem>()
                 .Count(input => input.isActiveAndEnabled), expectedNext);
         }
+
+        yield return null;
+        var chapter = UnityEngine.Object.FindObjectOfType(Script("CorenBoss"));
+        Assert.AreEqual("Atrium", Get(chapter, "room").ToString());
+        Assert.AreEqual("Story", Get(chapter, "mode").ToString());
+        Assert.IsNull(UnityEngine.Object.FindObjectOfType(Script("Atreus5")));
+        var inventory = UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
+        Call(inventory, "ToggleInventory");
+        Assert.IsFalse(((GameObject)Get(inventory, "inventoryUI")).activeInHierarchy);
     }
 
     [UnityTest]

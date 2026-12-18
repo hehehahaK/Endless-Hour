@@ -45,6 +45,7 @@ public class InventoryController : MonoBehaviour
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         EnsureSingleEventSystem();
+        if (scene.name.StartsWith("LV6") && inventoryUI != null) inventoryUI.SetActive(false);
     }
 
     private void EnsureSingleEventSystem()
@@ -101,7 +102,8 @@ public class InventoryController : MonoBehaviour
 
     public void ToggleInventory()
     {
-        if (inventoryUI != null)
+        // The Still Atrium owns its own map, pause menu and item progression.
+        if (inventoryUI != null && !SceneManager.GetActiveScene().name.StartsWith("LV6"))
         {
             inventoryUI.SetActive(!inventoryUI.activeSelf);
         }

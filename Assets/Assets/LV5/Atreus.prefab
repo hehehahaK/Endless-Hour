@@ -286,7 +286,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8064892998922519529}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96eda6316c3c47b43978031f05879b0b, type: 3}
+  m_Script: {fileID: 11500000, guid: d35975b57e737b6448e1fee153555780, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   slashVFX: {fileID: 8064892997607484153}

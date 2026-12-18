@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Base player controller shared by every level's player.
-// Level-specific players (Atreus5, Atreus6PlayerSuperclassa, lvl3playercontroller, ...)
+// Level-specific players (Atreus5, lvl3playercontroller, ...)
 // inherit from this and override only the pieces that differ.
 //
 // Update() is split into small protected virtual helpers so subclasses can replace one
@@ -59,11 +59,11 @@ public class PlayerSuperclass : MonoBehaviour
     // Shield / block
     public bool isBlocking = false;
 
-    // Attack hitbox + VFX (used by sword-style players such as Atreus5 / Atreus6)
+    // Attack hitbox + VFX (used by sword-style players such as Atreus5)
     public GameObject slashVFX;
     protected attackhitbox6 attackHitbox;
 
-    // Set true by subclasses (e.g. LV6) that must survive a scene load mid-fight.
+    // Set true by subclasses that must survive a scene load mid-fight.
     public bool keepBetweenScenes = false;
 
     public virtual void Start()

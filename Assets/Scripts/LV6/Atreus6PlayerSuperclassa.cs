@@ -1,168 +1,176 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-// LV6 player. Inherits all shared logic (health, damage, immunity, boosts, VFX) from
-// PlayerSuperclass and only customises the LV6-specific behaviour:
-//  - flips the whole transform (so the child attack hitbox flips with the player),
-//  - click-to-attack with no shield,
-//  - drives an "isAttacking" animator bool,
-//  - persists across the phase-2 scene load.
-public class Atreus6PlayerSuperclassa : PlayerSuperclass
+// Animation events belong to the existing Atreus clips. Combat follows the
+// simulation clock so looping clips cannot repeat an attack.
+public class Atreus6PlayerSuperclassa : MonoBehaviour
 {
-    private Vector3 authoredScale;
-    private bool attackWindowOpened;
-    private float nextAttackTime;
-    public float attackCooldown = 0.65f;
-    protected virtual float RecoveryDuration { get { return 1f; } }
-    protected virtual float AttackInterval { get { return 1f; } }
-    protected virtual bool UseFrameDamageWindow { get { return false; } }
-    public bool CanAttack { get { return isActiveAndEnabled && Time.timeScale > 0f && !isAttacking && Time.time >= nextAttackTime; } }
-
-    public override void Start()
+    public float health = 100, maxHealth = 100;
+    public float aura, dashCD, guard, guardCD, grace, swing, anchorLife, echoCD;
+    public int facing = 1, chain;
+    public Vector2 pos, anchor;
+    public bool Dashing => dash > 0;
+    bool landed = true;
+    float coyote;
+    public bool Air => !landed;
+    public float Speed => vx;
+    public float Stride { get; private set; }
+    public float SwingProgress => lastSwing > 0 ? 1 - swing / lastSwing : 0;
+    public void Settle()
     {
-        keepBetweenScenes = gameObject.scene.name.StartsWith("LV6");
-        // The current slash clips last 0.24s on the ground and 0.28s in the air.
-        // Level 5 used to inherit LV6's one-second lock, leaving the player frozen
-        // long after the visible swing. Keep LV6's authored recovery for now while
-        // giving Level 5 a recovery that matches its visible attack.
-        attackDuration = RecoveryDuration;
-        attackCooldown = AttackInterval;
-        base.Start();
-        authoredScale = transform.localScale;
-        if (keepBetweenScenes) UnityEngine.SceneManagement.SceneManager.sceneLoaded += HandleSceneLoaded;
+        vx = vy = dash = swing = guard = grace = jumpBuffer = attackBuffer = combo = heal = anchorLife = 0;
+        pos.y = 0;
+        chain = 0;
+        landed = true;
+        airDash = false;
+        slash.enabled = false;
+    }
+    public SpriteRenderer body;
+    public SpriteRenderer slash;
+    public Animator anim;
+    float vx, vy, dash, combo, jumpBuffer, attackBuffer, heal, lastSwing;
+    int dashDir;
+    bool airDash;
+
+    public void Respawn() { ResetAt(-7); }
+    public void ResetAt(float x)
+    {
+        Settle();
+        pos = new Vector2(x, 0);
+        vx = vy = dash = dashCD = guard = guardCD = swing = combo = 0;
+        anchorLife = echoCD = heal = jumpBuffer = attackBuffer = 0;
+        grace = .45f;
+        chain = 0;
+        facing = x > 0 ? -1 : 1;
+        airDash = false;
+        health = maxHealth;
+        aura = 30;
+        Draw();
     }
 
-    public override void Attack()
+    public int Tick(CorenBoss game, float dt)
     {
-        if (CanAttack)
+        coyote = landed ? .09f : coyote - dt;
+        grace -= dt;
+        guard -= dt;
+        guardCD -= dt;
+        dash -= dt;
+        dashCD -= dt;
+        swing -= dt;
+        combo -= dt;
+        anchorLife -= dt;
+        echoCD -= dt;
+        jumpBuffer -= dt;
+        attackBuffer -= dt;
+        int dir = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
+                - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
+        if (Input.GetKeyDown(KeyCode.Space)) jumpBuffer = .13f;
+        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.J)) attackBuffer = .15f;
+        if (!Dashing && dir != 0 && swing < .1f) facing = dir;
+        if (Input.GetKeyDown(KeyCode.Q) && echoCD <= 0)
         {
-            isAttacking = true;
-            nextAttackTime = Time.time + attackCooldown;
-            attackWindowOpened = false;
-            anim.SetBool("isAttacking", true);
-            if (!UseFrameDamageWindow) base.PlaySlashVFX();
-            StartCoroutine(EnsureAttackWindow());
-            StartCoroutine(ResetAttack());
-        }
-    }
-
-    public override void OnAttackConnect()
-    {
-        if (!isAttacking || attackWindowOpened) return;
-        if (UseFrameDamageWindow && !IsStrikeFrame()) return;
-        attackWindowOpened = true;
-        base.OnAttackConnect();
-        if (UseFrameDamageWindow) base.PlaySlashVFX();
-    }
-
-    // Legacy animation events must not create a second VFX lifetime.
-    public override void PlaySlashVFX()
-    {
-        if (!UseFrameDamageWindow) base.PlaySlashVFX();
-    }
-
-    private bool IsStrikeFrame()
-    {
-        if (anim == null) return false;
-        AnimatorClipInfo[] clips = anim.GetCurrentAnimatorClipInfo(0);
-        if (clips.Length == 0) return false;
-        string clip = clips[0].clip.name;
-        if (clip != "AtreusAttacks16" && clip != "Atreusairattack6") return false;
-        float time = anim.GetCurrentAnimatorStateInfo(0).normalizedTime;
-        return time >= 0.5f && time < 0.9f;
-    }
-
-    private IEnumerator EnsureAttackWindow()
-    {
-        if (!UseFrameDamageWindow)
-        {
-            yield return new WaitForSeconds(0.25f);
-            OnAttackConnect();
-            yield break;
-        }
-        while (isAttacking)
-        {
-            if (IsStrikeFrame()) OnAttackConnect();
-            else if (attackWindowOpened)
+            if (anchorLife > 0)
             {
-                if (attackHitbox != null) attackHitbox.DisableDamage();
-                if (slashVFX != null) slashVFX.SetActive(false);
+                game.Burst(pos + Vector2.up, HourArt.Mint);
+                pos = anchor;
+                landed = false;
+                coyote = 0;
+                anchorLife = vx = vy = dash = 0;
+                echoCD = 2;
+                grace = .35f;
+                game.Chime(660);
             }
-            yield return null;
+            else
+            {
+                anchor = pos;
+                anchorLife = 6;
+                game.Chime(440);
+            }
         }
-    }
-
-    public override void CancelCombat()
-    {
-        base.CancelCombat();
-        attackWindowOpened = false;
-        if (anim != null && anim.runtimeAnimatorController != null) anim.SetBool("isAttacking", false);
-        nextAttackTime = Mathf.Max(nextAttackTime, Time.time);
-    }
-
-    private void HandleSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
-    {
-        if (!scene.name.StartsWith("LV6")) Destroy(gameObject);
-    }
-
-    private void OnDestroy()
-    {
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= HandleSceneLoaded;
-    }
-
-    // Flip the whole transform so the child attack hitbox flips with the player.
-    protected override void HandleMovement()
-    {
-        if (UseFrameDamageWindow && isAttacking)
+        if ((Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.K))
+            && dashCD <= 0 && !airDash)
         {
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-            return;
+            dashDir = dir == 0 ? facing : dir;
+            facing = dashDir;
+            dash = .16f;
+            dashCD = .62f;
+            airDash = Air;
+            guard = swing = 0;
+            game.Chime(170);
         }
-        if (Input.GetKey(RunKey))
-            currentSpeed = moveSpeed * 2f;
+        if (!Dashing && guardCD <= 0 && (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.L)))
+        {
+            guard = .22f;
+            guardCD = .72f;
+            swing = 0;
+            game.Chime(830);
+        }
+        if (Dashing)
+        {
+            vx = dashDir * 25;
+            vy = 0;
+        }
         else
-            currentSpeed = moveSpeed;
-
-        if (Input.GetKeyDown(Spacebar) && grounded)
-            Jump();
-
-        if (!Input.GetKey(L) && !Input.GetKey(R))
-            rb.velocity = new Vector2(0, rb.velocity.y);
-
-        if (Input.GetKey(L))
         {
-            rb.velocity = new Vector2(-currentSpeed, rb.velocity.y);
-            SetFacing(-1f);
+            vx = Mathf.Clamp(vx, -8.5f, 8.5f);
+            vx = Mathf.MoveTowards(vx, dir * 8.5f, dt * (Air ? 66 : 100));
+            if (coyote > 0 && jumpBuffer > 0)
+            {
+                vy = 16;
+                coyote = 0;
+                landed = false;
+                jumpBuffer = 0;
+                game.Chime(310);
+            }
+            if (Input.GetKeyUp(KeyCode.Space) && vy > 6) vy *= .48f;
+            vy = Mathf.Max(-23, vy - 38 * dt);
         }
-
-        if (Input.GetKey(R))
+        Vector2 old = pos;
+        pos += new Vector2(vx, vy) * dt;
+        pos.x = Mathf.Clamp(pos.x, -game.map.edge, game.map.edge);
+        float surface = game.map.Land(old,pos,Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow));
+        landed = vy <= 0 && pos.y <= surface;
+        if (landed)
         {
-            rb.velocity = new Vector2(currentSpeed, rb.velocity.y);
-            SetFacing(1f);
+            pos.y = surface;
+            vy = 0;
+            airDash = false;
+            Stride += Mathf.Abs(pos.x-old.x)*2.18f;
         }
+        if (Input.GetKey(KeyCode.F) && !Air && dir == 0 && !Dashing && swing <= 0
+            && aura >= 40 && health < maxHealth)
+        {
+            heal += dt;
+            if (heal >= .65f)
+            {
+                health = Mathf.Min(maxHealth, health + 32);
+                aura -= 40;
+                heal = 0;
+                game.Burst(pos + Vector2.up, HourArt.Mint);
+                game.Chime(720);
+            }
+        }
+        else heal = 0;
+        if (attackBuffer > 0 && swing <= 0 && !Dashing && guard <= 0)
+        {
+            chain = combo > 0 ? chain % 3 + 1 : 1;
+            combo = .77f;
+            attackBuffer = 0;
+            swing = lastSwing = chain == 3 ? .42f : .26f;
+            game.Chime(210 + 42 * chain);
+            return chain == 3 ? 23 : 13;
+        }
+        return 0;
     }
 
-    protected void SetFacing(float direction)
+    public void Hurt(int amount)
     {
-        float width = Mathf.Abs(authoredScale.x);
-        transform.localScale = new Vector3(direction < 0f ? -width : width, authoredScale.y, authoredScale.z);
+        health = Mathf.Max(0, health - amount);
+        grace = .92f;
+        heal = 0;
     }
 
-    // Click-to-attack, and LV6 has no shield/block.
-    protected override void HandleAttackInput()
-    {
-        if (UnityEngine.EventSystems.EventSystem.current != null &&
-            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()) return;
-        if (InventoryController.Instance != null && InventoryController.Instance.inventoryUI != null &&
-            InventoryController.Instance.inventoryUI.activeInHierarchy) return;
-        if (Input.GetMouseButtonDown(0) && CanAttack)
-            Attack();
-    }
-
-    protected override void UpdateAnimator()
-    {
-        base.UpdateAnimator();
-        anim.SetBool("isAttacking", isAttacking);
-    }
+    public void Draw() { transform.position = pos; }
+    // Legacy clip events are inert while the articulated renderer owns the pose.
+    public void PlaySlashVFX() { }
+    public void OnAttackConnect() { }
 }

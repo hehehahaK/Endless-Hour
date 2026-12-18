@@ -50,6 +50,14 @@ LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
 
 Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/Assets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
 
+Loop 1 gives each attack its own recovery window. From loop 2 onward, Chronovar follows fire breath with a dive. On the ground, he can chain attacks when Atreus is within reach. Loop 3 adds delayed echo strikes, even after a single attack. The arena, health panel and Chronovar's skin show more cracks with each loop.
+
+A contracting violet ring around Chronovar warns of a follow-up and deals no damage. A ghost marks an echo strike. Its ring locks onto the center of Atreus's body when the ghost appears. Move clear before it closes, about 1.1 seconds later. Both warnings pause with the game clock.
+
+The camera frames Chronovar and Atreus automatically. Scrolling takes manual control of the zoom for the rest of the encounter.
+
+The game synthesizes Chronovar's growls, wingbeats, claw scrapes, fire, footfalls, impacts and clock ticks at startup. Impact sounds continue through hit stop. Opening the inventory pauses these effects, and a rewind silences them so the existing rewind clip plays alone.
+
 ## Level 6 · The Still Atrium
 
 The third Chronovar victory opens the Atrium. The chapter uses its own illustrated characters and controls. Advance dialogue with Space, E or a click. Escape skips dialogue or toggles pause while walking. Hold Tab outside combat to view the map. The campaign inventory stays closed in both Level 6 scenes.
@@ -72,7 +80,7 @@ The script defaults to the standard Unity Hub installation path for 2021.3.10f1.
 
 ### PlayMode verification on December 14, 2026 (before the Level 6 rework)
 
-Unity 2021.3.10f1 passed all 62 tests through MCP. The saved Level 5 report covers 56 of those tests. Three arena tests check camera framing at both walls, dive approach contact and lava impact timing. The other three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
+The December 14 results predate the Chronovar combat and presentation changes in this revision. Unity 2021.3.10f1 passed all 62 tests through MCP on that earlier version. The saved Level 5 report covers 56 of those tests. Three arena tests check camera framing at both walls, dive approach contact and lava impact timing. The other three check sword hit stop, incoming damage hit stop and the Level 6 phase transition. A standalone build was not run for this revision.
 
 ### Earlier build verification on September 21, 2026
 

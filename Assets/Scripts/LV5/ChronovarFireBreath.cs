@@ -33,8 +33,8 @@ public class ChronovarFireBreath : MonoBehaviour
     private void BuildFlame()
     {
         if (breathCollider == null) return;
-        Vector2[] outline = { new Vector2(0f, -0.06f), new Vector2(1.4f, -0.6f),
-            new Vector2(1.4f, 0.6f), new Vector2(0f, 0.06f) };
+        Vector2[] outline = { new Vector2(0f, -0.06f), new Vector2(TipLocalX, -0.6f),
+            new Vector2(TipLocalX, 0.6f), new Vector2(0f, 0.06f) };
         breathCollider.pathCount = 1;
         breathCollider.SetPath(0, outline);
         breathCollider.offset = Vector2.zero;
@@ -59,6 +59,13 @@ public class ChronovarFireBreath : MonoBehaviour
 
     private Sprite alignedSprite;
     private Vector2 localMouth;
+
+    // Mesh and collider tip sits at this local X per unit of localScale.x.
+    private const float TipLocalX = 1.4f;
+    // Extent requested by ExtendBreath; localScale.x is this value clipped to ground every LateUpdate.
+    private float intendedExtent;
+    private ContactFilter2D groundFilter;
+    private readonly RaycastHit2D[] groundHits = new RaycastHit2D[1];
 
     private Vector2 MouthPosition(Sprite sprite)
     {
@@ -86,12 +93,36 @@ public class ChronovarFireBreath : MonoBehaviour
         if (sr.flipX) mouth.x = -mouth.x;
         transform.position = sr.transform.TransformPoint(mouth);
         flameRenderer.sortingLayerID = sr.sortingLayerID;
-        flameRenderer.sortingOrder = sr.sortingOrder + 1;
+        flameRenderer.sortingOrder = sr.sortingOrder + 2;
     }
 
     private void LateUpdate()
     {
-        if (breathCollider != null && breathCollider.enabled) AlignMouth();
+        if (breathCollider != null && breathCollider.enabled)
+        {
+            AlignMouth();
+            ClipToGround();
+        }
+    }
+
+    // Caps the centerline tip at the first ground hit. The parent scale is nonuniform, so the
+    // world tip offset per unit localScale.x is measured through the parent rather than assumed.
+    // shortcut: single centerline ray, not the full breath outline; fine for a thin cone, upgrade if the sides clip through floors.
+    private void ClipToGround()
+    {
+        Vector3 worldPerUnit = (transform.parent != null ? transform.parent.TransformVector(transform.localRotation * Vector3.right) : transform.right) * TipLocalX;
+        float reach = worldPerUnit.magnitude;
+        float scaleX = intendedExtent;
+        if (owner != null && reach > 0f && worldPerUnit.y < 0f)
+        {
+            groundFilter.useTriggers = false;
+            groundFilter.SetLayerMask(owner.groundLayer);
+            Vector2 dir = worldPerUnit / reach;
+            float maxDistance = reach * scaleX;
+            if (maxDistance > 0f && Physics2D.Raycast(transform.position, dir, groundFilter, groundHits, maxDistance) > 0)
+                scaleX = groundHits[0].distance / reach;
+        }
+        transform.localScale = new Vector3(scaleX, initialScale.y, initialScale.z);
     }
 
     public void ActivateBreath()
@@ -115,6 +146,7 @@ public class ChronovarFireBreath : MonoBehaviour
         StopAllCoroutines();
         if (breathCollider != null) breathCollider.enabled = false;
         if (flameRenderer != null) flameRenderer.enabled = false;
+        intendedExtent = 0f;
         transform.localScale = new Vector3(0f, initialScale.y, initialScale.z);
     }
 
@@ -127,7 +159,7 @@ public class ChronovarFireBreath : MonoBehaviour
         {
             timer += Time.deltaTime;
             float extent = Mathf.Lerp(0f, maxScaleX, timer / Mathf.Max(0.01f, extendDuration));
-            transform.localScale = new Vector3(Mathf.Abs(extent), initialScale.y, initialScale.z);
+            intendedExtent = Mathf.Abs(extent);
             yield return null;
         }
         // The boss attack routine owns the end of this damage window.

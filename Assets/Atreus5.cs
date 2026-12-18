@@ -21,6 +21,7 @@ public class Atreus5 : PlayerSuperclass
         attackDuration = level5Recovery;
         base.Start();
         authoredScale = transform.localScale;
+        if (sr != null) baseColor = sr.color;
         var camera = Camera.main;
         if (camera != null) arena = camera.GetComponent<CameraZoom>();
     }
@@ -33,6 +34,43 @@ public class Atreus5 : PlayerSuperclass
         // the player, so it must not freeze a newly reset encounter.
         if (health < healthBefore)
             HitStop6.Execute(damageHitStopDuration, damageShakeAmount);
+    }
+
+    // The base flicker toggles sr.enabled, which hides the player (and their feet
+    // and targeted hazards) every other interval. Pulse a warm translucent tint
+    // instead; the sprite stays rendered for the whole immunity window.
+    private static readonly Color damageTint = new Color(1f, 0.62f, 0.45f, 0.65f);
+    private Color baseColor = Color.white;
+    private bool tintOn;
+
+    public override void SpriteFlicker()
+    {
+        if (sr == null) return;
+        sr.enabled = true;
+        if (flickerTime < flickerDuration)
+        {
+            flickerTime += Time.deltaTime;
+            return;
+        }
+        flickerTime = 0f;
+        tintOn = !tintOn;
+        sr.color = tintOn ? damageTint : baseColor;
+    }
+
+    private void RestoreVisual()
+    {
+        tintOn = false;
+        flickerTime = 0f;
+        if (sr == null) return;
+        sr.enabled = true;
+        sr.color = baseColor;
+    }
+
+    protected override void HandleImmunity()
+    {
+        bool wasImmune = isImmune;
+        base.HandleImmunity();
+        if (wasImmune && !isImmune) RestoreVisual();
     }
 
     public override void Update()
@@ -104,6 +142,7 @@ public class Atreus5 : PlayerSuperclass
     {
         base.CancelCombat();
         HitStop6.CancelFor(gameObject);
+        RestoreVisual();
         attackWindowOpened = false;
         if (anim != null && anim.runtimeAnimatorController != null) anim.SetBool("isAttacking", false);
         nextAttackTime = Mathf.Max(nextAttackTime, Time.time);

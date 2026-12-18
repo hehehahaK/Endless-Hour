@@ -48,7 +48,7 @@ public sealed class ChronovarEffects : MonoBehaviour
         ink = new Material(Shader.Find("Sprites/Default"));
         renderer.sharedMaterial = ink;
         renderer.sortingLayerID = dragon.sortingLayerID;
-        renderer.sortingOrder = dragon.sortingOrder + 1;
+        renderer.sortingOrder = dragon.sortingOrder + 2;
     }
 
     private void OnDisable() => ClearMarks();

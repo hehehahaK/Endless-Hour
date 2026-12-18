@@ -134,6 +134,13 @@ public class Chronovar : MonoBehaviour
             spriteRenderer.sharedMaterial = emberMaterial;
         }
         spawnFacing = spriteRenderer != null && spriteRenderer.flipX;
+        // Put Atreus on the dragon's layer, in front of its body and behind the effects (+2).
+        SpriteRenderer playerSprite = player != null ? player.GetComponent<SpriteRenderer>() : null;
+        if (playerSprite != null && spriteRenderer != null)
+        {
+            playerSprite.sortingLayerID = spriteRenderer.sortingLayerID;
+            playerSprite.sortingOrder = spriteRenderer.sortingOrder + 1;
+        }
         bossHealthUI = GetComponent<ChronovarBossHealthUI>();
         if (bossHealthUI == null) bossHealthUI = gameObject.AddComponent<ChronovarBossHealthUI>();
         if (fireBreath == null) fireBreath = GetComponentInChildren<ChronovarFireBreath>(true);

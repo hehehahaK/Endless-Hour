@@ -371,7 +371,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 229627055}
-  m_Enabled: 1
+  m_Enabled: 0
 --- !u!82 &229627059
 AudioSource:
   m_ObjectHideFlags: 0

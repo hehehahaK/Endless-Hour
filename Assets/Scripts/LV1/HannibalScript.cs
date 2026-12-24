@@ -6,7 +6,8 @@ public class HannibalScript : NewEnemyController
 {
     public override void MeleeAttack()
     {
-        anim.SetTrigger("Attack");
+        isAttacking = true;
+        if (anim != null) anim.SetTrigger("Attack");
         StartCoroutine(ResetAttack());
     }
 
@@ -21,9 +22,12 @@ public class HannibalScript : NewEnemyController
         base.OnCollisionStay2D(collision);
         if (collision.gameObject.CompareTag("Player") && isAttacking)
         {
-            playerController.TakeDamage(attackDamage);
+            if (playerController != null)
+            {
+                playerController.TakeDamage(attackDamage);
+            }
+            isAttacking = false;
         }
-        isAttacking = false;
     }
     public override void MoveTowardsPlayer(float distance)
     {

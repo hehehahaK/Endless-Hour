@@ -55,8 +55,25 @@ public class ChronovarFireBreath : MonoBehaviour
         flameRenderer.sharedMaterial = flameMaterial;
         flameRenderer.sortingOrder = 30;
         flameRenderer.enabled = false;
+
+        // Child of the same transform and built from the damage outline, so it cannot drift from the hit area.
+        var line = new GameObject("Breath Warning").AddComponent<LineRenderer>();
+        line.transform.SetParent(transform, false);
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.positionCount = outline.Length;
+        for (int i = 0; i < outline.Length; i++) line.SetPosition(i, outline[i]);
+        line.startWidth = line.endWidth = 0.08f;
+        warningMaterial = new Material(Shader.Find("Sprites/Default"));
+        line.sharedMaterial = warningMaterial;
+        line.startColor = line.endColor = new Color(1f, 0.6f, 0.1f, 0.85f);
+        line.enabled = false;
+        warning = line;
     }
 
+    private LineRenderer warning;
+    private Material warningMaterial;
+    private bool aimLocked;
     private Sprite alignedSprite;
     private Vector2 localMouth;
 
@@ -94,11 +111,13 @@ public class ChronovarFireBreath : MonoBehaviour
         transform.position = sr.transform.TransformPoint(mouth);
         flameRenderer.sortingLayerID = sr.sortingLayerID;
         flameRenderer.sortingOrder = sr.sortingOrder + 2;
+        warning.sortingLayerID = sr.sortingLayerID;
+        warning.sortingOrder = sr.sortingOrder + 2;
     }
 
     private void LateUpdate()
     {
-        if (breathCollider != null && breathCollider.enabled)
+        if (breathCollider != null && (breathCollider.enabled || aimLocked))
         {
             AlignMouth();
             ClipToGround();
@@ -125,11 +144,11 @@ public class ChronovarFireBreath : MonoBehaviour
         transform.localScale = new Vector3(scaleX, initialScale.y, initialScale.z);
     }
 
-    public void ActivateBreath()
+    // Fixes the direction at windup and shows the full damage outline until the flame starts.
+    public void LockAim()
     {
         DeactivateBreath();
         if (breathCollider == null) return;
-        hitPlayers.Clear();
         AlignMouth();
         if (player != null)
         {
@@ -138,6 +157,21 @@ public class ChronovarFireBreath : MonoBehaviour
             Vector2 dir = (target - transform.position).normalized;
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
         }
+        aimLocked = true;
+        intendedExtent = Mathf.Abs(maxScaleX);
+        warning.enabled = true;
+        ClipToGround();
+    }
+
+    public void ActivateBreath()
+    {
+        if (breathCollider == null) return;
+        if (!aimLocked) LockAim();
+        aimLocked = false;
+        warning.enabled = false;
+        intendedExtent = 0f;
+        transform.localScale = new Vector3(0f, initialScale.y, initialScale.z);
+        hitPlayers.Clear();
         StartCoroutine(ExtendBreath());
     }
 
@@ -146,6 +180,8 @@ public class ChronovarFireBreath : MonoBehaviour
         StopAllCoroutines();
         if (breathCollider != null) breathCollider.enabled = false;
         if (flameRenderer != null) flameRenderer.enabled = false;
+        if (warning != null) warning.enabled = false;
+        aimLocked = false;
         intendedExtent = 0f;
         transform.localScale = new Vector3(0f, initialScale.y, initialScale.z);
     }
@@ -169,7 +205,7 @@ public class ChronovarFireBreath : MonoBehaviour
     {
         if (breathCollider == null || !breathCollider.enabled) return;
         PlayerSuperclass target = CombatHurtboxes.Player(other);
-        if (target != null && hitPlayers.Add(target)) target.TakeDamage(damage);
+        if (target != null && hitPlayers.Add(target)) LevelFiveRun.Hit(target, damage, "Another breath. Another pile of ash.");
     }
 
     private void OnDisable() { DeactivateBreath(); }
@@ -177,5 +213,6 @@ public class ChronovarFireBreath : MonoBehaviour
     {
         if (flameMesh != null) Destroy(flameMesh);
         if (flameMaterial != null) Destroy(flameMaterial);
+        if (warningMaterial != null) Destroy(warningMaterial);
     }
 }

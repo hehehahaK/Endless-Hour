@@ -5,6 +5,7 @@ using UnityEngine;
 public class Chronovar : MonoBehaviour
 {
 
+    public LevelFiveRun run;
     // Dragon stats
     private bool hasDealtDamage = false;
     public Font hudFont;
@@ -152,6 +153,11 @@ public class Chronovar : MonoBehaviour
         if (fireSpawnPoint != null) fireSpawnLocalX = Mathf.Abs(fireSpawnPoint.localPosition.x);
         gameObject.AddComponent<ChronovarEffects>();
         gameObject.AddComponent<ChronovarSound>();
+        if (player != null)
+        {
+            run = new GameObject("Level Five Run").AddComponent<LevelFiveRun>();
+            run.Begin(this);
+        }
     }
 
     private void Start()
@@ -311,7 +317,9 @@ public class Chronovar : MonoBehaviour
         if (bossHealthUI != null) bossHealthUI.Refresh();
         Physics2D.SyncTransforms();
         RestorePlayerContact();
+        if (arena != null) arena.ResetFraming();
         Rewind();
+        if (run != null) run.StartCoroutine(run.Lost());
     }
 
     private void BeginAttack()
@@ -410,8 +418,9 @@ public class Chronovar : MonoBehaviour
         BeginAttack();
         FacePlayer();
         PlayState("chronovarFlyAttack");
+        fireBreath.LockAim();
         yield return WaitForState("chronovarFlyAttack", 0.18f);
-        if (!animationWaitSucceeded) { FinishAttack(); yield break; }
+        if (!animationWaitSucceeded) { fireBreath.DeactivateBreath(); FinishAttack(); yield break; }
         fireBreath.ActivateBreath();
         yield return WaitForState("chronovarFlyAttack", 0.78f);
         fireBreath.DeactivateBreath();
@@ -558,7 +567,7 @@ public class Chronovar : MonoBehaviour
             PlayerSuperclass ps = CombatHurtboxes.Player(h);
             if (ps != null)
             {
-                ps.TakeDamage(diveBombDamage);
+                LevelFiveRun.Hit(ps, diveBombDamage, "You watched my wings. Watch the ground.");
                 break;
             }
         }
@@ -790,7 +799,7 @@ public class Chronovar : MonoBehaviour
         {
             PlayerSuperclass target = CombatHurtboxes.Player(hit);
             if (target == null) continue;
-            target.TakeDamage(attackDamage);
+            LevelFiveRun.Hit(target, attackDamage, "My reach is longer than your memory.");
             hasDealtDamage = true;
             return;
         }

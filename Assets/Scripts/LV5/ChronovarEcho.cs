@@ -26,6 +26,10 @@ public class ChronovarEcho : MonoBehaviour
     private int damage;
     private float resolvedAt = -1f;
     private bool removed;
+    private bool attempted, reflected;
+    private UnityEngine.UI.Text cue;
+    private static readonly Color Gold = new Color(1f, .8f, .28f);
+    private bool GoldWindow => Time.time >= startTime + duration * .7f && !IsDue;
 
     public bool IsStrike => strike;
     public bool IsResolved => resolvedAt >= 0f;
@@ -52,6 +56,16 @@ public class ChronovarEcho : MonoBehaviour
         ChronovarEcho echo = Build(boss, "Chronovar Echo", point, delay, radius * 2.4f, radius, true,
             Mathf.Max(1, boss.attackDamage));
         echo.BuildGhost(boss);
+        var hud = boss.GetComponentInChildren<Canvas>();
+        if (hud != null)
+        {
+            echo.cue = ChronovarBossHealthUI.Caption(hud.transform, "Echo counter", null, 29,
+                TextAnchor.MiddleCenter, Color.white);
+            var rect = echo.cue.rectTransform;
+            rect.anchorMin = new Vector2(0, .12f);
+            rect.anchorMax = new Vector2(1, .12f);
+            echo.cue.text = "TAP SHIFT or F DODGE   /   Q ON GOLD";
+        }
         return echo;
     }
 
@@ -136,13 +150,50 @@ public class ChronovarEcho : MonoBehaviour
             ghost.color = new Color(Violet.r, Violet.g, Violet.b, Mathf.Lerp(0.12f, 0.6f, t));
     }
 
+    private void TryReflect()
+    {
+        if (!strike || attempted || IsResolved || IsDue || Time.timeScale == 0 || owner.player == null) return;
+        var body = owner.player.GetComponent<Collider2D>();
+        // Out of reach costs nothing; an early press from inside the ring still commits.
+        if (body == null || !body.enabled ||
+            (body.ClosestPoint(center) - center).sqrMagnitude > endRadius * endRadius) return;
+        attempted = true;
+        if (!GoldWindow)
+        {
+            if (cue != null) cue.text = "COUNTER SPENT   /   TAP SHIFT or F DODGE";
+            return;
+        }
+        reflected = true;
+        resolvedAt = Time.time;
+        if (cue != null) { cue.text = "REFLECTED"; cue.color = Gold; }
+        if (boundary != null) boundary.enabled = false;
+        LevelFiveRun.Counter();
+        ChronovarSound sound = owner.GetComponent<ChronovarSound>();
+        if (sound != null) sound.PlayCounterBreak();
+        ChronovarEffects fx = owner.GetComponent<ChronovarEffects>();
+        if (fx != null) fx.PlayCounterBurst(center);
+        owner.TakeDamage(damage);
+    }
+
     private void Update()
     {
         if (owner == null || owner.isDead) { Remove(); return; }
         if (IsResolved)
         {
             // Resolved flash: fade ghost and ring, then clean up.
-            float f = Mathf.Clamp01((Time.time - resolvedAt) / Flash);
+            float f = Mathf.Clamp01((Time.time - resolvedAt) / (reflected ? .42f : Flash));
+            if (reflected)
+            {
+                DrawCircle(ring, endRadius * (1 + 1.6f * f));
+                ring.startColor = ring.endColor = new Color(1, .8f, .28f, 1 - f);
+                if (ghost != null)
+                {
+                    ghost.color = ring.startColor;
+                    if (owner.spriteRenderer != null) ghost.transform.position = Vector3.Lerp(ghost.transform.position, owner.spriteRenderer.transform.position, f);
+                }
+                if (f >= 1) Remove();
+                return;
+            }
             if (ghost != null) ghost.color = new Color(1f, 0.85f, 1f, 0.6f * (1f - f));
             ring.startColor = ring.endColor = new Color(1f, 0.85f, 1f, 1f - f);
             if (f >= 1f) Remove();
@@ -151,6 +202,13 @@ public class ChronovarEcho : MonoBehaviour
         float t = Mathf.Clamp01((Time.time - startTime) / duration);
         if (!strike) transform.position = owner.transform.position;
         Refresh(t);
+        if (strike && !attempted && GoldWindow)
+        {
+            ring.startColor = ring.endColor = Gold;
+            boundary.startColor = boundary.endColor = Gold;
+            if (cue != null) { cue.text = "[ Q ]   REFLECT"; cue.color = Gold; }
+        }
+        if (strike && Input.GetKeyDown(KeyCode.Q)) TryReflect();
         if (t < 1f) return;
         if (strike) Resolve();
         else if (Time.time - startTime > duration + TellHold) Remove(); // safety: tracker normally removes it
@@ -159,11 +217,12 @@ public class ChronovarEcho : MonoBehaviour
     private void Resolve()
     {
         resolvedAt = Time.time;
+        if (cue != null) cue.enabled = false;
         foreach (Collider2D hit in Physics2D.OverlapCircleAll(center, endRadius))
         {
             PlayerSuperclass target = CombatHurtboxes.Player(hit);
             if (target == null) continue;
-            target.TakeDamage(damage);
+            LevelFiveRun.Hit(target, damage, "Your past caught up with you.");
             break;
         }
     }
@@ -172,6 +231,7 @@ public class ChronovarEcho : MonoBehaviour
     {
         if (removed) return;
         removed = true;
+        if (cue != null) cue.enabled = false;
         gameObject.SetActive(false);
         if (owner != null) owner.UnregisterHazard(gameObject);
         Destroy(gameObject);
@@ -179,6 +239,7 @@ public class ChronovarEcho : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (cue != null) Destroy(cue.gameObject);
         removed = true;
         if (owner != null) owner.UnregisterHazard(gameObject);
     }

@@ -110,7 +110,7 @@ public class LAVA : MonoBehaviour
         foreach (Collider2D hit in Physics2D.OverlapCircleAll(target, impactRadius))
         {
             var player = CombatHurtboxes.Player(hit);
-            if (player != null) player.TakeDamage(damage);
+            if (player != null) LevelFiveRun.Hit(player, damage, "You stood where the sky was falling.");
         }
         if (visualRenderer != null)
         {

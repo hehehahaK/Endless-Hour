@@ -308,7 +308,7 @@ public class ChronovarBossHealthUI : MonoBehaviour
         }
     }
 
-    private static Text Caption(Transform parent, string name, Font font, int size, TextAnchor alignment, Color color)
+    internal static Text Caption(Transform parent, string name, Font font, int size, TextAnchor alignment, Color color)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Text), typeof(Shadow));
         go.transform.SetParent(parent, false);
@@ -350,7 +350,7 @@ public class ChronovarBossHealthUI : MonoBehaviour
         tick.sizeDelta = new Vector2(4f, 20f);
     }
 
-    private static RectTransform CreateImage(Transform parent, string name, Color color)
+    internal static RectTransform CreateImage(Transform parent, string name, Color color)
     {
         GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -423,6 +423,11 @@ public class ChronovarBossHealthUI : MonoBehaviour
         rewindUntil = Time.unscaledTime + 1.45f;
         rewindLabel.enabled = true;
         rewindLabel.canvasRenderer.SetAlpha(1f);
+    }
+
+    public void ClearPausedSlow(float slow, float normal)
+    {
+        if (inventoryWasOpen && Mathf.Approximately(speedBeforeInventory,slow)) speedBeforeInventory = normal;
     }
 
     private void ResumeCombat()

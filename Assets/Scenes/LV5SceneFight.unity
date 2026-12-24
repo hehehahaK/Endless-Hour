@@ -1295,8 +1295,8 @@ AudioSource:
   m_Enabled: 1
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 8300000, guid: dd595636a64ef244cbfb298b26214d3a, type: 3}
-  m_PlayOnAwake: 1
+  m_audioClip: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -1478,7 +1478,7 @@ SpriteRenderer:
   m_SortingLayer: 9
   m_SortingOrder: 0
   m_Sprite: {fileID: -952938813, guid: e95a7ef79a8b94c43811100704ee78c6, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.42, g: 1, b: 0.92, a: 0.18}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -1606,6 +1606,7 @@ GameObject:
   - component: {fileID: 2579111296806714563}
   - component: {fileID: 2579111296806714569}
   - component: {fileID: 2579111296806714570}
+  - component: {fileID: 6124558428976922541}
   m_Layer: 10
   m_Name: MC
   m_TagString: Player
@@ -1623,7 +1624,7 @@ Animator:
   m_GameObject: {fileID: 2579111296806714562}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: d7b50f8a8e3ff2b48aff87838bdec0eb, type: 2}
+  m_Controller: {fileID: 9100000, guid: 16f4f7ee3a792bbdd901ba2ca297c4cd, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
@@ -1695,7 +1696,7 @@ SpriteRenderer:
   m_SortingLayerID: -460614479
   m_SortingLayer: 7
   m_SortingOrder: 0
-  m_Sprite: {fileID: -416465114, guid: 872db442bceb18048b5a2b9943c34178, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 82babf56e9811de3ac304663e1128110, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -1800,3 +1801,16 @@ MonoBehaviour:
   isBlocking: 0
   slashVFX: {fileID: 2579111296028792274}
   keepBetweenScenes: 0
+--- !u!114 &6124558428976922541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2579111296806714562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52b59fa776e94ba0be561d9a85fc55c9, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  footEffects: {fileID: 8313281837411497267, guid: e5cf4db5d6a810049b026f175d6d8b64, type: 3}

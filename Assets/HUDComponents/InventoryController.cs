@@ -128,7 +128,7 @@ public class InventoryController : MonoBehaviour
     void Update()
     {
 
-        if (Input.GetKeyDown(inventoryKey))
+        if (!LevelFiveRun.Showing && Input.GetKeyDown(inventoryKey))
         {
             ToggleInventory();
         }

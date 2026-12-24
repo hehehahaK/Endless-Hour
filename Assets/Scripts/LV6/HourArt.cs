@@ -6,6 +6,7 @@ public sealed class HourArt
     public static readonly Color Mint = new Color(.42f, 1, .92f);
     public static readonly Color Gold = new Color(1, .81f, .47f);
     public static readonly Color Rose = new Color(1, .32f, .47f);
+    public static readonly Color Steel = new Color(.57f, .59f, .72f);
     static readonly Color Ink = new Color(.038f, .036f, .092f);
     readonly CorenBoss g;
     readonly Camera cam;
@@ -369,7 +370,8 @@ public sealed class HourArt
             Color LilacMark=new Color(.81f,.55f,1);
             Vector2 mark=g.fight.echo;
             Circle(mark,2.3f,LilacMark,14);
-            Circle(mark,2.3f*g.fight.echoTime/1.05f,LilacMark,13);
+            // Gold means the same as on a direct strike: a parry pressed now lands.
+            Circle(mark,2.3f*g.fight.echoTime/1.05f,g.fight.echoTime<=.22f?Gold:LilacMark,13);
             Paint(orb,mark,4.6f,4.6f,A(LilacMark,.22f),10);
         }
         CorenState c = g.fight.cue;

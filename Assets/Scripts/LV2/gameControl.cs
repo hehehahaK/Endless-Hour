@@ -10,11 +10,15 @@ public class GameControl : MonoBehaviour
     //unity 2 main
     public static bool youWin = false; //tracks the wining state, static belongs to the class not to an instance
     public Transform[] pieces; //array assiging the peices 3ndk f unity el 9 peices
-    public Text winText; 
+    public Text winText;
+    public float winTransitionDelay = 1.5f;
+
+    private bool isTransitioning = false;
 
     void Start()
     {
-        youWin = false; 
+        youWin = false;
+        isTransitioning = false;
         if (winText != null) // ui text connected //teamates//nullReferenceException, game crashes or freezes
         {//s3at other scripts momken heya elly tdestroy el object bel8alat
             winText.gameObject.SetActive(false);// el wintext bta3et el gameobject  mt4a8laha4 
@@ -23,7 +27,7 @@ public class GameControl : MonoBehaviour
 
     void Update()
     {
-        if (!youWin)//law lessa mksb4 checkforwin
+        if (!youWin && !isTransitioning)//law lessa mksb4 checkforwin
         {
             CheckForWin();
         }
@@ -31,6 +35,7 @@ public class GameControl : MonoBehaviour
 
     void CheckForWin()
     {
+        if (youWin || isTransitioning) return;
         if (pieces == null || pieces.Length == 0) return;
         int correctPieces = 0;// counter for the peoces in the correct position
 
@@ -47,14 +52,25 @@ public class GameControl : MonoBehaviour
         if (correctPieces == pieces.Length)//9=9
         {
             youWin = true;
+            isTransitioning = true;
             Debug.Log("YOU WIN!");
-            SceneManager.LoadScene("LV2Scene1PLZWork"); // load by name (was hard-coded index 6)
 
             if (winText != null) // ui text connected 
             {
                 winText.gameObject.SetActive(true);//visiblleee
             }
 
+            StartCoroutine(LoadNextSceneAfterDelay());
         }
+    }
+
+    private IEnumerator LoadNextSceneAfterDelay()
+    {
+        if (winTransitionDelay > 0f)
+        {
+            yield return new WaitForSecondsRealtime(winTransitionDelay);
+        }
+
+        SceneManager.LoadScene("LV2Scene1PLZWork"); // load by name (was hard-coded index 6)
     }
 }

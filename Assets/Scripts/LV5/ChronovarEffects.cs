@@ -15,10 +15,13 @@ public sealed class ChronovarEffects : MonoBehaviour
     private readonly List<int> indices = new List<int>(1536);
     private readonly System.Random random = new System.Random(2041);
     private int hp, lastPose, footfall, cursor;
-    private float shock, flare, nextAsh, deathTime, cooling;
+    private float shock, flare, nextAsh, deathTime, cooling, counterFlash;
+    private Vector2 counterPoint;
+    private const float CounterFlashDuration = 0.18f;
     private bool enraged, attacked;
     private Vector2 impact;
     private static readonly Color Gold = new Color(1f, .81f, .37f);
+    private static readonly Color GoldWhite = new Color(1f, .96f, .82f);
     private static readonly Color Fire = new Color(1f, .28f, .05f);
     private static readonly Color Violet = new Color(.81f, .43f, 1f);
 
@@ -29,6 +32,26 @@ public sealed class ChronovarEffects : MonoBehaviour
         public float life, left, size, gravity;
     }
     private readonly Spark[] sparks = new Spark[72];
+
+    private struct Shard
+    {
+        public Vector2 point, velocity;
+        public Color tint;
+        public float life, left, length, width, angle, spin;
+    }
+    private readonly Shard[] shards = new Shard[12];
+    private int shardCursor;
+
+    public bool HasActiveCounterFlash => counterFlash > 0f;
+    public int ActiveShardCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < shards.Length; i++) if (shards[i].left > 0f) count++;
+            return count;
+        }
+    }
 
     private void Awake()
     {
@@ -58,7 +81,8 @@ public sealed class ChronovarEffects : MonoBehaviour
         if (mesh) mesh.Clear();
         if (skin) skin.SetFloat("_Fracture", 0);
         System.Array.Clear(sparks, 0, sparks.Length);
-        shock = flare = deathTime = nextAsh = cooling = 0;
+        System.Array.Clear(shards, 0, shards.Length);
+        shock = flare = deathTime = nextAsh = cooling = counterFlash = 0;
         enraged = attacked = false;
     }
 
@@ -113,6 +137,84 @@ public sealed class ChronovarEffects : MonoBehaviour
             sparks[cursor] = new Spark { point = p, velocity = velocity, tint = tint,
                 life = life, left = life, gravity = gravity, size = size };
             cursor = (cursor + 1) % sparks.Length;
+        }
+    }
+
+    // Localized gold-white crystal flash and flying shards at the reflection point.
+    public void PlayCounterBurst(Vector2 worldPoint)
+    {
+        counterPoint = worldPoint;
+        counterFlash = CounterFlashDuration;
+        for (int i = 0; i < shards.Length; i++)
+        {
+            float baseAngle = i * (Mathf.PI * 2f / shards.Length) + Range(-0.18f, 0.18f);
+            float speed = Range(4.2f, 9.5f);
+            float life = Range(0.24f, 0.42f);
+            shards[shardCursor] = new Shard
+            {
+                point = worldPoint + Radial(baseAngle) * Range(0.08f, 0.28f),
+                velocity = Radial(baseAngle) * speed,
+                tint = (i & 1) == 0 ? GoldWhite : Gold,
+                life = life,
+                left = life,
+                length = Range(0.18f, 0.34f),
+                width = Range(0.06f, 0.12f),
+                angle = baseAngle,
+                spin = Range(-11f, 11f)
+            };
+            shardCursor = (shardCursor + 1) % shards.Length;
+        }
+    }
+
+    private void CounterVisuals(float dt)
+    {
+        if (counterFlash > 0f)
+        {
+            float t = 1f - counterFlash / CounterFlashDuration;
+            float fade = 1f - t;
+            float radius = Mathf.Lerp(0.45f, 1.85f, t);
+            Halo(counterPoint, radius, radius, Fade(GoldWhite, 0.9f * fade * fade));
+            Halo(counterPoint, radius * 1.35f, radius * 1.35f, Fade(Gold, 0.45f * fade));
+            // 4-point diamond star glint so the impact reads distinctly from the warning ring.
+            float ray = Mathf.Lerp(0.5f, 2.0f, t);
+            float rayW = 0.14f * fade;
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * (Mathf.PI * 0.5f) + Mathf.PI * 0.25f;
+                Vector2 dir = Radial(a);
+                Vector2 perp = new Vector2(-dir.y, dir.x);
+                Color core = Fade(GoldWhite, 0.95f * fade);
+                Color tip = Fade(Gold, 0f);
+                int v = points.Count;
+                Vertex(counterPoint + perp * rayW, core);
+                Vertex(counterPoint - perp * rayW, core);
+                Vertex(counterPoint + dir * ray, tip);
+                Triangle(v, v + 1, v + 2);
+            }
+            counterFlash = Mathf.Max(0f, counterFlash - dt);
+        }
+
+        for (int i = 0; i < shards.Length; i++)
+        {
+            ref Shard shard = ref shards[i];
+            if (shard.left <= 0f) continue;
+            float alpha = shard.left / shard.life;
+            Vector2 dir = Radial(shard.angle);
+            Vector2 perp = new Vector2(-dir.y, dir.x);
+            float l = shard.length * (0.55f + 0.45f * alpha);
+            float w = shard.width * (0.55f + 0.45f * alpha);
+            Color tint = Fade(shard.tint, alpha);
+            int v = points.Count;
+            Vertex(shard.point + dir * l, tint);
+            Vertex(shard.point + perp * w, tint);
+            Vertex(shard.point - dir * l * 0.7f, Fade(shard.tint, alpha * 0.65f));
+            Vertex(shard.point - perp * w, tint);
+            Triangle(v, v + 1, v + 2);
+            Triangle(v, v + 2, v + 3);
+            shard.left -= dt;
+            shard.point += shard.velocity * dt;
+            shard.velocity.y -= 12f * dt;
+            shard.angle += shard.spin * dt;
         }
     }
 
@@ -289,6 +391,7 @@ public sealed class ChronovarEffects : MonoBehaviour
                 shock -= dt;
             }
         }
+        CounterVisuals(dt);
         Particles(dt);
         mesh.Clear();
         mesh.SetVertices(points);

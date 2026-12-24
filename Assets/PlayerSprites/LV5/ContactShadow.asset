@@ -1,0 +1,259 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!28 &2800000
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: ContactShadow
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_ForcedFallbackFormat: 4
+  m_DownscaleFallback: 0
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 2
+  m_Width: 32
+  m_Height: 32
+  m_CompleteImageSize: 4096
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 1
+  m_IsPreProcessed: 0
+  m_IgnoreMasterTextureLimit: 0
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 0
+  m_PlatformBlob: 
+  image data: 4096
+  _typelessdata: ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff01ffffff02ffffff03ffffff03ffffff02ffffff01ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff07ffffff0dffffff12ffffff16ffffff18ffffff18ffffff16ffffff12ffffff0dffffff07ffffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff0affffff14ffffff1effffff28ffffff30ffffff36ffffff39ffffff39ffffff36ffffff30ffffff28ffffff1effffff14ffffff0affffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff06ffffff12ffffff21ffffff30ffffff3effffff4bffffff54ffffff5bffffff5effffff5effffff5bffffff54ffffff4bffffff3effffff30ffffff21ffffff12ffffff06ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff08ffffff18ffffff2bffffff3effffff51ffffff61ffffff6fffffff79ffffff80ffffff83ffffff83ffffff80ffffff79ffffff6fffffff61ffffff51ffffff3effffff2bffffff18ffffff08ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff08ffffff1affffff30ffffff47ffffff5effffff72ffffff83ffffff90ffffff9bffffffa1ffffffa4ffffffa4ffffffa1ffffff9bffffff90ffffff83ffffff72ffffff5effffff47ffffff30ffffff1affffff08ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff06ffffff18ffffff30ffffff4bffffff64ffffff7cffffff90ffffffa1ffffffaeffffffb8ffffffbeffffffc1ffffffc1ffffffbeffffffb8ffffffaeffffffa1ffffff90ffffff7cffffff64ffffff4bffffff30ffffff18ffffff06ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff12ffffff2bffffff47ffffff64ffffff80ffffff97ffffffabffffffbbffffffc6ffffffcfffffffd4ffffffd7ffffffd7ffffffd4ffffffcfffffffc6ffffffbbffffffabffffff97ffffff80ffffff64ffffff47ffffff2bffffff12ffffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff0affffff21ffffff3effffff5effffff7cffffff97ffffffaeffffffc1ffffffcfffffffd9ffffffe1ffffffe5ffffffe7ffffffe7ffffffe5ffffffe1ffffffd9ffffffcfffffffc1ffffffaeffffff97ffffff7cffffff5effffff3effffff21ffffff0affffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff14ffffff30ffffff51ffffff72ffffff90ffffffabffffffc1ffffffd2ffffffdeffffffe7ffffffedfffffff1fffffff2fffffff2fffffff1ffffffedffffffe7ffffffdeffffffd2ffffffc1ffffffabffffff90ffffff72ffffff51ffffff30ffffff14ffffff02ffffff00ffffff00ffffff00ffffff00ffffff07ffffff1effffff3effffff61ffffff83ffffffa1ffffffbbffffffcfffffffdeffffffe9fffffff1fffffff5fffffff8fffffff9fffffff9fffffff8fffffff5fffffff1ffffffe9ffffffdeffffffcfffffffbbffffffa1ffffff83ffffff61ffffff3effffff1effffff07ffffff00ffffff00ffffff00ffffff00ffffff0dffffff28ffffff4bffffff6fffffff90ffffffaeffffffc6ffffffd9ffffffe7fffffff1fffffff7fffffffafffffffcfffffffdfffffffdfffffffcfffffffafffffff7fffffff1ffffffe7ffffffd9ffffffc6ffffffaeffffff90ffffff6fffffff4bffffff28ffffff0dffffff00ffffff00ffffff00ffffff01ffffff12ffffff30ffffff54ffffff79ffffff9bffffffb8ffffffcfffffffe1ffffffedfffffff5fffffffafffffffdfffffffefffffffefffffffefffffffefffffffdfffffffafffffff5ffffffedffffffe1ffffffcfffffffb8ffffff9bffffff79ffffff54ffffff30ffffff12ffffff01ffffff00ffffff00ffffff02ffffff16ffffff36ffffff5bffffff80ffffffa1ffffffbeffffffd4ffffffe5fffffff1fffffff8fffffffcfffffffefffffffffffffffffffffffffffffffffffffffefffffffcfffffff8fffffff1ffffffe5ffffffd4ffffffbeffffffa1ffffff80ffffff5bffffff36ffffff16ffffff02ffffff00ffffff00ffffff03ffffff18ffffff39ffffff5effffff83ffffffa4ffffffc1ffffffd7ffffffe7fffffff2fffffff9fffffffdfffffffefffffffffffffffffffffffffffffffffffffffefffffffdfffffff9fffffff2ffffffe7ffffffd7ffffffc1ffffffa4ffffff83ffffff5effffff39ffffff18ffffff03ffffff00ffffff00ffffff03ffffff18ffffff39ffffff5effffff83ffffffa4ffffffc1ffffffd7ffffffe7fffffff2fffffff9fffffffdfffffffefffffffffffffffffffffffffffffffffffffffefffffffdfffffff9fffffff2ffffffe7ffffffd7ffffffc1ffffffa4ffffff83ffffff5effffff39ffffff18ffffff03ffffff00ffffff00ffffff02ffffff16ffffff36ffffff5bffffff80ffffffa1ffffffbeffffffd4ffffffe5fffffff1fffffff8fffffffcfffffffefffffffffffffffffffffffffffffffffffffffefffffffcfffffff8fffffff1ffffffe5ffffffd4ffffffbeffffffa1ffffff80ffffff5bffffff36ffffff16ffffff02ffffff00ffffff00ffffff01ffffff12ffffff30ffffff54ffffff79ffffff9bffffffb8ffffffcfffffffe1ffffffedfffffff5fffffffafffffffdfffffffefffffffefffffffefffffffefffffffdfffffffafffffff5ffffffedffffffe1ffffffcfffffffb8ffffff9bffffff79ffffff54ffffff30ffffff12ffffff01ffffff00ffffff00ffffff00ffffff0dffffff28ffffff4bffffff6fffffff90ffffffaeffffffc6ffffffd9ffffffe7fffffff1fffffff7fffffffafffffffcfffffffdfffffffdfffffffcfffffffafffffff7fffffff1ffffffe7ffffffd9ffffffc6ffffffaeffffff90ffffff6fffffff4bffffff28ffffff0dffffff00ffffff00ffffff00ffffff00ffffff07ffffff1effffff3effffff61ffffff83ffffffa1ffffffbbffffffcfffffffdeffffffe9fffffff1fffffff5fffffff8fffffff9fffffff9fffffff8fffffff5fffffff1ffffffe9ffffffdeffffffcfffffffbbffffffa1ffffff83ffffff61ffffff3effffff1effffff07ffffff00ffffff00ffffff00ffffff00ffffff02ffffff14ffffff30ffffff51ffffff72ffffff90ffffffabffffffc1ffffffd2ffffffdeffffffe7ffffffedfffffff1fffffff2fffffff2fffffff1ffffffedffffffe7ffffffdeffffffd2ffffffc1ffffffabffffff90ffffff72ffffff51ffffff30ffffff14ffffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff0affffff21ffffff3effffff5effffff7cffffff97ffffffaeffffffc1ffffffcfffffffd9ffffffe1ffffffe5ffffffe7ffffffe7ffffffe5ffffffe1ffffffd9ffffffcfffffffc1ffffffaeffffff97ffffff7cffffff5effffff3effffff21ffffff0affffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff12ffffff2bffffff47ffffff64ffffff80ffffff97ffffffabffffffbbffffffc6ffffffcfffffffd4ffffffd7ffffffd7ffffffd4ffffffcfffffffc6ffffffbbffffffabffffff97ffffff80ffffff64ffffff47ffffff2bffffff12ffffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff06ffffff18ffffff30ffffff4bffffff64ffffff7cffffff90ffffffa1ffffffaeffffffb8ffffffbeffffffc1ffffffc1ffffffbeffffffb8ffffffaeffffffa1ffffff90ffffff7cffffff64ffffff4bffffff30ffffff18ffffff06ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff08ffffff1affffff30ffffff47ffffff5effffff72ffffff83ffffff90ffffff9bffffffa1ffffffa4ffffffa4ffffffa1ffffff9bffffff90ffffff83ffffff72ffffff5effffff47ffffff30ffffff1affffff08ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff08ffffff18ffffff2bffffff3effffff51ffffff61ffffff6fffffff79ffffff80ffffff83ffffff83ffffff80ffffff79ffffff6fffffff61ffffff51ffffff3effffff2bffffff18ffffff08ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff06ffffff12ffffff21ffffff30ffffff3effffff4bffffff54ffffff5bffffff5effffff5effffff5bffffff54ffffff4bffffff3effffff30ffffff21ffffff12ffffff06ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff0affffff14ffffff1effffff28ffffff30ffffff36ffffff39ffffff39ffffff36ffffff30ffffff28ffffff1effffff14ffffff0affffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff02ffffff07ffffff0dffffff12ffffff16ffffff18ffffff18ffffff16ffffff12ffffff0dffffff07ffffff02ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff01ffffff02ffffff03ffffff03ffffff02ffffff01ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00ffffff00
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
+--- !u!213 &7781280365966193428
+Sprite:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Contact shadow
+  m_Rect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 32
+    height: 32
+  m_Offset: {x: 0, y: 0}
+  m_Border: {x: 0, y: 0, z: 0, w: 0}
+  m_PixelsToUnits: 32
+  m_Pivot: {x: 0.5, y: 0.5}
+  m_Extrude: 0
+  m_IsPolygon: 0
+  m_AtlasName: 
+  m_PackingTag: 
+  m_RenderDataKey:
+    00000000000000000000000000000000: 0
+  m_AtlasTags: []
+  m_SpriteAtlas: {fileID: 0}
+  m_RD:
+    serializedVersion: 3
+    texture: {fileID: 2800000}
+    alphaTexture: {fileID: 0}
+    secondaryTextures: []
+    m_SubMeshes:
+    - serializedVersion: 2
+      firstByte: 0
+      indexCount: 6
+      topology: 0
+      baseVertex: 0
+      firstVertex: 0
+      vertexCount: 4
+      localAABB:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+    m_IndexBuffer: 000001000200020001000300
+    m_VertexData:
+      serializedVersion: 3
+      m_VertexCount: 4
+      m_Channels:
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 3
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 1
+        offset: 0
+        format: 0
+        dimension: 2
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      m_DataSize: 80
+      _typelessdata: 000000bf0000003f000000000000003f0000003f00000000000000bf000000bf000000000000003f000000bf000000000000000000000000000000000000000000000000000000000000000000000000
+    m_Bindpose: []
+    textureRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 32
+      height: 32
+    textureRectOffset: {x: 0, y: 0}
+    atlasRectOffset: {x: -1, y: -1}
+    settingsRaw: 0
+    uvTransform: {x: 32, y: 16, z: 32, w: 16}
+    downscaleMultiplier: 1
+  m_AtlasRD:
+    serializedVersion: 3
+    texture: {fileID: 2800000}
+    alphaTexture: {fileID: 0}
+    secondaryTextures: []
+    m_SubMeshes:
+    - serializedVersion: 2
+      firstByte: 0
+      indexCount: 6
+      topology: 0
+      baseVertex: 0
+      firstVertex: 0
+      vertexCount: 4
+      localAABB:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+    m_IndexBuffer: 000001000200020001000300
+    m_VertexData:
+      serializedVersion: 3
+      m_VertexCount: 4
+      m_Channels:
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 3
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 1
+        offset: 0
+        format: 0
+        dimension: 2
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      m_DataSize: 80
+      _typelessdata: 000000bf0000003f000000000000003f0000003f00000000000000bf000000bf000000000000003f000000bf000000000000000000000000000000000000000000000000000000000000000000000000
+    m_Bindpose: []
+    textureRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 32
+      height: 32
+    textureRectOffset: {x: 0, y: 0}
+    atlasRectOffset: {x: -1, y: -1}
+    settingsRaw: 0
+    uvTransform: {x: 32, y: 16, z: 32, w: 16}
+    downscaleMultiplier: 1
+  m_PhysicsShape: []
+  m_Bones: []
+  m_SpriteID: 

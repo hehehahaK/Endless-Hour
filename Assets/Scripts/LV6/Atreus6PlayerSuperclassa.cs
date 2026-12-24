@@ -18,6 +18,10 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public void Settle()
     {
         vx = vy = dash = swing = guard = grace = jumpBuffer = attackBuffer = combo = heal = anchorLife = 0;
+        dashBuffer = parryBuffer = echoBuffer = 0;
+        strike = 0;
+        jumpReleased = false;
+        Step = Vector2.zero;
         pos.y = 0;
         chain = 0;
         landed = true;
@@ -28,8 +32,25 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
     public SpriteRenderer slash;
     public Animator anim;
     float vx, vy, dash, combo, jumpBuffer, attackBuffer, heal, lastSwing;
-    int dashDir;
-    bool airDash;
+    float dashBuffer, parryBuffer, echoBuffer;
+    int dashDir, strike;
+    bool airDash, jumpReleased;
+    // How far the last simulated step carried the hero; zero after a teleport.
+    public Vector2 Step { get; private set; }
+    // Swing progress at which the drawn blade reaches the front of the hero.
+    const float Contact = .32f;
+
+    // Key presses last one frame. Hit stop skips Tick, so it calls this to keep
+    // them; the buffers only run down while the simulation does.
+    public void Capture()
+    {
+        if (Input.GetKeyDown(KeyCode.Space)) { jumpBuffer = .13f; jumpReleased = false; }
+        if (Input.GetKeyUp(KeyCode.Space)) jumpReleased = true;
+        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.J)) attackBuffer = .15f;
+        if (Input.GetKeyDown(KeyCode.Q)) echoBuffer = .1f;
+        if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.K)) dashBuffer = .1f;
+        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.L)) parryBuffer = .1f;
+    }
 
     public void Respawn() { ResetAt(-7); }
     public void ResetAt(float x)
@@ -63,11 +84,11 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
         attackBuffer -= dt;
         int dir = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0)
                 - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
-        if (Input.GetKeyDown(KeyCode.Space)) jumpBuffer = .13f;
-        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.J)) attackBuffer = .15f;
+        Capture();
         if (!Dashing && dir != 0 && swing < .1f) facing = dir;
-        if (Input.GetKeyDown(KeyCode.Q) && echoCD <= 0)
+        if (echoBuffer > 0 && echoCD <= 0)
         {
+            echoBuffer = 0;
             if (anchorLife > 0)
             {
                 game.Burst(pos + Vector2.up, HourArt.Mint);
@@ -86,9 +107,10 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
                 game.Chime(440);
             }
         }
-        if ((Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.K))
-            && dashCD <= 0 && !airDash)
+        if (dashBuffer > 0 && dashCD <= 0 && !airDash)
         {
+            dashBuffer = 0;
+            strike = 0;
             dashDir = dir == 0 ? facing : dir;
             facing = dashDir;
             dash = .16f;
@@ -97,8 +119,10 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             guard = swing = 0;
             game.Chime(170);
         }
-        if (!Dashing && guardCD <= 0 && (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.L)))
+        if (!Dashing && guardCD <= 0 && parryBuffer > 0)
         {
+            parryBuffer = 0;
+            strike = 0;
             guard = .22f;
             guardCD = .72f;
             swing = 0;
@@ -121,7 +145,8 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
                 jumpBuffer = 0;
                 game.Chime(310);
             }
-            if (Input.GetKeyUp(KeyCode.Space) && vy > 6) vy *= .48f;
+            if (jumpReleased && vy > 6) { vy *= .48f; jumpReleased = false; }
+            else if (jumpBuffer <= 0) jumpReleased = false;
             vy = Mathf.Max(-23, vy - 38 * dt);
         }
         Vector2 old = pos;
@@ -136,6 +161,7 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             airDash = false;
             Stride += Mathf.Abs(pos.x-old.x)*2.18f;
         }
+        Step = pos - old;
         if (Input.GetKey(KeyCode.F) && !Air && dir == 0 && !Dashing && swing <= 0
             && aura >= 40 && health < maxHealth)
         {
@@ -157,7 +183,14 @@ public class Atreus6PlayerSuperclassa : MonoBehaviour
             attackBuffer = 0;
             swing = lastSwing = chain == 3 ? .42f : .26f;
             game.Chime(210 + 42 * chain);
-            return chain == 3 ? 23 : 13;
+            strike = chain == 3 ? 23 : 13;
+        }
+        // Damage is reported once, on the frame the blade arrives.
+        if (strike > 0 && SwingProgress >= Contact)
+        {
+            int power = strike;
+            strike = 0;
+            return power;
         }
         return 0;
     }

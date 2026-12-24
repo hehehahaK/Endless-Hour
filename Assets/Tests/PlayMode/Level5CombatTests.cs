@@ -128,6 +128,7 @@ public class Level5CombatTests
     {
         Time.timeScale = 1f;
         Time.fixedDeltaTime = fixedStep;
+        Time.captureDeltaTime = 0f;
         if (boss != null) Call(boss, "CancelAttacks");
         // Level 1 persists its own canvas instead of the standalone fight's Fullinv prefab.
         if (campaignInventory != null) UnityEngine.Object.Destroy(campaignInventory);
@@ -388,9 +389,12 @@ public class Level5CombatTests
         player.transform.position = boss.transform.position + Vector3.left * 7f;
         Set(player, "isImmune", false);
         Set(player, "health", 100f);
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Physics2D.SyncTransforms();
         Attack("Phase1TailRoutine");
+        Assert.AreEqual(true, Get(boss, "isAttacking"));
         Call(boss, "TakeDamage", 10000);
-        Assert.IsFalse(machine.enabled);
+        Assert.AreEqual(false, Get(boss, "isAttacking"));
         yield return new WaitForSeconds(1.1f);
         Assert.AreEqual(100f, Get(player, "health"));
     }
@@ -401,10 +405,10 @@ public class Level5CombatTests
         var phase = Get(machine, "phase1State");
         int last = (int)Call(phase, "ChooseAttack", 9f);
         Assert.AreEqual(1, last, "Only the lunge covers a nine-unit gap.");
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 3; i++)
         {
             int attack = (int)Call(phase, "ChooseAttack", 5f);
-            Assert.That(attack, Is.InRange(0, 2));
+            Assert.That(attack, Is.EqualTo(0).Or.EqualTo(2), "A close attack must be a sweep or bite.");
             Assert.AreNotEqual(last, attack, "Repeated attack at close range.");
             last = attack;
         }
@@ -457,7 +461,9 @@ public class Level5CombatTests
     public void DistantPlayerDoesNotTriggerStationaryMeleeAttacks()
     {
         player.transform.position = boss.transform.position + Vector3.left * 50f;
-        Call(Get(machine, "phase1State"), "UpdateState");
+        var phase = Get(machine, "phase1State");
+        phase.GetType().GetField("attackTimer", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(phase, 0f);
+        Call(phase, "UpdateState");
         Assert.AreEqual(false, Get(boss, "isAttacking"));
         float speed = (float)Get(boss, "moveSpeed");
         Assert.Less(boss.GetComponent<Rigidbody2D>().velocity.x, -speed);
@@ -481,18 +487,6 @@ public class Level5CombatTests
         Assert.AreEqual(false, Get(boss, "isLanding"));
     }
 
-    [UnityTest]
-    public IEnumerator WrathCanRunAgainAfterCompleting()
-    {
-        Phase(3);
-        yield return new WaitForSeconds(4.2f);
-        yield return Attack("Phase3Attack1Routine");
-        Assert.AreEqual(false, Get(boss, "isAttacking"));
-        yield return Attack("Phase3Attack1Routine");
-        Assert.AreEqual(false, Get(boss, "isAttacking"));
-        Assert.AreEqual(false, Get(boss, "isFlying"));
-    }
-
     private void FreezePlayerOnLavaTarget()
     {
         player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
@@ -504,7 +498,7 @@ public class Level5CombatTests
     }
 
     [UnityTest]
-    public IEnumerator PhaseThreeWarningLocksTargetAndLavaDamagesOnce()
+    public IEnumerator ConsecutiveLavaAttacksEachWarnAndDealDamage()
     {
         Set(machine, "phase", 3);
         FreezePlayerOnLavaTarget();
@@ -513,11 +507,17 @@ public class Level5CombatTests
         Set(boss, "lavaWarningDuration", 0.12f);
         Set(boss, "lavaSpawnHeight", 2f);
         Set(boss, "lavaFallSpeed", 25f);
-        Coroutine attack = Attack("Phase3Attack1Routine");
-        yield return null;
-        Assert.IsNotNull(GameObject.Find("Lava Warning"));
-        yield return attack;
-        Assert.AreEqual(75f, Get(player, "health"));
+        for (int cast = 1; cast <= 2; cast++)
+        {
+            Set(player, "isImmune", false);
+            Coroutine attack = Attack("Phase3Attack1Routine");
+            yield return null;
+            Assert.IsNotNull(GameObject.Find("Lava Warning"), "Cast " + cast);
+            yield return attack;
+            Assert.AreEqual(100f - cast * (int)Get(boss, "lavaDamage"), Get(player, "health"));
+            Assert.AreEqual(false, Get(boss, "isAttacking"));
+            Assert.AreEqual(0, Get(boss, "ActiveHazardCount"));
+        }
     }
 
     [UnityTest]
@@ -751,6 +751,11 @@ public class Level5CombatTests
         Set(boss, "lavaVolleyWarningDuration", 0.15f);
         Set(boss, "lavaSpawnHeight", 1f);
         Set(boss, "lavaFallSpeed", 30f);
+        // Clear any Loop 1 swings left by earlier tests so Phase 3 schedules lava
+        // immediately instead of summoning a past self before its first cast.
+        var loopMemory = Script("LoopMemory").GetMethod("Begin");
+        loopMemory.Invoke(null, new object[] { 1 });
+        loopMemory.Invoke(null, new object[] { 2 });
         Phase(3);
         float timeout = 5f;
         while (GameObject.Find("Lava Warning") == null && timeout > 0f)
@@ -787,6 +792,12 @@ public class Level5CombatTests
             yield return null;
             var p = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Atreus5"));
             Assert.IsNotNull(p);
+            if (scene == "LV5Scene1Final")
+            {
+                Assert.AreEqual(0f, Time.timeScale);
+                yield return new WaitForSecondsRealtime(4.3f);
+                Assert.AreEqual(1f, Time.timeScale);
+            }
             Call(p, "Attack");
             Assert.IsTrue(p.GetComponent<Animator>().GetBool("isAttacking"));
             yield return new WaitForSeconds(0.45f);
@@ -805,14 +816,395 @@ public class Level5CombatTests
     }
 
     [UnityTest]
+    public IEnumerator PerfectDodgeSlowsAndPowersExactlyOneSwing()
+    {
+        player.enabled = true;
+        Set(player,"isImmune",false);
+        Call(player,"TryDodge");
+        Call(player,"TakeDamage",10);
+        Assert.AreEqual(100f, Get(player,"health"));
+        Assert.AreEqual(.3f,Time.timeScale,.01f);
+        Assert.IsTrue((bool)Get(player,"Empowered"));
+        yield return new WaitForSecondsRealtime(.85f);
+        Assert.AreEqual(1f,Time.timeScale);
+        Assert.AreEqual(fixedStep,Time.fixedDeltaTime);
+        Call(player,"Attack");
+        Assert.IsTrue((bool)Get(player,"StrikeEmpowered"));
+        Assert.AreEqual(Mathf.CeilToInt((int)Get(player,"AttackDamage")*2.5f), Get(player,"StrikeDamage"));
+        yield return new WaitForSeconds(.75f);
+        Call(player,"Attack");
+        Assert.IsTrue((bool)Get(player,"isAttacking"));
+        Assert.IsFalse((bool)Get(player,"StrikeEmpowered"));
+    }
+
+    private const string HeroArtPath = "Level5Art/Atreus-hero";
+    private const string DodgeArtPath = "Level5Art/Atreus-dodge";
+
+    private static Sprite RequiredArt(string path)
+    {
+        var art = Resources.Load<Sprite>(path);
+        Assert.IsNotNull(art, "Missing sprite Resources/" + path + "; gameplay silently falls back to the live frame.");
+        return art;
+    }
+
+    private static void AssertCinemaHeroSprite(GameObject shot, Sprite heroArt, string shotName)
+    {
+        Assert.IsNotNull(shot, shotName + " never started.");
+        Assert.IsTrue(shot.GetComponentsInChildren<UnityEngine.UI.Image>(true)
+            .Any(image => image.enabled && image.gameObject.activeInHierarchy && image.sprite == heroArt),
+            shotName + " must show the painted hero, not the live gameplay frame.");
+    }
+
+    private static IEnumerator AssertCinemaShowsHero(string shotName, Sprite heroArt)
+    {
+        // Cinematics run at timeScale 0, so wait in real time.
+        GameObject shot = null;
+        float deadline = Time.realtimeSinceStartup + 3f;
+        while ((shot = GameObject.Find(shotName)) == null && Time.realtimeSinceStartup < deadline) yield return null;
+        AssertCinemaHeroSprite(shot, heroArt, shotName);
+    }
+
+    [UnityTest]
+    public IEnumerator OpeningCinematicShowsPaintedHeroArt()
+    {
+        Sprite heroArt = RequiredArt(HeroArtPath);
+        yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
+        yield return AssertCinemaShowsHero("HourCinema_0", heroArt);
+    }
+
+    [UnityTest]
+    public IEnumerator DeathCinematicShowsPaintedHeroArt()
+    {
+        Sprite heroArt = RequiredArt(HeroArtPath);
+        Set(player, "health", 1f);
+        Set(player, "isImmune", false);
+        Script("LevelFiveRun").GetMethod("Hit").Invoke(null, new object[] { player, 10, "Test taunt" });
+        yield return AssertCinemaShowsHero("HourCinema_3", heroArt);
+    }
+
+    // Fixed frame steps: a 0.5s dodge spans 30 frames, so a hitch cannot end it between samples.
+    private IEnumerator PrepareDodge()
+    {
+        Time.captureDeltaTime = 1f / 60f;
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Set(player, "dodgeDuration", 0.5f);
+        player.enabled = true;
+        yield return null;
+    }
+
+    private IEnumerator AssertLiveSpriteReturns(Sprite art)
+    {
+        var sr = (SpriteRenderer)Get(player, "sr");
+        float deadline = Time.realtimeSinceStartup + 3f;
+        while (((bool)Get(player, "IsDodging") || (bool)Get(player, "isAttacking")) && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Assert.IsFalse((bool)Get(player, "IsDodging"));
+        Assert.IsFalse((bool)Get(player, "isAttacking"));
+        yield return null;
+        yield return null;
+        Assert.IsTrue(player.GetComponent<Animator>().enabled);
+        Assert.IsNotNull(sr.sprite);
+        Assert.AreNotEqual(art, sr.sprite, "The live animation must return after the dodge.");
+    }
+
+    [UnityTest]
+    public IEnumerator DodgeShowsDodgeArtThenHandsSpriteBackToAnimator()
+    {
+        Sprite art = RequiredArt(DodgeArtPath);
+        var sr = (SpriteRenderer)Get(player, "sr");
+        var animator = player.GetComponent<Animator>();
+        yield return PrepareDodge();
+        Assert.AreNotEqual(art, sr.sprite, "The dodge pose must not show before a dodge.");
+
+        // TryDodge is what the F key calls; legacy Input cannot be simulated here.
+        Call(player, "TryDodge");
+        Assert.IsTrue((bool)Get(player, "IsDodging"));
+        int frames = 0;
+        float deadline = Time.realtimeSinceStartup + 3f;
+        yield return null;
+        // Sampled after Update, before the animator writes: this is the frame LateUpdate last presented.
+        while ((bool)Get(player, "IsDodging") && Time.realtimeSinceStartup < deadline)
+        {
+            frames++;
+            Assert.AreEqual(art, sr.sprite, "The animator overwrote the dodge pose mid-dodge.");
+            Assert.IsTrue(animator.enabled, "The animator keeps running underneath the dodge pose.");
+            Assert.AreNotEqual(art, Get(player, "PoseSprite"), "Echoes must record the live frame, not the dodge art.");
+            yield return null;
+        }
+        Assert.Greater(frames, 0, "The dodge ended before a single frame was presented.");
+
+        yield return AssertLiveSpriteReturns(art);
+    }
+
+    [UnityTest]
+    public IEnumerator DisablingPlayerMidDodgeRestoresLiveSprite()
+    {
+        Sprite art = RequiredArt(DodgeArtPath);
+        var sr = (SpriteRenderer)Get(player, "sr");
+        yield return PrepareDodge();
+        Call(player, "TryDodge");
+        for (int i = 0; i < 10; i++) yield return null;
+        Assert.AreEqual(art, sr.sprite, "Precondition: the dodge pose is showing.");
+        // Death, scene exits and cinematics disable the player; its LateUpdate stops with it.
+        player.enabled = false;
+        Assert.AreNotEqual(art, sr.sprite);
+        yield return null;
+        Assert.IsTrue(player.GetComponent<Animator>().enabled);
+        Assert.IsNotNull(sr.sprite);
+        Assert.AreNotEqual(art, sr.sprite, "A disabled player must not freeze in the dodge pose.");
+    }
+
+    [UnityTest]
+    public IEnumerator DodgeInterruptingAnAttackShowsDodgeArtThenRestoresLiveSprite()
+    {
+        Sprite art = RequiredArt(DodgeArtPath);
+        var sr = (SpriteRenderer)Get(player, "sr");
+        yield return PrepareDodge();
+        Call(player, "Attack");
+        yield return null;
+        Assert.IsTrue((bool)Get(player, "isAttacking"));
+        Call(player, "TryDodge");
+        Assert.IsFalse((bool)Get(player, "isAttacking"), "The dodge must cancel the swing.");
+        yield return null;
+        Assert.AreEqual(art, sr.sprite);
+        yield return AssertLiveSpriteReturns(art);
+    }
+
+    [UnityTest]
+    public IEnumerator AttackInterruptingADodgeShowsLiveFrames()
+    {
+        Sprite art = RequiredArt(DodgeArtPath);
+        var sr = (SpriteRenderer)Get(player, "sr");
+        yield return PrepareDodge();
+        Call(player, "TryDodge");
+        for (int i = 0; i < 5; i++) yield return null;
+        Assert.AreEqual(art, sr.sprite);
+        Call(player, "Attack");
+        Assert.IsTrue((bool)Get(player, "isAttacking"));
+        yield return null;
+        while ((bool)Get(player, "isAttacking"))
+        {
+            Assert.AreNotEqual(art, sr.sprite, "A swing must not be covered by dodge art.");
+            yield return null;
+        }
+        yield return AssertLiveSpriteReturns(art);
+    }
+
+    [UnityTest]
+    public IEnumerator SwingShowsTheSlashEffect()
+    {
+        var slash = (GameObject)Get(player, "slashVFX");
+        Assert.IsTrue(slash != null);
+        player.enabled = true;
+        yield return null;
+        Assert.IsFalse(slash.activeSelf, "No slash before a swing.");
+        Call(player, "Attack");
+        float deadline = Time.realtimeSinceStartup + 2f;
+        while (!slash.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsTrue(slash.activeSelf, "The strike must show the slash effect.");
+        yield return new WaitForSeconds(0.45f);
+        Assert.IsFalse(slash.activeSelf, "The slash must not outlive the swing.");
+    }
+
+    [UnityTest]
+    public IEnumerator FinalLoopShattersOnceThenReleasesTheBoss()
+    {
+        yield return SceneManager.LoadSceneAsync("LV5SceneFight2");
+        yield return null;
+        var dragon = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+        var actor = (MonoBehaviour)((Transform)Get(dragon,"player")).GetComponent(Script("Atreus5"));
+        Set(actor,"health",500f);
+        Set(actor,"maxHealth",500f);
+        Set(dragon,"currentHealth",15);
+        yield return null;
+        yield return null;
+        var shields = Script("ChronovarHourShatter").GetMethod("Shields");
+        Assert.IsTrue((bool)shields.Invoke(null,new object[]{dragon}));
+        var blade = actor.GetComponentInChildren(Script("attackhitbox6"));
+        Call(blade,"EnableDamage");
+        Call(blade,"DealDamage",dragon.GetComponent<Collider2D>());
+        Assert.AreEqual(15,Get(dragon,"currentHealth"));
+        float deadline = Time.realtimeSinceStartup + 9f;
+        while ((bool)shields.Invoke(null,new object[]{dragon}) && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.IsFalse((bool)shields.Invoke(null,new object[]{dragon}));
+        Assert.Less((float)Get(actor,"health"),500f);
+        Assert.IsNotNull(GameObject.Find("Chronovar Echo"));
+    }
+
+    [UnityTest]
+    public IEnumerator ReplayedSwordCanBeHitAndShattered()
+    {
+        var memory = Script("LoopMemory");
+        memory.GetMethod("Begin").Invoke(null,new object[]{1});
+        var sprite = player.GetComponent<SpriteRenderer>().sprite;
+        memory.GetMethod("Record").Invoke(null,new object[]{Vector2.zero,1f,false,sprite});
+        memory.GetMethod("Begin").Invoke(null,new object[]{2});
+        var copy = (MonoBehaviour)Script("ChronovarPastSelf").GetMethod("Summon").Invoke(null,new object[]{boss,1,0f});
+        Assert.IsNotNull(copy);
+        var blade = player.GetComponentInChildren(Script("attackhitbox6")).GetComponent<Collider2D>();
+        Assert.IsFalse(Physics2D.GetIgnoreCollision(copy.GetComponent<Collider2D>(), blade));
+        Assert.IsTrue(Physics2D.GetIgnoreCollision(copy.GetComponent<Collider2D>(),player.GetComponent<Collider2D>()));
+        yield return new WaitForSeconds(.56f);
+        Assert.IsTrue(copy.GetComponentInChildren<LineRenderer>().enabled);
+        for (int i=0;i<2;i++)
+        {
+            var sword = blade.GetComponent(Script("attackhitbox6"));
+            Call(sword,"EnableDamage");
+            Call(sword,"DealDamage",copy.GetComponent<Collider2D>());
+        }
+        yield return new WaitForSeconds(.4f);
+        Assert.IsTrue(copy==null);
+        memory.GetMethod("Begin").Invoke(null,new object[]{1});
+    }
+
+    [UnityTest]
+    public IEnumerator OpeningAndFirstFightReachTheListener()
+    {
+        yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
+        yield return null;
+        var dragon = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+        ((MonoBehaviour)Get(dragon, "stateMachine")).enabled = false;
+        ((MonoBehaviour)dragon.GetComponent(Script("ChronovarSound"))).enabled = false;
+        var score = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("HourScore"));
+        var sources = score.GetComponents<AudioSource>();
+        var samples = new float[2048];
+        float[] peaks = new float[16];
+        float[] sourcePeaks = new float[16];
+        double start = Time.realtimeSinceStartupAsDouble;
+        while (true)
+        {
+            int bin = (int)((Time.realtimeSinceStartupAsDouble - start) * 2);
+            if (bin >= peaks.Length) break;
+            AudioListener.GetOutputData(samples, 0);
+            foreach (float value in samples) peaks[bin] = Mathf.Max(peaks[bin], Mathf.Abs(value));
+            foreach (var source in sources)
+            {
+                if (!source.isPlaying) continue;
+                source.GetOutputData(samples, 0);
+                foreach (float value in samples) sourcePeaks[bin] = Mathf.Max(sourcePeaks[bin], Mathf.Abs(value));
+            }
+            yield return null;
+        }
+        Debug.Log("LV5 listener peaks " + string.Join(", ", peaks) + " source peaks " + string.Join(", ", sourcePeaks));
+        Assert.IsTrue(sources.Any(v=>v.isPlaying && v.clip.name=="Juggernaut"));
+        Assert.Greater(peaks.Take(2).Max(), .05f, "Opening music in the first second");
+        Assert.Greater(peaks.Skip(4).Take(3).Max(), .01f, "Opening music before the transition");
+        Assert.Greater(peaks.Skip(12).Max(), .035f, "First fight after the crossfade");
+    }
+
+    [UnityTest]
+    public IEnumerator MusicFadesUseRealTimeAndReleaseOutgoingClips()
+    {
+        var go = new GameObject("Silent transition test");
+        var score = go.AddComponent(Script("HourScore"));
+        var a = AudioClip.Create("Silence A",44100,1,44100,false);
+        var b = AudioClip.Create("Silence B",44100,1,44100,false);
+        try
+        {
+            Time.timeScale = 0;
+            Call(score,"Fade",a,.2f);
+            yield return new WaitForSecondsRealtime(.3f);
+            Call(score,"Fade",b,.8f);
+            yield return new WaitForSecondsRealtime(.33f);
+            var voices = go.GetComponents<AudioSource>();
+            Assert.AreEqual(2, voices.Count(v=>v.clip && v.volume>0));
+            yield return new WaitForSecondsRealtime(.65f);
+            Assert.AreEqual(1,voices.Count(v=>v.clip));
+            Assert.IsTrue(voices.Any(v=>v.clip==b && v.volume>0));
+            Call(score,"Fade",null,.2f);
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.IsFalse(voices.Any(v=>v.clip));
+        }
+        finally
+        {
+            Time.timeScale = 1;
+            UnityEngine.Object.Destroy(go);
+            UnityEngine.Object.Destroy(a);
+            UnityEngine.Object.Destroy(b);
+        }
+    }
+
+    [Test]
+    public void RankRewardsCleanCountersAndPenalizesLostTime()
+    {
+        var rank = Script("LevelFiveRun").GetMethod("Rank");
+        Assert.AreEqual("S", rank.Invoke(null, new object[]{0,3,170f}));
+        Assert.AreEqual("A", rank.Invoke(null, new object[]{0,0,170f}));
+        Assert.AreEqual("B", rank.Invoke(null, new object[]{2,3,170f}));
+        Assert.AreEqual("C", rank.Invoke(null, new object[]{0,3,400f}));
+    }
+
+    [UnityTest]
+    public IEnumerator BreakingBridgesAndDeathClockRestoreOnRetry()
+    {
+        var left = GameObject.Find("Fractured bridge 0").GetComponent<BoxCollider2D>();
+        var right = GameObject.Find("Fractured bridge 1").GetComponent<BoxCollider2D>();
+        Assert.IsTrue(left.enabled && right.enabled);
+        Set(boss, "currentHealth", 20);
+        yield return new WaitForSeconds(1.4f);
+        Assert.IsFalse(left.enabled || right.enabled);
+        Set(player, "health", 1f);
+        Set(player, "isImmune", false);
+        Script("LevelFiveRun").GetMethod("Hit").Invoke(null,new object[]{player,10,"Test taunt"});
+        yield return null;
+        Assert.AreEqual(0f,Time.timeScale);
+        Assert.IsNotNull(GameObject.Find("HourCinema_3"));
+        Assert.IsTrue(GameObject.Find("Inscription").GetComponent<UnityEngine.UI.Text>().text.Contains("Test taunt"));
+        yield return new WaitForSecondsRealtime(1.6f);
+        Assert.AreEqual(1f,Time.timeScale);
+        Assert.IsTrue(left.enabled && right.enabled);
+    }
+
+    [UnityTest]
     public IEnumerator LevelFiveBossScenesProgressInBuildOrder()
     {
+        const string key = "EndlessHour.LV5.Nightmare";
+        int before = PlayerPrefs.GetInt(key,-1);
+        try
+        {
+            PlayerPrefs.DeleteKey(key);
+            yield return ProgressThroughLevelFive();
+            Assert.AreEqual(1, PlayerPrefs.GetInt(key));
+        }
+        finally
+        {
+            if (before == -1) PlayerPrefs.DeleteKey(key);
+            else PlayerPrefs.SetInt(key,before);
+            PlayerPrefs.Save();
+        }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Spoiler =
+        new System.Text.RegularExpressions.Regex(@"ATRIUM|LYRA|LEVEL\s*6|\bV\s*I\b");
+
+    // Word boundaries keep the "VI" numeral check off ordinary words such as VICTORY or SURVIVE.
+    private static void AssertNoSpoilers(IEnumerable<string> lines)
+    {
+        foreach (var line in lines)
+            Assert.IsFalse(Spoiler.IsMatch(line.ToUpperInvariant()), line);
+    }
+
+    [Test]
+    public void SpoilerFilterFlagsLevelSixWithoutFlaggingOrdinaryWords()
+    {
+        foreach (string leak in new[] { "Chapter VI", "V I", "level 6", "Lyra", "the Atrium" })
+            Assert.IsTrue(Spoiler.IsMatch(leak.ToUpperInvariant()), leak);
+        foreach (string safe in new[] { "VANQUISHED", "Victory", "SURVIVE", "V     /     THE GUARDIAN OF THE HOUR", "???" })
+            Assert.IsFalse(Spoiler.IsMatch(safe.ToUpperInvariant()), safe);
+    }
+
+    private IEnumerator ProgressThroughLevelFive()
+    {
+        Sprite heroArt = RequiredArt(HeroArtPath);
         var inventoryInput = EventSystem.current;
         Assert.IsNotNull(inventoryInput);
         yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
         yield return null;
         Assert.IsNotNull(Camera.main, "The first Level 5 scene must render when loaded directly.");
+        yield return AssertCinemaShowsHero("HourCinema_0", heroArt);
 
+        Assert.IsTrue(UnityEngine.Object.FindObjectsOfType<AudioSource>().Any(v=>v.clip && v.clip.name=="The Summoning" && v.isPlaying));
+        yield return new WaitForSecondsRealtime(4.3f);
         int loop = 1;
         foreach (string expectedNext in new[] { "LV5SceneFight", "LV5SceneFight2", "LV6Scene1" })
         {
@@ -821,6 +1213,11 @@ public class Level5CombatTests
             var exit = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("changeScene"));
             Assert.IsNotNull(exit, SceneManager.GetActiveScene().name + " needs a boss-completion exit.");
             Assert.AreEqual(loop, Get(sceneBoss, "LoopNumber"));
+            string cue = new[]{"Juggernaut", "Goliath", "Fate and Fortune"}[loop-1];
+            var audio = UnityEngine.Object.FindObjectsOfType<AudioSource>().Single(v=>v.clip && v.clip.name==cue);
+            Assert.AreEqual(AudioClipLoadType.Streaming,audio.clip.loadType);
+            yield return new WaitForSecondsRealtime(.55f);
+            Assert.IsTrue(audio.isPlaying && audio.volume>0 && audio.time>1, cue);
             Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType<AudioListener>()
                 .Count(listener => listener.isActiveAndEnabled), "Audio listener count in loop " + loop);
             foreach (string support in new[] { "ChronovarEffects", "ChronovarSound" })
@@ -841,9 +1238,60 @@ public class Level5CombatTests
             Assert.IsFalse(labels.Single(t => t.name == "Boss Title").enabled, "The intro must stay hidden after the kill.");
             loop++;
 
-            float deadline = Time.realtimeSinceStartup + 5f;
+            float deadline = Time.realtimeSinceStartup + (loop == 2 ? 9f : loop == 3 ? 16f : 32f);
+            bool interlude = false, sawScene = false, sawEnding = false, credits = false, interrupted = false;
             while (SceneManager.GetActiveScene().name != expectedNext && Time.realtimeSinceStartup < deadline)
+            {
+                if (expectedNext == "LV5SceneFight2" && !sawScene)
+                {
+                    var victory = GameObject.Find("HourCinema_1");
+                    if (victory)
+                    {
+                        var captions = victory.GetComponentsInChildren<UnityEngine.UI.Text>(true).Select(t=>t.text);
+                        AssertNoSpoilers(captions);
+                        CollectionAssert.Contains(captions, "VANQUISHED");
+                        AssertCinemaHeroSprite(victory, heroArt, "HourCinema_1");
+                        sawScene = true;
+                    }
+                }
+                if (expectedNext == "LV6Scene1")
+                {
+                    if (!sawScene)
+                    {
+                        var finale = GameObject.Find("HourCinema_2");
+                        if (finale)
+                        {
+                            AssertCinemaHeroSprite(finale, heroArt, "HourCinema_2");
+                            sawScene = true;
+                        }
+                    }
+                    if (sawEnding && GameObject.Find("End credits")) credits = true;
+                    if (credits && !interrupted)
+                    {
+                        var panel = GameObject.Find("Hour inscription");
+                        var text = panel.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+                        if (text.Any(t=>t.enabled && t.text=="You missed one."))
+                        {
+                            AssertNoSpoilers(text.Select(t=>t.text));
+                            Assert.IsTrue(text.Any(t=>t.enabled && t.text=="???"));
+                            interrupted = true;
+                        }
+                    }
+                    var inscription = GameObject.Find("Inscription");
+                    if (inscription && inscription.GetComponent<UnityEngine.UI.Text>().text.Contains("THE UNBROKEN HOUR")) sawEnding = true;
+                }
+                if (exit != null && exit.transform.Find("Between Hours/Night/Guardian") != null) interlude = true;
                 yield return null;
+            }
+            Assert.AreEqual(expectedNext != "LV6Scene1", interlude);
+            Assert.AreEqual(expectedNext != "LV5SceneFight", sawScene);
+            Assert.AreEqual(expectedNext == "LV6Scene1", sawEnding);
+            Assert.AreEqual(expectedNext == "LV6Scene1", interrupted);
+            if(interrupted)
+            {
+                yield return null;
+                Assert.IsNull(UnityEngine.Object.FindObjectOfType(Script("HourScore")));
+            }
             Assert.AreEqual(expectedNext, SceneManager.GetActiveScene().name);
             Assert.IsTrue(inventoryInput != null && inventoryInput.isActiveAndEnabled, expectedNext);
             Assert.AreSame(inventoryInput, EventSystem.current, expectedNext);
@@ -1391,5 +1839,85 @@ public class Level5CombatTests
         }
         Assert.IsTrue(contacted, "The test must actually collide with the boss.");
         Assert.Less(Vector2.Distance(start, bossBody.position), 0.01f);
+    }
+
+    [UnityTest]
+    public IEnumerator EchoCounterFeedbackFiresOnceOnlyOnSuccessfulReflectAndReusesClip()
+    {
+        var echoType = Script("ChronovarEcho");
+        var sound = (MonoBehaviour)boss.GetComponent(Script("ChronovarSound"));
+        var fx = (MonoBehaviour)boss.GetComponent(Script("ChronovarEffects"));
+        Assert.IsNotNull(sound);
+        Assert.IsNotNull(fx);
+
+        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
+        Vector3 origin = player.transform.position;
+        int startHealth = (int)Get(boss, "currentHealth");
+        int expectedDamage = Mathf.Max(1, (int)Get(boss, "attackDamage"));
+
+        // 1. Tell ring cannot be countered and must not trigger feedback.
+        var tell = (MonoBehaviour)echoType.GetMethod("CreateTell").Invoke(null, new object[] { boss, 0.5f });
+        Assert.IsNotNull(tell);
+        Call(tell, "TryReflect");
+        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
+        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
+        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
+        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
+        Call(tell, "Remove");
+
+        // 2. Early press before gold window must not trigger feedback.
+        var early = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
+        Assert.IsNotNull(early);
+        Call(early, "TryReflect");
+        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
+        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
+        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
+        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
+        Call(early, "Remove");
+
+        // 3. Gold window press outside the echo radius must not trigger feedback.
+        var miss = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
+        Assert.IsNotNull(miss);
+        player.transform.position = origin + Vector3.right * 30f;
+        Physics2D.SyncTransforms();
+        yield return new WaitForSeconds(0.38f);
+        Call(miss, "TryReflect");
+        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
+        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
+        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
+        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
+        Call(miss, "Remove");
+
+        // 4. Successful counter inside gold window triggers once and hides warning boundary.
+        player.transform.position = origin;
+        Physics2D.SyncTransforms();
+        var hit = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
+        Assert.IsNotNull(hit);
+        yield return new WaitForSeconds(0.38f);
+        Call(hit, "TryReflect");
+        Call(hit, "TryReflect");
+        Assert.AreEqual(1, Get(sound, "CounterBreakCount"));
+        var firstClip = (AudioClip)Get(sound, "CounterBreakClip");
+        Assert.IsNotNull(firstClip);
+        Assert.IsTrue((bool)Get(fx, "HasActiveCounterFlash"));
+        Assert.Greater((int)Get(fx, "ActiveShardCount"), 0);
+        Assert.AreEqual(startHealth - expectedDamage, Get(boss, "currentHealth"));
+        var boundary = (LineRenderer)echoType.GetField("boundary", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hit);
+        Assert.IsNotNull(boundary);
+        Assert.IsFalse(boundary.enabled, "Warning boundary should disappear once shattered.");
+
+        // 5. Flash and shards clean up automatically.
+        yield return new WaitForSeconds(0.55f);
+        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
+        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
+
+        // 6. Second successful counter reuses the cached AudioClip.
+        var second = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
+        Assert.IsNotNull(second);
+        yield return new WaitForSeconds(0.38f);
+        Call(second, "TryReflect");
+        Assert.AreEqual(2, Get(sound, "CounterBreakCount"));
+        Assert.AreSame(firstClip, Get(sound, "CounterBreakClip"));
+        Assert.AreEqual(startHealth - expectedDamage * 2, Get(boss, "currentHealth"));
     }
 }

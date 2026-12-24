@@ -46,7 +46,9 @@ public static class Level5RegressionRunner
             if (combat == null) return;
             string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "../Documentation/TestResults"));
             Directory.CreateDirectory(directory);
-            string path = Path.Combine(directory, "level5-latest.xml");
+            int total = combat.PassCount + combat.FailCount + combat.SkipCount + combat.InconclusiveCount;
+            string path = Path.Combine(directory, total == combat.Test.TestCaseCount
+                ? "level5-latest.xml" : "level5-focused.xml");
             using (XmlWriter writer = XmlWriter.Create(path, new XmlWriterSettings { Indent = true }))
                 combat.ToXml().WriteTo(writer);
             Debug.Log(string.Format("Level 5 regression results: {0} passed, {1} failed, {2} skipped. Saved to {3}",
@@ -55,7 +57,7 @@ public static class Level5RegressionRunner
 
         private static ITestResultAdaptor FindCombatResults(ITestResultAdaptor result)
         {
-            if (result.FullName == "Level5CombatTests") return result;
+            if (result.Name == "EndlessHour.Level5.Tests.dll" || result.Name == "EndlessHour.Level5.Tests") return result;
             if (!result.HasChildren) return null;
             foreach (ITestResultAdaptor child in result.Children)
             {

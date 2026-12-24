@@ -14,7 +14,16 @@ public sealed class ChronovarArena : MonoBehaviour
     private readonly List<Vector3> positions = new List<Vector3>(2400);
     private readonly List<Color32> colors = new List<Color32>(2400);
     private readonly List<int> indices = new List<int>(3600);
-    private float age, clock, heat;
+    private float age, clock, heat, ruin;
+    private readonly BoxCollider2D[] bridges = new BoxCollider2D[2];
+    private readonly SpriteRenderer[] trail = new SpriteRenderer[5];
+    private readonly bool[] playerStamp = new bool[5];
+    private readonly float[] born = new float[5];
+    private int cursor;
+    private float nextStamp;
+    private Vector3 previous;
+    private SpriteRenderer hero;
+    private Atreus5 actor;
     public bool ManualZoom { get; set; }
 
     public void Initialize(Chronovar owner, Camera camera, Vector2 center)
@@ -36,6 +45,35 @@ public sealed class ChronovarArena : MonoBehaviour
         material = new Material(Shader.Find("Sprites/Default"));
         renderer.sharedMaterial = material;
         renderer.sortingOrder = 1;
+        Color grade = boss.LoopNumber == 1 ? new Color(1,.62f,.28f) :
+            boss.LoopNumber == 2 ? new Color(.17f,.68f,1) : new Color(.67f,.12f,.95f);
+        foreach (var art in FindObjectsOfType<SpriteRenderer>())
+            if (art.name.StartsWith("LV5S")) art.color *= Color.Lerp(Color.white, grade, .24f);
+        previous = boss.transform.position;
+        if (!boss.player) return;
+        hero = boss.player.GetComponentInChildren<SpriteRenderer>();
+        actor = boss.player.GetComponent<Atreus5>();
+        if (boss.LoopNumber < 2) return;
+        if (!actor) return;
+        // Keep the one-way ledges out of the dragon's floor and wall sweeps.
+        int ledge = LayerMask.NameToLayer("Ignore Raycast");
+        actor.whatIsGround |= 1 << ledge;
+        for (int i=0; i<2; i++)
+        {
+            float x = Mathf.Lerp(actor.transform.position.x, boss.transform.position.x, i==0 ? .28f : .72f);
+            var floor = Physics2D.Raycast(new Vector2(x, actor.transform.position.y + 4), Vector2.down, 30, boss.groundLayer);
+            if (!floor.collider) continue;
+            var go = new GameObject("Fractured bridge " + i);
+            go.layer = ledge;
+            go.transform.position = floor.point + Vector2.up * 2.25f;
+            var col = bridges[i] = go.AddComponent<BoxCollider2D>();
+            col.size = new Vector2(4.4f, .18f);
+            col.usedByEffector = true;
+            var surface = go.AddComponent<PlatformEffector2D>();
+            surface.useOneWay = true;
+            surface.surfaceArc = 150;
+            Physics2D.IgnoreCollision(col, boss.GetComponent<Collider2D>());
+        }
     }
 
     public float FrameSize(float requested)
@@ -45,6 +83,8 @@ public sealed class ChronovarArena : MonoBehaviour
         float width = (Mathf.Abs(gap.x) + 10f) / (2f * Mathf.Max(lens.aspect, 0.1f));
         float height = Mathf.Abs(gap.y) * 0.5f + 5.5f;
         float size = Mathf.Clamp(Mathf.Max(width, height), 7.4f, 9f);
+        if (boss.isDead) return 6.1f;
+        if (boss.isAttacking && width < 6 && height < 6.5f) size -= .65f;
         return Mathf.SmoothStep(6.7f, size, age / 1.65f);
     }
 
@@ -76,7 +116,12 @@ public sealed class ChronovarArena : MonoBehaviour
         Color horizon = Color.Lerp(new Color(1f, 0.39f, 0.05f), new Color(0.76f, 0.19f, 1f), heat);
         horizon.a = 0.09f + 0.08f * heat + 0.018f * Mathf.Sin(clock * 2f);
         Glow(Vector2.down * halfHeight, halfWidth * 1.5f, halfHeight * 1.3f, horizon);
-        DrawClock(new Vector2(3.5f, 2.8f) - travel * 0.22f, backwards);
+        Vector2 dial = new Vector2(3.5f, 2.8f) - travel * 0.22f;
+        float damage = 1f - (float)boss.currentHealth / Mathf.Max(1,boss.maxHealth);
+        ruin = damage <= 0 ? 0 : Mathf.MoveTowards(ruin, damage, Time.deltaTime * .65f);
+        DrawClock(dial, backwards);
+        DrawBreaks(dial);
+        UpdateTrails();
 
         // Fixed seeds give every mote a continuous reversible path without touching gameplay RNG.
         int count = 56 + (int)(heat * 32);
@@ -99,6 +144,78 @@ public sealed class ChronovarArena : MonoBehaviour
         mesh.SetTriangles(indices, 0);
     }
 
+    private void UpdateTrails()
+    {
+        bool fast = boss.isAttacking && (boss.transform.position - previous).sqrMagnitude >
+            36 * Time.deltaTime * Time.deltaTime;
+        previous = boss.transform.position;
+        if (Time.time >= nextStamp && (fast || (hero && actor && actor.IsDodging && !actor.isAttacking)))
+        {
+            var source = fast ? boss.spriteRenderer : hero;
+            if (source)
+            {
+                nextStamp = Time.time + .052f;
+                var s = trail[cursor];
+                if (!s) s = trail[cursor] = new GameObject("Time trail").AddComponent<SpriteRenderer>();
+                s.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
+                s.transform.localScale = source.transform.lossyScale;
+                s.sprite = source.sprite;
+                s.flipX = source.flipX;
+                s.sortingLayerID = source.sortingLayerID;
+                s.sortingOrder = source.sortingOrder - 1;
+                born[cursor] = Time.time;
+                playerStamp[cursor] = !fast;
+                cursor = (cursor + 1) % trail.Length;
+            }
+        }
+        for (int i=0; i<trail.Length; i++)
+        {
+            if (!trail[i]) continue;
+            float alpha = Mathf.Clamp01(1 - (Time.time - born[i]) / (playerStamp[i] ? .14f : .25f));
+            trail[i].enabled = alpha > 0;
+            trail[i].color = new Color(.52f,.78f,1,alpha * (playerStamp[i] ? .20f : .38f));
+        }
+    }
+
+    private void DrawBreaks(Vector2 dial)
+    {
+        Color light = Color.Lerp(new Color(1,.62f,.2f,.62f),new Color(.78f,.55f,1,.85f), heat);
+        for (int i=0; i<boss.LoopNumber+3; i++)
+        {
+            var direction = Direction(i*2.4f);
+            Vector2 p = dial + direction * 3.7f;
+            float length = ruin * 11 + boss.LoopNumber-1;
+            for (int j=0; j<length; j++)
+            {
+                Vector2 step = direction*.76f + Vector2.Perpendicular(direction) * Mathf.Sin(i+4*j)*.43f;
+                Vector2 q = p + step*Mathf.Clamp01(length-j);
+                Line(p,q,.085f,new Color(.09f,.02f,.12f,.85f));
+                Line(p,q,.026f,light);
+                if (j%3==2) Line(q,q+Vector2.Perpendicular(step)*.62f,.025f,light);
+                p=q;
+            }
+        }
+        for (int i=0; i<bridges.Length; i++)
+        {
+            var bridge=bridges[i];
+            if (!bridge) continue;
+            float threshold = i==0 ? .4f : .65f;
+            float collapse = Mathf.Max(0,ruin-threshold)*10;
+            bridge.enabled = collapse <= 0;
+            var middle=(Vector2)(bridge.transform.position - transform.position);
+            for (int j=0;j<8;j++)
+            {
+                float fall = collapse * collapse * (2+j%3);
+                Vector2 p = middle + new Vector2((j-3.5f)*.55f,-fall);
+                var d = Direction(collapse * (j-3.5f)) * .267f;
+                Line(p-d,p+d,.26f,new Color(.17f,.08f,.22f));
+                var edge = ruin > threshold-.1f ? new Color(1,.25f,.08f) : new Color(1,.78f,.4f);
+                Line(p-d+Vector2.up*.09f,p+d+Vector2.up*.09f,.06f,edge);
+                if (j%2==0) Glow(p,.4f,.45f,light);
+            }
+        }
+    }
+
     private void DrawClock(Vector2 center, bool backwards)
     {
         Color brass = new Color(1f, 0.75f, 0.38f, backwards ? 0.48f : 0.17f + heat * 0.08f);
@@ -109,7 +226,8 @@ public sealed class ChronovarArena : MonoBehaviour
             float fracture = (boss.LoopNumber - 1) * 0.13f;
             float drift = fracture * Mathf.Sin(i / 5 * 2f + clock * 0.52f);
             Vector2 d = Direction(i * angle);
-            Vector2 pivot = center + Direction(i / 5 * 5 * angle) * drift;
+            float burst = Mathf.SmoothStep(0, 1, (ruin - .65f)/.23f);
+            Vector2 pivot = center + Direction(i / 5 * 5 * angle) * (drift + burst * (1 + i/5%4)*.65f);
             Line(pivot + d * 3.75f, pivot + Direction((i + 1) * angle) * 3.75f, 0.032f, brass);
             Line(pivot + d * 3.66f, pivot + d * (i % 5 == 0 ? 3.21f : 3.51f),
                 i % 5 == 0 ? 0.067f : 0.028f, brass);

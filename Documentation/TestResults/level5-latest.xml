@@ -1,280 +1,405 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<test-suite type="TestFixture" id="1094" name="Level5CombatTests" fullname="Level5CombatTests" classname="Level5CombatTests" runstate="Runnable" testcasecount="59" result="Passed" start-time="2026-12-18 12:32:56Z" end-time="2026-12-18 12:34:12Z" duration="75.192794" total="59" passed="59" failed="0" inconclusive="0" skipped="0" asserts="0">
-  <properties />
-  <test-case id="1124" name="ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" fullname="Level5CombatTests.ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" methodname="ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" classname="Level5CombatTests" runstate="Runnable" seed="1261660681" result="Passed" start-time="2026-12-18 12:32:56Z" end-time="2026-12-18 12:32:57Z" duration="0.071893" asserts="0">
+<test-suite type="Assembly" id="1172" name="EndlessHour.Level5.Tests.dll" fullname="D:/CS/Y2S/GameDev/Gaming/Endless-Hour/Library/ScriptAssemblies/EndlessHour.Level5.Tests.dll" runstate="Runnable" testcasecount="79" result="Passed" start-time="2026-12-20 13:56:04Z" end-time="2026-12-20 13:58:41Z" duration="156.695339" total="79" passed="79" failed="0" inconclusive="0" skipped="0" asserts="0">
+  <properties>
+    <property name="_PID" value="30808" />
+    <property name="_APPDOMAIN" value="Unity Child Domain" />
+    <property name="platform" value="PlayMode" />
+  </properties>
+  <test-suite type="TestFixture" id="1088" name="ChronovarArenaTests" fullname="ChronovarArenaTests" classname="ChronovarArenaTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-20 13:56:04Z" end-time="2026-12-20 13:56:13Z" duration="9.121432" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties />
-  </test-case>
-  <test-case id="1139" name="AirborneDiveTargetStillImpactsItsGroundWarning" fullname="Level5CombatTests.AirborneDiveTargetStillImpactsItsGroundWarning" methodname="AirborneDiveTargetStillImpactsItsGroundWarning" classname="Level5CombatTests" runstate="Runnable" seed="2032029981" result="Passed" start-time="2026-12-18 12:32:57Z" end-time="2026-12-18 12:32:59Z" duration="2.527916" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1112" name="BiteIsAnAvailableFrameTimedPhaseOneAttack" fullname="Level5CombatTests.BiteIsAnAvailableFrameTimedPhaseOneAttack" methodname="BiteIsAnAvailableFrameTimedPhaseOneAttack" classname="Level5CombatTests" runstate="Runnable" seed="1305731047" result="Passed" start-time="2026-12-18 12:32:59Z" end-time="2026-12-18 12:33:00Z" duration="1.278032" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1138" name="BossBreathSensorCannotReceiveSwordDamage" fullname="Level5CombatTests.BossBreathSensorCannotReceiveSwordDamage" methodname="BossBreathSensorCannotReceiveSwordDamage" classname="Level5CombatTests" runstate="Runnable" seed="271590905" result="Passed" start-time="2026-12-18 12:33:00Z" end-time="2026-12-18 12:33:00Z" duration="0.072609" asserts="0">
+    <test-case id="1091" name="LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" fullname="ChronovarArenaTests.LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" methodname="LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" classname="ChronovarArenaTests" runstate="Runnable" seed="1441702959" result="Passed" start-time="2026-12-20 13:56:04Z" end-time="2026-12-20 13:56:08Z" duration="3.894278" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1089" name="PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" fullname="ChronovarArenaTests.PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" methodname="PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" classname="ChronovarArenaTests" runstate="Runnable" seed="1631809424" result="Passed" start-time="2026-12-20 13:56:08Z" end-time="2026-12-20 13:56:11Z" duration="3.484615" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1090" name="StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" fullname="ChronovarArenaTests.StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" methodname="StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" classname="ChronovarArenaTests" runstate="Runnable" seed="1825933123" result="Passed" start-time="2026-12-20 13:56:11Z" end-time="2026-12-20 13:56:13Z" duration="1.731104" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1092" name="ChronovarComboTests" fullname="ChronovarComboTests" classname="ChronovarComboTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-20 13:56:13Z" end-time="2026-12-20 13:56:25Z" duration="12.324289" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties />
-  </test-case>
-  <test-case id="1123" name="BossDeathCleansWarningsAndProjectiles" fullname="Level5CombatTests.BossDeathCleansWarningsAndProjectiles" methodname="BossDeathCleansWarningsAndProjectiles" classname="Level5CombatTests" runstate="Runnable" seed="1265849129" result="Passed" start-time="2026-12-18 12:33:00Z" end-time="2026-12-18 12:33:01Z" duration="0.081495" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1150" name="BreathVisualMatchesDamageAndRemainsUntilRecovery" fullname="Level5CombatTests.BreathVisualMatchesDamageAndRemainsUntilRecovery" methodname="BreathVisualMatchesDamageAndRemainsUntilRecovery" classname="Level5CombatTests" runstate="Runnable" seed="748693682" result="Passed" start-time="2026-12-18 12:33:01Z" end-time="2026-12-18 12:33:03Z" duration="2.384917" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1148" name="CampaignInventoryFitsAboveCombatHud" fullname="Level5CombatTests.CampaignInventoryFitsAboveCombatHud" methodname="CampaignInventoryFitsAboveCombatHud" classname="Level5CombatTests" runstate="Runnable" seed="767912919" result="Passed" start-time="2026-12-18 12:33:03Z" end-time="2026-12-18 12:33:05Z" duration="1.802726" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1147" name="CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" fullname="Level5CombatTests.CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" methodname="CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" classname="Level5CombatTests" runstate="Runnable" seed="898172067" result="Passed" start-time="2026-12-18 12:33:05Z" end-time="2026-12-18 12:33:07Z" duration="1.894432" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1127" name="ChronovarIdleSourceFramesKeepStablePaintedBounds" fullname="Level5CombatTests.ChronovarIdleSourceFramesKeepStablePaintedBounds" methodname="ChronovarIdleSourceFramesKeepStablePaintedBounds" classname="Level5CombatTests" runstate="Runnable" seed="626798545" result="Passed" start-time="2026-12-18 12:33:07Z" end-time="2026-12-18 12:33:07Z" duration="0.088377" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1103" name="DamageCannotHealOrReduceHealthBelowZero" fullname="Level5CombatTests.DamageCannotHealOrReduceHealthBelowZero" methodname="DamageCannotHealOrReduceHealthBelowZero" classname="Level5CombatTests" runstate="Runnable" seed="1006642444" result="Passed" start-time="2026-12-18 12:33:07Z" end-time="2026-12-18 12:33:07Z" duration="0.081515" asserts="0">
+    <test-case id="1097" name="CancelAttacksAndPhaseChangeDestroyEchoesAndTells" fullname="ChronovarComboTests.CancelAttacksAndPhaseChangeDestroyEchoesAndTells" methodname="CancelAttacksAndPhaseChangeDestroyEchoesAndTells" classname="ChronovarComboTests" runstate="Runnable" seed="1433529905" result="Passed" start-time="2026-12-20 13:56:13Z" end-time="2026-12-20 13:56:14Z" duration="1.044820" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1099" name="DeadBossRemovesItsEcho" fullname="ChronovarComboTests.DeadBossRemovesItsEcho" methodname="DeadBossRemovesItsEcho" classname="ChronovarComboTests" runstate="Runnable" seed="420200025" result="Passed" start-time="2026-12-20 13:56:14Z" end-time="2026-12-20 13:56:15Z" duration="0.453063" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1098" name="EchoFreezesWhileTimeIsPaused" fullname="ChronovarComboTests.EchoFreezesWhileTimeIsPaused" methodname="EchoFreezesWhileTimeIsPaused" classname="ChronovarComboTests" runstate="Runnable" seed="606175645" result="Passed" start-time="2026-12-20 13:56:15Z" end-time="2026-12-20 13:56:16Z" duration="1.834600" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1094" name="EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" fullname="ChronovarComboTests.EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" methodname="EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" classname="ChronovarComboTests" runstate="Runnable" seed="767675701" result="Passed" start-time="2026-12-20 13:56:16Z" end-time="2026-12-20 13:56:18Z" duration="1.432037" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1096" name="EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" fullname="ChronovarComboTests.EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" methodname="EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" classname="ChronovarComboTests" runstate="Runnable" seed="2137133822" result="Passed" start-time="2026-12-20 13:56:18Z" end-time="2026-12-20 13:56:19Z" duration="1.130501" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1095" name="GoldCounterReflectsOnceAndEarlyPressCommits" fullname="ChronovarComboTests.GoldCounterReflectsOnceAndEarlyPressCommits" methodname="GoldCounterReflectsOnceAndEarlyPressCommits" classname="ChronovarComboTests" runstate="Runnable" seed="1437587087" result="Passed" start-time="2026-12-20 13:56:19Z" end-time="2026-12-20 13:56:20Z" duration="1.373439" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1093" name="SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" fullname="ChronovarComboTests.SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" methodname="SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" classname="ChronovarComboTests" runstate="Runnable" seed="332139865" result="Passed" start-time="2026-12-20 13:56:20Z" end-time="2026-12-20 13:56:25Z" duration="5.052504" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1100" name="HitStopTests" fullname="HitStopTests" classname="HitStopTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-20 13:56:25Z" end-time="2026-12-20 13:56:27Z" duration="1.121865" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties />
-  </test-case>
-  <test-case id="1144" name="DamageFlickerKeepsPlayerRenderedAndRestoresColor" fullname="Level5CombatTests.DamageFlickerKeepsPlayerRenderedAndRestoresColor" methodname="DamageFlickerKeepsPlayerRenderedAndRestoresColor" classname="Level5CombatTests" runstate="Runnable" seed="1435616973" result="Passed" start-time="2026-12-18 12:33:07Z" end-time="2026-12-18 12:33:08Z" duration="1.683285" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1114" name="DeathCancelsAnAttackBeforeItCanHit" fullname="Level5CombatTests.DeathCancelsAnAttackBeforeItCanHit" methodname="DeathCancelsAnAttackBeforeItCanHit" classname="Level5CombatTests" runstate="Runnable" seed="1317334558" result="Passed" start-time="2026-12-18 12:33:08Z" end-time="2026-12-18 12:33:10Z" duration="1.172703" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1145" name="DeathOwnsVisualScaleAndDoesNotRestartAttacks" fullname="Level5CombatTests.DeathOwnsVisualScaleAndDoesNotRestartAttacks" methodname="DeathOwnsVisualScaleAndDoesNotRestartAttacks" classname="Level5CombatTests" runstate="Runnable" seed="980939877" result="Passed" start-time="2026-12-18 12:33:10Z" end-time="2026-12-18 12:33:10Z" duration="0.571603" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1134" name="DisablingHitStopRestoresTimeImmediately" fullname="Level5CombatTests.DisablingHitStopRestoresTimeImmediately" methodname="DisablingHitStopRestoresTimeImmediately" classname="Level5CombatTests" runstate="Runnable" seed="891413653" result="Passed" start-time="2026-12-18 12:33:10Z" end-time="2026-12-18 12:33:10Z" duration="0.072087" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1143" name="DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" fullname="Level5CombatTests.DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" methodname="DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" classname="Level5CombatTests" runstate="Runnable" seed="1474801327" result="Passed" start-time="2026-12-18 12:33:10Z" end-time="2026-12-18 12:33:11Z" duration="0.852226" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1118" name="DistantPlayerDoesNotTriggerStationaryMeleeAttacks" fullname="Level5CombatTests.DistantPlayerDoesNotTriggerStationaryMeleeAttacks" methodname="DistantPlayerDoesNotTriggerStationaryMeleeAttacks" classname="Level5CombatTests" runstate="Runnable" seed="202590178" result="Passed" start-time="2026-12-18 12:33:11Z" end-time="2026-12-18 12:33:11Z" duration="0.069544" asserts="0">
+    <test-case id="1102" name="BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" fullname="HitStopTests.BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" methodname="BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" classname="HitStopTests" runstate="Runnable" seed="2102369871" result="Passed" start-time="2026-12-20 13:56:25Z" end-time="2026-12-20 13:56:26Z" duration="0.763335" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1101" name="SwordContactFreezesTheFightDuringAnAnimatedSwing" fullname="HitStopTests.SwordContactFreezesTheFightDuringAnAnimatedSwing" methodname="SwordContactFreezesTheFightDuringAnAnimatedSwing" classname="HitStopTests" runstate="Runnable" seed="1728745648" result="Passed" start-time="2026-12-20 13:56:26Z" end-time="2026-12-20 13:56:27Z" duration="0.356446" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1103" name="Level5CombatTests" fullname="Level5CombatTests" classname="Level5CombatTests" runstate="Runnable" testcasecount="66" result="Passed" start-time="2026-12-20 13:56:27Z" end-time="2026-12-20 13:58:40Z" duration="133.830002" total="66" passed="66" failed="0" inconclusive="0" skipped="0" asserts="0">
     <properties />
-  </test-case>
-  <test-case id="1119" name="DiveBombFinishesAndDealsImpactDamage" fullname="Level5CombatTests.DiveBombFinishesAndDealsImpactDamage" methodname="DiveBombFinishesAndDealsImpactDamage" classname="Level5CombatTests" runstate="Runnable" seed="1782199924" result="Passed" start-time="2026-12-18 12:33:11Z" end-time="2026-12-18 12:33:14Z" duration="2.895500" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1151" name="DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" fullname="Level5CombatTests.DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" methodname="DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" classname="Level5CombatTests" runstate="Runnable" seed="1729517632" result="Passed" start-time="2026-12-18 12:33:14Z" end-time="2026-12-18 12:33:15Z" duration="0.876431" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1101" name="DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" fullname="Level5CombatTests.DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" methodname="DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" classname="Level5CombatTests" runstate="Runnable" seed="495754652" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:15Z" duration="0.070458" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1125" name="EachPoseKeepsItsAuthoredBodyScaleAndAnchor" fullname="Level5CombatTests.EachPoseKeepsItsAuthoredBodyScaleAndAnchor" methodname="EachPoseKeepsItsAuthoredBodyScaleAndAnchor" classname="Level5CombatTests" runstate="Runnable" seed="1620946409" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:15Z" duration="0.081849" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1102" name="FacingPreservesPlayerScaleAndMirrorsCombatSockets" fullname="Level5CombatTests.FacingPreservesPlayerScaleAndMirrorsCombatSockets" methodname="FacingPreservesPlayerScaleAndMirrorsCombatSockets" classname="Level5CombatTests" runstate="Runnable" seed="1492283134" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:15Z" duration="0.064675" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1140" name="FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" fullname="Level5CombatTests.FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" methodname="FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" classname="Level5CombatTests" runstate="Runnable" seed="138522450" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:15Z" duration="0.064889" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1126" name="FlightJawTracksTheHeadAndMirrorsOnEveryFrame" fullname="Level5CombatTests.FlightJawTracksTheHeadAndMirrorsOnEveryFrame" methodname="FlightJawTracksTheHeadAndMirrorsOnEveryFrame" classname="Level5CombatTests" runstate="Runnable" seed="1523030173" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:15Z" duration="0.070954" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1135" name="GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" fullname="Level5CombatTests.GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" methodname="GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" classname="Level5CombatTests" runstate="Runnable" seed="1371707015" result="Passed" start-time="2026-12-18 12:33:15Z" end-time="2026-12-18 12:33:20Z" duration="4.593033" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1104" name="HealthThresholdsAdvanceWithoutRegressing" fullname="Level5CombatTests.HealthThresholdsAdvanceWithoutRegressing" methodname="HealthThresholdsAdvanceWithoutRegressing" classname="Level5CombatTests" runstate="Runnable" seed="1215336195" result="Passed" start-time="2026-12-18 12:33:20Z" end-time="2026-12-18 12:33:20Z" duration="0.068789" asserts="0">
-    <properties />
-    <output><![CDATA[Entered Chronovar Phase 3
+    <test-case id="1133" name="ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" fullname="Level5CombatTests.ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" methodname="ActiveBossSpritesHaveOneImportScaleAndAttacksDoNotLoop" classname="Level5CombatTests" runstate="Runnable" seed="419255147" result="Passed" start-time="2026-12-20 13:56:27Z" end-time="2026-12-20 13:56:27Z" duration="0.072853" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1155" name="AirborneDiveTargetStillImpactsItsGroundWarning" fullname="Level5CombatTests.AirborneDiveTargetStillImpactsItsGroundWarning" methodname="AirborneDiveTargetStillImpactsItsGroundWarning" classname="Level5CombatTests" runstate="Runnable" seed="1915876356" result="Passed" start-time="2026-12-20 13:56:27Z" end-time="2026-12-20 13:56:29Z" duration="2.523167" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1121" name="BiteIsAnAvailableFrameTimedPhaseOneAttack" fullname="Level5CombatTests.BiteIsAnAvailableFrameTimedPhaseOneAttack" methodname="BiteIsAnAvailableFrameTimedPhaseOneAttack" classname="Level5CombatTests" runstate="Runnable" seed="666225514" result="Passed" start-time="2026-12-20 13:56:29Z" end-time="2026-12-20 13:56:30Z" duration="1.277146" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1154" name="BossBreathSensorCannotReceiveSwordDamage" fullname="Level5CombatTests.BossBreathSensorCannotReceiveSwordDamage" methodname="BossBreathSensorCannotReceiveSwordDamage" classname="Level5CombatTests" runstate="Runnable" seed="1268632983" result="Passed" start-time="2026-12-20 13:56:30Z" end-time="2026-12-20 13:56:31Z" duration="0.072983" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1132" name="BossDeathCleansWarningsAndProjectiles" fullname="Level5CombatTests.BossDeathCleansWarningsAndProjectiles" methodname="BossDeathCleansWarningsAndProjectiles" classname="Level5CombatTests" runstate="Runnable" seed="1949153633" result="Passed" start-time="2026-12-20 13:56:31Z" end-time="2026-12-20 13:56:31Z" duration="0.069794" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1147" name="BreakingBridgesAndDeathClockRestoreOnRetry" fullname="Level5CombatTests.BreakingBridgesAndDeathClockRestoreOnRetry" methodname="BreakingBridgesAndDeathClockRestoreOnRetry" classname="Level5CombatTests" runstate="Runnable" seed="305995420" result="Passed" start-time="2026-12-20 13:56:31Z" end-time="2026-12-20 13:56:34Z" duration="3.080946" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1166" name="BreathVisualMatchesDamageAndRemainsUntilRecovery" fullname="Level5CombatTests.BreathVisualMatchesDamageAndRemainsUntilRecovery" methodname="BreathVisualMatchesDamageAndRemainsUntilRecovery" classname="Level5CombatTests" runstate="Runnable" seed="1424893794" result="Passed" start-time="2026-12-20 13:56:34Z" end-time="2026-12-20 13:56:36Z" duration="2.372906" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1164" name="CampaignInventoryFitsAboveCombatHud" fullname="Level5CombatTests.CampaignInventoryFitsAboveCombatHud" methodname="CampaignInventoryFitsAboveCombatHud" classname="Level5CombatTests" runstate="Runnable" seed="1744202391" result="Passed" start-time="2026-12-20 13:56:36Z" end-time="2026-12-20 13:56:37Z" duration="0.736375" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1163" name="CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" fullname="Level5CombatTests.CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" methodname="CampaignReloadKeepsOneInputSystemWithoutRegistrationWarnings" classname="Level5CombatTests" runstate="Runnable" seed="236871630" result="Passed" start-time="2026-12-20 13:56:37Z" end-time="2026-12-20 13:56:38Z" duration="0.919462" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1136" name="ChronovarIdleSourceFramesKeepStablePaintedBounds" fullname="Level5CombatTests.ChronovarIdleSourceFramesKeepStablePaintedBounds" methodname="ChronovarIdleSourceFramesKeepStablePaintedBounds" classname="Level5CombatTests" runstate="Runnable" seed="1026269346" result="Passed" start-time="2026-12-20 13:56:38Z" end-time="2026-12-20 13:56:38Z" duration="0.080036" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1112" name="DamageCannotHealOrReduceHealthBelowZero" fullname="Level5CombatTests.DamageCannotHealOrReduceHealthBelowZero" methodname="DamageCannotHealOrReduceHealthBelowZero" classname="Level5CombatTests" runstate="Runnable" seed="524321375" result="Passed" start-time="2026-12-20 13:56:38Z" end-time="2026-12-20 13:56:38Z" duration="0.065569" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1160" name="DamageFlickerKeepsPlayerRenderedAndRestoresColor" fullname="Level5CombatTests.DamageFlickerKeepsPlayerRenderedAndRestoresColor" methodname="DamageFlickerKeepsPlayerRenderedAndRestoresColor" classname="Level5CombatTests" runstate="Runnable" seed="1510906981" result="Passed" start-time="2026-12-20 13:56:38Z" end-time="2026-12-20 13:56:40Z" duration="1.675453" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1123" name="DeathCancelsAnAttackBeforeItCanHit" fullname="Level5CombatTests.DeathCancelsAnAttackBeforeItCanHit" methodname="DeathCancelsAnAttackBeforeItCanHit" classname="Level5CombatTests" runstate="Runnable" seed="885102439" result="Passed" start-time="2026-12-20 13:56:40Z" end-time="2026-12-20 13:56:41Z" duration="1.173464" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1161" name="DeathOwnsVisualScaleAndDoesNotRestartAttacks" fullname="Level5CombatTests.DeathOwnsVisualScaleAndDoesNotRestartAttacks" methodname="DeathOwnsVisualScaleAndDoesNotRestartAttacks" classname="Level5CombatTests" runstate="Runnable" seed="607803190" result="Passed" start-time="2026-12-20 13:56:41Z" end-time="2026-12-20 13:56:41Z" duration="0.575013" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1150" name="DisablingHitStopRestoresTimeImmediately" fullname="Level5CombatTests.DisablingHitStopRestoresTimeImmediately" methodname="DisablingHitStopRestoresTimeImmediately" classname="Level5CombatTests" runstate="Runnable" seed="1468619221" result="Passed" start-time="2026-12-20 13:56:41Z" end-time="2026-12-20 13:56:41Z" duration="0.080166" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1159" name="DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" fullname="Level5CombatTests.DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" methodname="DisablingPlayerCancelsArmedSwordAndAllowsFreshAttack" classname="Level5CombatTests" runstate="Runnable" seed="180270352" result="Passed" start-time="2026-12-20 13:56:41Z" end-time="2026-12-20 13:56:42Z" duration="0.853629" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1127" name="DistantPlayerDoesNotTriggerStationaryMeleeAttacks" fullname="Level5CombatTests.DistantPlayerDoesNotTriggerStationaryMeleeAttacks" methodname="DistantPlayerDoesNotTriggerStationaryMeleeAttacks" classname="Level5CombatTests" runstate="Runnable" seed="463171274" result="Passed" start-time="2026-12-20 13:56:42Z" end-time="2026-12-20 13:56:42Z" duration="0.070347" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1128" name="DiveBombFinishesAndDealsImpactDamage" fullname="Level5CombatTests.DiveBombFinishesAndDealsImpactDamage" methodname="DiveBombFinishesAndDealsImpactDamage" classname="Level5CombatTests" runstate="Runnable" seed="1641806723" result="Passed" start-time="2026-12-20 13:56:42Z" end-time="2026-12-20 13:56:45Z" duration="2.923624" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1167" name="DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" fullname="Level5CombatTests.DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" methodname="DownwardBreathTipStopsAtTheFloorInsteadOfPassingThroughIt" classname="Level5CombatTests" runstate="Runnable" seed="2107682522" result="Passed" start-time="2026-12-20 13:56:45Z" end-time="2026-12-20 13:56:46Z" duration="0.876220" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1110" name="DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" fullname="Level5CombatTests.DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" methodname="DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects" classname="Level5CombatTests" runstate="Runnable" seed="600403464" result="Passed" start-time="2026-12-20 13:56:46Z" end-time="2026-12-20 13:56:46Z" duration="0.064467" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1134" name="EachPoseKeepsItsAuthoredBodyScaleAndAnchor" fullname="Level5CombatTests.EachPoseKeepsItsAuthoredBodyScaleAndAnchor" methodname="EachPoseKeepsItsAuthoredBodyScaleAndAnchor" classname="Level5CombatTests" runstate="Runnable" seed="177973681" result="Passed" start-time="2026-12-20 13:56:46Z" end-time="2026-12-20 13:56:46Z" duration="0.084007" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1111" name="FacingPreservesPlayerScaleAndMirrorsCombatSockets" fullname="Level5CombatTests.FacingPreservesPlayerScaleAndMirrorsCombatSockets" methodname="FacingPreservesPlayerScaleAndMirrorsCombatSockets" classname="Level5CombatTests" runstate="Runnable" seed="1000712718" result="Passed" start-time="2026-12-20 13:56:46Z" end-time="2026-12-20 13:56:46Z" duration="0.070909" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1142" name="FinalLoopShattersOnceThenReleasesTheBoss" fullname="Level5CombatTests.FinalLoopShattersOnceThenReleasesTheBoss" methodname="FinalLoopShattersOnceThenReleasesTheBoss" classname="Level5CombatTests" runstate="Runnable" seed="1225010167" result="Passed" start-time="2026-12-20 13:56:46Z" end-time="2026-12-20 13:56:51Z" duration="4.987127" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1098" name="HiddenInventoryStacksExistingItemsAndRejectsOverflow" fullname="Level5CombatTests.HiddenInventoryStacksExistingItemsAndRejectsOverflow" methodname="HiddenInventoryStacksExistingItemsAndRejectsOverflow" classname="Level5CombatTests" runstate="Runnable" seed="213752167" result="Passed" start-time="2026-12-18 12:33:20Z" end-time="2026-12-18 12:33:20Z" duration="0.063632" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1133" name="HitStopCreatesRunnerAndRestoresPreviousSpeed" fullname="Level5CombatTests.HitStopCreatesRunnerAndRestoresPreviousSpeed" methodname="HitStopCreatesRunnerAndRestoresPreviousSpeed" classname="Level5CombatTests" runstate="Runnable" seed="449049950" result="Passed" start-time="2026-12-18 12:33:20Z" end-time="2026-12-18 12:33:20Z" duration="0.267726" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1106" name="IdleBreathingKeepsFeetPlanted" fullname="Level5CombatTests.IdleBreathingKeepsFeetPlanted" methodname="IdleBreathingKeepsFeetPlanted" classname="Level5CombatTests" runstate="Runnable" seed="491736811" result="Passed" start-time="2026-12-18 12:33:20Z" end-time="2026-12-18 12:33:22Z" duration="1.672015" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1097" name="InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" fullname="Level5CombatTests.InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" methodname="InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" classname="Level5CombatTests" runstate="Runnable" seed="1146062102" result="Passed" start-time="2026-12-18 12:33:22Z" end-time="2026-12-18 12:33:22Z" duration="0.067391" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1142" name="InventoryPausesWindupAndRestoresCombatSpeed" fullname="Level5CombatTests.InventoryPausesWindupAndRestoresCombatSpeed" methodname="InventoryPausesWindupAndRestoresCombatSpeed" classname="Level5CombatTests" runstate="Runnable" seed="1805898008" result="Passed" start-time="2026-12-18 12:33:22Z" end-time="2026-12-18 12:33:22Z" duration="0.261017" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1110" name="LandingRetainsDownwardVelocityDuringUpdateAndFinishes" fullname="Level5CombatTests.LandingRetainsDownwardVelocityDuringUpdateAndFinishes" methodname="LandingRetainsDownwardVelocityDuringUpdateAndFinishes" classname="Level5CombatTests" runstate="Runnable" seed="908090944" result="Passed" start-time="2026-12-18 12:33:22Z" end-time="2026-12-18 12:33:27Z" duration="4.274098" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1108" name="LargeHitCanSkipDirectlyToPhaseThree" fullname="Level5CombatTests.LargeHitCanSkipDirectlyToPhaseThree" methodname="LargeHitCanSkipDirectlyToPhaseThree" classname="Level5CombatTests" runstate="Runnable" seed="1248903432" result="Passed" start-time="2026-12-18 12:33:27Z" end-time="2026-12-18 12:33:27Z" duration="0.066707" asserts="0">
-    <properties />
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1156" name="FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" fullname="Level5CombatTests.FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" methodname="FlightBelowTargetAltitudeAscendsInsteadOfDivingAway" classname="Level5CombatTests" runstate="Runnable" seed="1114166990" result="Passed" start-time="2026-12-20 13:56:51Z" end-time="2026-12-20 13:56:51Z" duration="0.074927" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1135" name="FlightJawTracksTheHeadAndMirrorsOnEveryFrame" fullname="Level5CombatTests.FlightJawTracksTheHeadAndMirrorsOnEveryFrame" methodname="FlightJawTracksTheHeadAndMirrorsOnEveryFrame" classname="Level5CombatTests" runstate="Runnable" seed="2025964927" result="Passed" start-time="2026-12-20 13:56:51Z" end-time="2026-12-20 13:56:51Z" duration="0.069875" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1151" name="GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" fullname="Level5CombatTests.GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" methodname="GroundAttacksReturnToIdleAndResumeWalkingAfterRecovery" classname="Level5CombatTests" runstate="Runnable" seed="51463195" result="Passed" start-time="2026-12-20 13:56:51Z" end-time="2026-12-20 13:56:56Z" duration="4.587619" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1113" name="HealthThresholdsAdvanceWithoutRegressing" fullname="Level5CombatTests.HealthThresholdsAdvanceWithoutRegressing" methodname="HealthThresholdsAdvanceWithoutRegressing" classname="Level5CombatTests" runstate="Runnable" seed="1131564260" result="Passed" start-time="2026-12-20 13:56:56Z" end-time="2026-12-20 13:56:56Z" duration="0.065999" asserts="0">
+      <properties />
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1132" name="LevelFiveBossScenesProgressInBuildOrder" fullname="Level5CombatTests.LevelFiveBossScenesProgressInBuildOrder" methodname="LevelFiveBossScenesProgressInBuildOrder" classname="Level5CombatTests" runstate="Runnable" seed="1414666559" result="Passed" start-time="2026-12-18 12:33:27Z" end-time="2026-12-18 12:33:33Z" duration="6.162661" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1146" name="LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" fullname="Level5CombatTests.LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" methodname="LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" classname="Level5CombatTests" runstate="Runnable" seed="694806456" result="Passed" start-time="2026-12-18 12:33:33Z" end-time="2026-12-18 12:33:35Z" duration="2.584538" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1105" name="OneBossHealthBarTracksDamageAcrossPhases" fullname="Level5CombatTests.OneBossHealthBarTracksDamageAcrossPhases" methodname="OneBossHealthBarTracksDamageAcrossPhases" classname="Level5CombatTests" runstate="Runnable" seed="996868041" result="Passed" start-time="2026-12-18 12:33:35Z" end-time="2026-12-18 12:33:35Z" duration="0.065493" asserts="0">
-    <properties />
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1107" name="HiddenInventoryStacksExistingItemsAndRejectsOverflow" fullname="Level5CombatTests.HiddenInventoryStacksExistingItemsAndRejectsOverflow" methodname="HiddenInventoryStacksExistingItemsAndRejectsOverflow" classname="Level5CombatTests" runstate="Runnable" seed="549221952" result="Passed" start-time="2026-12-20 13:56:56Z" end-time="2026-12-20 13:56:56Z" duration="0.067204" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1149" name="HitStopCreatesRunnerAndRestoresPreviousSpeed" fullname="Level5CombatTests.HitStopCreatesRunnerAndRestoresPreviousSpeed" methodname="HitStopCreatesRunnerAndRestoresPreviousSpeed" classname="Level5CombatTests" runstate="Runnable" seed="1796737540" result="Passed" start-time="2026-12-20 13:56:56Z" end-time="2026-12-20 13:56:56Z" duration="0.290587" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1115" name="IdleBreathingKeepsFeetPlanted" fullname="Level5CombatTests.IdleBreathingKeepsFeetPlanted" methodname="IdleBreathingKeepsFeetPlanted" classname="Level5CombatTests" runstate="Runnable" seed="1489413886" result="Passed" start-time="2026-12-20 13:56:56Z" end-time="2026-12-20 13:56:58Z" duration="1.681442" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1106" name="InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" fullname="Level5CombatTests.InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" methodname="InvalidHealthChangesDoNotGrantImmunityOrChangeHealth" classname="Level5CombatTests" runstate="Runnable" seed="846337309" result="Passed" start-time="2026-12-20 13:56:58Z" end-time="2026-12-20 13:56:58Z" duration="0.062962" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1158" name="InventoryPausesWindupAndRestoresCombatSpeed" fullname="Level5CombatTests.InventoryPausesWindupAndRestoresCombatSpeed" methodname="InventoryPausesWindupAndRestoresCombatSpeed" classname="Level5CombatTests" runstate="Runnable" seed="945410846" result="Passed" start-time="2026-12-20 13:56:58Z" end-time="2026-12-20 13:56:58Z" duration="0.260095" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1119" name="LandingRetainsDownwardVelocityDuringUpdateAndFinishes" fullname="Level5CombatTests.LandingRetainsDownwardVelocityDuringUpdateAndFinishes" methodname="LandingRetainsDownwardVelocityDuringUpdateAndFinishes" classname="Level5CombatTests" runstate="Runnable" seed="1541888767" result="Passed" start-time="2026-12-20 13:56:58Z" end-time="2026-12-20 13:57:03Z" duration="4.271961" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1117" name="LargeHitCanSkipDirectlyToPhaseThree" fullname="Level5CombatTests.LargeHitCanSkipDirectlyToPhaseThree" methodname="LargeHitCanSkipDirectlyToPhaseThree" classname="Level5CombatTests" runstate="Runnable" seed="1198814482" result="Passed" start-time="2026-12-20 13:57:03Z" end-time="2026-12-20 13:57:03Z" duration="0.061675" asserts="0">
+      <properties />
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1128" name="OnePlayerInputProducesOneAnimationDrivenBossHit" fullname="Level5CombatTests.OnePlayerInputProducesOneAnimationDrivenBossHit" methodname="OnePlayerInputProducesOneAnimationDrivenBossHit" classname="Level5CombatTests" runstate="Runnable" seed="977702744" result="Passed" start-time="2026-12-18 12:33:35Z" end-time="2026-12-18 12:33:37Z" duration="1.533594" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1131" name="OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" fullname="Level5CombatTests.OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" methodname="OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" classname="Level5CombatTests" runstate="Runnable" seed="961744179" result="Passed" start-time="2026-12-18 12:33:37Z" end-time="2026-12-18 12:33:39Z" duration="2.210925" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1096" name="PermanentUpgradeSurvivesTemporaryBonusExpiry" fullname="Level5CombatTests.PermanentUpgradeSurvivesTemporaryBonusExpiry" methodname="PermanentUpgradeSurvivesTemporaryBonusExpiry" classname="Level5CombatTests" runstate="Runnable" seed="840778532" result="Passed" start-time="2026-12-18 12:33:39Z" end-time="2026-12-18 12:33:39Z" duration="0.067300" asserts="0">
-    <properties />
-    <output><![CDATA[Permanent Attack Damage Upgrade: 10
+    </test-case>
+    <test-case id="1148" name="LevelFiveBossScenesProgressInBuildOrder" fullname="Level5CombatTests.LevelFiveBossScenesProgressInBuildOrder" methodname="LevelFiveBossScenesProgressInBuildOrder" classname="Level5CombatTests" runstate="Runnable" seed="1088616149" result="Passed" start-time="2026-12-20 13:57:03Z" end-time="2026-12-20 13:57:44Z" duration="41.704782" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Internal: JobTempAlloc has allocations that are more than 4 frames old - this is not allowed and likely a leak
+Internal: JobTempAlloc has allocations that are more than 4 frames old - this is not allowed and likely a leak
+Internal: JobTempAlloc has allocations that are more than 4 frames old - this is not allowed and likely a leak
 ]]></output>
-  </test-case>
-  <test-case id="1100" name="PersistentInventoryUsesItsDedicatedRoot" fullname="Level5CombatTests.PersistentInventoryUsesItsDedicatedRoot" methodname="PersistentInventoryUsesItsDedicatedRoot" classname="Level5CombatTests" runstate="Runnable" seed="1482676727" result="Passed" start-time="2026-12-18 12:33:39Z" end-time="2026-12-18 12:33:39Z" duration="0.063114" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1115" name="PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" fullname="Level5CombatTests.PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" methodname="PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" classname="Level5CombatTests" runstate="Runnable" seed="1866815381" result="Passed" start-time="2026-12-18 12:33:39Z" end-time="2026-12-18 12:33:39Z" duration="0.067836" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1116" name="PhaseThreePursuesDistantPlayerDuringCooldown" fullname="Level5CombatTests.PhaseThreePursuesDistantPlayerDuringCooldown" methodname="PhaseThreePursuesDistantPlayerDuringCooldown" classname="Level5CombatTests" runstate="Runnable" seed="1809618664" result="Passed" start-time="2026-12-18 12:33:39Z" end-time="2026-12-18 12:33:41Z" duration="1.545768" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1162" name="LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" fullname="Level5CombatTests.LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" methodname="LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects" classname="Level5CombatTests" runstate="Runnable" seed="1016775304" result="Passed" start-time="2026-12-20 13:57:44Z" end-time="2026-12-20 13:57:45Z" duration="0.325307" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1145" name="MusicFadesUseRealTimeAndReleaseOutgoingClips" fullname="Level5CombatTests.MusicFadesUseRealTimeAndReleaseOutgoingClips" methodname="MusicFadesUseRealTimeAndReleaseOutgoingClips" classname="Level5CombatTests" runstate="Runnable" seed="174682154" result="Passed" start-time="2026-12-20 13:57:45Z" end-time="2026-12-20 13:57:46Z" duration="1.669046" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1114" name="OneBossHealthBarTracksDamageAcrossPhases" fullname="Level5CombatTests.OneBossHealthBarTracksDamageAcrossPhases" methodname="OneBossHealthBarTracksDamageAcrossPhases" classname="Level5CombatTests" runstate="Runnable" seed="365954538" result="Passed" start-time="2026-12-20 13:57:46Z" end-time="2026-12-20 13:57:47Z" duration="0.072573" asserts="0">
+      <properties />
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1129" name="PhaseThreeStateMachineSchedulesAnAttack" fullname="Level5CombatTests.PhaseThreeStateMachineSchedulesAnAttack" methodname="PhaseThreeStateMachineSchedulesAnAttack" classname="Level5CombatTests" runstate="Runnable" seed="809173703" result="Passed" start-time="2026-12-18 12:33:41Z" end-time="2026-12-18 12:33:43Z" duration="1.594565" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1137" name="OnePlayerInputProducesOneAnimationDrivenBossHit" fullname="Level5CombatTests.OnePlayerInputProducesOneAnimationDrivenBossHit" methodname="OnePlayerInputProducesOneAnimationDrivenBossHit" classname="Level5CombatTests" runstate="Runnable" seed="1255967261" result="Passed" start-time="2026-12-20 13:57:47Z" end-time="2026-12-20 13:57:48Z" duration="1.516513" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1144" name="OpeningAndFirstFightReachTheListener" fullname="Level5CombatTests.OpeningAndFirstFightReachTheListener" methodname="OpeningAndFirstFightReachTheListener" classname="Level5CombatTests" runstate="Runnable" seed="584896007" result="Passed" start-time="2026-12-20 13:57:48Z" end-time="2026-12-20 13:57:56Z" duration="8.168466" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[LV5 listener peaks 0.1289709, 0.1738671, 0.1902958, 0.1856895, 0.2036359, 0.1495758, 0.1087439, 0.09735554, 0.09298975, 0.08649997, 0.1104908, 0.0549574, 0.1162921, 0.05823917, 0.08900104, 0.1195088 source peaks 0.07653729, 0.1540344, 0.193251, 0.1856895, 0.2036359, 0.1495758, 0.1087439, 0.09735554, 0.09468953, 0.082544, 0.1083595, 0.0549574, 0.1162921, 0.05823917, 0.08900104, 0.1195088
 ]]></output>
-  </test-case>
-  <test-case id="1121" name="PhaseThreeWarningLocksTargetAndLavaDamagesOnce" fullname="Level5CombatTests.PhaseThreeWarningLocksTargetAndLavaDamagesOnce" methodname="PhaseThreeWarningLocksTargetAndLavaDamagesOnce" classname="Level5CombatTests" runstate="Runnable" seed="2025781245" result="Passed" start-time="2026-12-18 12:33:43Z" end-time="2026-12-18 12:33:44Z" duration="1.793011" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1107" name="PlayerAttackCooldownRejectsRapidRepeatRequests" fullname="Level5CombatTests.PlayerAttackCooldownRejectsRapidRepeatRequests" methodname="PlayerAttackCooldownRejectsRapidRepeatRequests" classname="Level5CombatTests" runstate="Runnable" seed="149423743" result="Passed" start-time="2026-12-18 12:33:44Z" end-time="2026-12-18 12:33:46Z" duration="1.174526" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1153" name="PlayerBodyCannotPushStationaryBoss" fullname="Level5CombatTests.PlayerBodyCannotPushStationaryBoss" methodname="PlayerBodyCannotPushStationaryBoss" classname="Level5CombatTests" runstate="Runnable" seed="1892409847" result="Passed" start-time="2026-12-18 12:33:46Z" end-time="2026-12-18 12:33:46Z" duration="0.653096" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1122" name="PlayerCanDodgeLockedLavaTarget" fullname="Level5CombatTests.PlayerCanDodgeLockedLavaTarget" methodname="PlayerCanDodgeLockedLavaTarget" classname="Level5CombatTests" runstate="Runnable" seed="1406460701" result="Passed" start-time="2026-12-18 12:33:46Z" end-time="2026-12-18 12:33:48Z" duration="1.761560" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1141" name="PlayerDeathResetsBossAndCancelsWarnings" fullname="Level5CombatTests.PlayerDeathResetsBossAndCancelsWarnings" methodname="PlayerDeathResetsBossAndCancelsWarnings" classname="Level5CombatTests" runstate="Runnable" seed="388228309" result="Passed" start-time="2026-12-18 12:33:48Z" end-time="2026-12-18 12:33:48Z" duration="0.076276" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1140" name="OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" fullname="Level5CombatTests.OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" methodname="OtherLevelFiveScenesCanAttackWithoutAnimatorErrors" classname="Level5CombatTests" runstate="Runnable" seed="1794927321" result="Passed" start-time="2026-12-20 13:57:56Z" end-time="2026-12-20 13:58:02Z" duration="5.537104" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1141" name="PerfectDodgeSlowsAndPowersExactlyOneSwing" fullname="Level5CombatTests.PerfectDodgeSlowsAndPowersExactlyOneSwing" methodname="PerfectDodgeSlowsAndPowersExactlyOneSwing" classname="Level5CombatTests" runstate="Runnable" seed="1724667154" result="Passed" start-time="2026-12-20 13:58:02Z" end-time="2026-12-20 13:58:03Z" duration="1.672287" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1105" name="PermanentUpgradeSurvivesTemporaryBonusExpiry" fullname="Level5CombatTests.PermanentUpgradeSurvivesTemporaryBonusExpiry" methodname="PermanentUpgradeSurvivesTemporaryBonusExpiry" classname="Level5CombatTests" runstate="Runnable" seed="983005939" result="Passed" start-time="2026-12-20 13:58:03Z" end-time="2026-12-20 13:58:04Z" duration="0.072076" asserts="0">
+      <properties />
+      <output><![CDATA[Permanent Attack Damage Upgrade: 10
 ]]></output>
-  </test-case>
-  <test-case id="1149" name="PlayerHealthDecorationFitsInsideTheGameView" fullname="Level5CombatTests.PlayerHealthDecorationFitsInsideTheGameView" methodname="PlayerHealthDecorationFitsInsideTheGameView" classname="Level5CombatTests" runstate="Runnable" seed="1465443328" result="Passed" start-time="2026-12-18 12:33:48Z" end-time="2026-12-18 12:33:48Z" duration="0.072131" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1130" name="PlayerMeleeHitsBossOnlyOncePerEnabledSwing" fullname="Level5CombatTests.PlayerMeleeHitsBossOnlyOncePerEnabledSwing" methodname="PlayerMeleeHitsBossOnlyOncePerEnabledSwing" classname="Level5CombatTests" runstate="Runnable" seed="2006625235" result="Passed" start-time="2026-12-18 12:33:48Z" end-time="2026-12-18 12:33:48Z" duration="0.063672" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1136" name="PointBlankLungeHasStartupBeforeDamage" fullname="Level5CombatTests.PointBlankLungeHasStartupBeforeDamage" methodname="PointBlankLungeHasStartupBeforeDamage" classname="Level5CombatTests" runstate="Runnable" seed="1076000484" result="Passed" start-time="2026-12-18 12:33:48Z" end-time="2026-12-18 12:33:50Z" duration="2.159657" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1152" name="RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" fullname="Level5CombatTests.RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" methodname="RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" classname="Level5CombatTests" runstate="Runnable" seed="1538969410" result="Passed" start-time="2026-12-18 12:33:50Z" end-time="2026-12-18 12:33:56Z" duration="5.707286" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1109" name="PersistentInventoryUsesItsDedicatedRoot" fullname="Level5CombatTests.PersistentInventoryUsesItsDedicatedRoot" methodname="PersistentInventoryUsesItsDedicatedRoot" classname="Level5CombatTests" runstate="Runnable" seed="1859961075" result="Passed" start-time="2026-12-20 13:58:04Z" end-time="2026-12-20 13:58:04Z" duration="0.071291" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1124" name="PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" fullname="Level5CombatTests.PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" methodname="PhaseOneClosesGapsWithLungeAndVariesCloseAttacks" classname="Level5CombatTests" runstate="Runnable" seed="1540178889" result="Passed" start-time="2026-12-20 13:58:04Z" end-time="2026-12-20 13:58:04Z" duration="0.074764" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1125" name="PhaseThreePursuesDistantPlayerDuringCooldown" fullname="Level5CombatTests.PhaseThreePursuesDistantPlayerDuringCooldown" methodname="PhaseThreePursuesDistantPlayerDuringCooldown" classname="Level5CombatTests" runstate="Runnable" seed="1619998264" result="Passed" start-time="2026-12-20 13:58:04Z" end-time="2026-12-20 13:58:05Z" duration="1.544803" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1099" name="SceneHasCombatDependenciesAndCorrectAnimatorParameters" fullname="Level5CombatTests.SceneHasCombatDependenciesAndCorrectAnimatorParameters" methodname="SceneHasCombatDependenciesAndCorrectAnimatorParameters" classname="Level5CombatTests" runstate="Runnable" seed="1877800198" result="Passed" start-time="2026-12-18 12:33:56Z" end-time="2026-12-18 12:33:56Z" duration="0.069120" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1095" name="SpeedPickupRefreshesDurationWithoutStacking" fullname="Level5CombatTests.SpeedPickupRefreshesDurationWithoutStacking" methodname="SpeedPickupRefreshesDurationWithoutStacking" classname="Level5CombatTests" runstate="Runnable" seed="296316126" result="Passed" start-time="2026-12-18 12:33:56Z" end-time="2026-12-18 12:33:56Z" duration="0.069782" asserts="0">
-    <properties />
-    <output><![CDATA[Speed Upgrade: 7
+    </test-case>
+    <test-case id="1138" name="PhaseThreeStateMachineSchedulesAnAttack" fullname="Level5CombatTests.PhaseThreeStateMachineSchedulesAnAttack" methodname="PhaseThreeStateMachineSchedulesAnAttack" classname="Level5CombatTests" runstate="Runnable" seed="2003622067" result="Passed" start-time="2026-12-20 13:58:05Z" end-time="2026-12-20 13:58:10Z" duration="4.790251" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
+]]></output>
+    </test-case>
+    <test-case id="1130" name="PhaseThreeWarningLocksTargetAndLavaDamagesOnce" fullname="Level5CombatTests.PhaseThreeWarningLocksTargetAndLavaDamagesOnce" methodname="PhaseThreeWarningLocksTargetAndLavaDamagesOnce" classname="Level5CombatTests" runstate="Runnable" seed="55027595" result="Passed" start-time="2026-12-20 13:58:10Z" end-time="2026-12-20 13:58:12Z" duration="1.772427" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1116" name="PlayerAttackCooldownRejectsRapidRepeatRequests" fullname="Level5CombatTests.PlayerAttackCooldownRejectsRapidRepeatRequests" methodname="PlayerAttackCooldownRejectsRapidRepeatRequests" classname="Level5CombatTests" runstate="Runnable" seed="1722623060" result="Passed" start-time="2026-12-20 13:58:12Z" end-time="2026-12-20 13:58:13Z" duration="1.171188" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1169" name="PlayerBodyCannotPushStationaryBoss" fullname="Level5CombatTests.PlayerBodyCannotPushStationaryBoss" methodname="PlayerBodyCannotPushStationaryBoss" classname="Level5CombatTests" runstate="Runnable" seed="428771530" result="Passed" start-time="2026-12-20 13:58:13Z" end-time="2026-12-20 13:58:14Z" duration="0.665632" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1131" name="PlayerCanDodgeLockedLavaTarget" fullname="Level5CombatTests.PlayerCanDodgeLockedLavaTarget" methodname="PlayerCanDodgeLockedLavaTarget" classname="Level5CombatTests" runstate="Runnable" seed="267217572" result="Passed" start-time="2026-12-20 13:58:14Z" end-time="2026-12-20 13:58:15Z" duration="1.759519" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1157" name="PlayerDeathResetsBossAndCancelsWarnings" fullname="Level5CombatTests.PlayerDeathResetsBossAndCancelsWarnings" methodname="PlayerDeathResetsBossAndCancelsWarnings" classname="Level5CombatTests" runstate="Runnable" seed="1917845472" result="Passed" start-time="2026-12-20 13:58:15Z" end-time="2026-12-20 13:58:15Z" duration="0.080122" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
+]]></output>
+    </test-case>
+    <test-case id="1165" name="PlayerHealthDecorationFitsInsideTheGameView" fullname="Level5CombatTests.PlayerHealthDecorationFitsInsideTheGameView" methodname="PlayerHealthDecorationFitsInsideTheGameView" classname="Level5CombatTests" runstate="Runnable" seed="1596365425" result="Passed" start-time="2026-12-20 13:58:15Z" end-time="2026-12-20 13:58:16Z" duration="0.081884" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1139" name="PlayerMeleeHitsBossOnlyOncePerEnabledSwing" fullname="Level5CombatTests.PlayerMeleeHitsBossOnlyOncePerEnabledSwing" methodname="PlayerMeleeHitsBossOnlyOncePerEnabledSwing" classname="Level5CombatTests" runstate="Runnable" seed="1263394672" result="Passed" start-time="2026-12-20 13:58:16Z" end-time="2026-12-20 13:58:16Z" duration="0.066983" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1152" name="PointBlankLungeHasStartupBeforeDamage" fullname="Level5CombatTests.PointBlankLungeHasStartupBeforeDamage" methodname="PointBlankLungeHasStartupBeforeDamage" classname="Level5CombatTests" runstate="Runnable" seed="607287270" result="Passed" start-time="2026-12-20 13:58:16Z" end-time="2026-12-20 13:58:18Z" duration="2.171555" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1146" name="RankRewardsCleanCountersAndPenalizesLostTime" fullname="Level5CombatTests.RankRewardsCleanCountersAndPenalizesLostTime" methodname="RankRewardsCleanCountersAndPenalizesLostTime" classname="Level5CombatTests" runstate="Runnable" seed="949774786" result="Passed" start-time="2026-12-20 13:58:18Z" end-time="2026-12-20 13:58:18Z" duration="0.071681" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1168" name="RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" fullname="Level5CombatTests.RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" methodname="RepeatedSwordHitsDrainOneBarThroughAllPhasesAndSignalVictoryOnce" classname="Level5CombatTests" runstate="Runnable" seed="671481808" result="Passed" start-time="2026-12-20 13:58:18Z" end-time="2026-12-20 13:58:24Z" duration="5.724451" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
+]]></output>
+    </test-case>
+    <test-case id="1143" name="ReplayedSwordCanBeHitAndShattered" fullname="Level5CombatTests.ReplayedSwordCanBeHitAndShattered" methodname="ReplayedSwordCanBeHitAndShattered" classname="Level5CombatTests" runstate="Runnable" seed="1682688509" result="Passed" start-time="2026-12-20 13:58:24Z" end-time="2026-12-20 13:58:25Z" duration="1.190020" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1108" name="SceneHasCombatDependenciesAndCorrectAnimatorParameters" fullname="Level5CombatTests.SceneHasCombatDependenciesAndCorrectAnimatorParameters" methodname="SceneHasCombatDependenciesAndCorrectAnimatorParameters" classname="Level5CombatTests" runstate="Runnable" seed="1448842261" result="Passed" start-time="2026-12-20 13:58:25Z" end-time="2026-12-20 13:58:25Z" duration="0.066746" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1104" name="SpeedPickupRefreshesDurationWithoutStacking" fullname="Level5CombatTests.SpeedPickupRefreshesDurationWithoutStacking" methodname="SpeedPickupRefreshesDurationWithoutStacking" classname="Level5CombatTests" runstate="Runnable" seed="511113059" result="Passed" start-time="2026-12-20 13:58:25Z" end-time="2026-12-20 13:58:25Z" duration="0.074787" asserts="0">
+      <properties />
+      <output><![CDATA[Speed Upgrade: 7
 Speed Upgrade: 7
 ]]></output>
-  </test-case>
-  <test-case id="1117" name="SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" fullname="Level5CombatTests.SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" methodname="SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" classname="Level5CombatTests" runstate="Runnable" seed="979289930" result="Passed" start-time="2026-12-18 12:33:56Z" end-time="2026-12-18 12:33:56Z" duration="0.070293" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1137" name="SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" fullname="Level5CombatTests.SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" methodname="SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" classname="Level5CombatTests" runstate="Runnable" seed="620293586" result="Passed" start-time="2026-12-18 12:33:56Z" end-time="2026-12-18 12:33:56Z" duration="0.071632" asserts="0">
-    <properties />
-  </test-case>
-  <test-case id="1111" name="TailDealsDamageAtMeleeRangeWithoutBodyContact" fullname="Level5CombatTests.TailDealsDamageAtMeleeRangeWithoutBodyContact" methodname="TailDealsDamageAtMeleeRangeWithoutBodyContact" classname="Level5CombatTests" runstate="Runnable" seed="558011518" result="Passed" start-time="2026-12-18 12:33:56Z" end-time="2026-12-18 12:33:58Z" duration="1.609039" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1113" name="TailHitAreaRejectsAPlayerOutsideItsVisibleReach" fullname="Level5CombatTests.TailHitAreaRejectsAPlayerOutsideItsVisibleReach" methodname="TailHitAreaRejectsAPlayerOutsideItsVisibleReach" classname="Level5CombatTests" runstate="Runnable" seed="1420067937" result="Passed" start-time="2026-12-18 12:33:58Z" end-time="2026-12-18 12:33:59Z" duration="1.499175" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-  </test-case>
-  <test-case id="1109" name="TransitionCancelsBreathAndOldAttackCompletion" fullname="Level5CombatTests.TransitionCancelsBreathAndOldAttackCompletion" methodname="TransitionCancelsBreathAndOldAttackCompletion" classname="Level5CombatTests" runstate="Runnable" seed="709488612" result="Passed" start-time="2026-12-18 12:33:59Z" end-time="2026-12-18 12:34:01Z" duration="1.875672" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1126" name="SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" fullname="Level5CombatTests.SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" methodname="SweepTrailMirrorsAndReachesBothEdgesOnlyDuringTheStrike" classname="Level5CombatTests" runstate="Runnable" seed="1407083775" result="Passed" start-time="2026-12-20 13:58:25Z" end-time="2026-12-20 13:58:25Z" duration="0.072598" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1153" name="SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" fullname="Level5CombatTests.SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" methodname="SwordOverlapOutsidePlayerBodyDoesNotReceiveBossDamage" classname="Level5CombatTests" runstate="Runnable" seed="573998164" result="Passed" start-time="2026-12-20 13:58:25Z" end-time="2026-12-20 13:58:25Z" duration="0.065023" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1120" name="TailDealsDamageAtMeleeRangeWithoutBodyContact" fullname="Level5CombatTests.TailDealsDamageAtMeleeRangeWithoutBodyContact" methodname="TailDealsDamageAtMeleeRangeWithoutBodyContact" classname="Level5CombatTests" runstate="Runnable" seed="977253238" result="Passed" start-time="2026-12-20 13:58:25Z" end-time="2026-12-20 13:58:27Z" duration="1.596755" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1122" name="TailHitAreaRejectsAPlayerOutsideItsVisibleReach" fullname="Level5CombatTests.TailHitAreaRejectsAPlayerOutsideItsVisibleReach" methodname="TailHitAreaRejectsAPlayerOutsideItsVisibleReach" classname="Level5CombatTests" runstate="Runnable" seed="876248232" result="Passed" start-time="2026-12-20 13:58:27Z" end-time="2026-12-20 13:58:28Z" duration="1.494128" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1118" name="TransitionCancelsBreathAndOldAttackCompletion" fullname="Level5CombatTests.TransitionCancelsBreathAndOldAttackCompletion" methodname="TransitionCancelsBreathAndOldAttackCompletion" classname="Level5CombatTests" runstate="Runnable" seed="1600371332" result="Passed" start-time="2026-12-20 13:58:28Z" end-time="2026-12-20 13:58:30Z" duration="1.872136" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
-  <test-case id="1120" name="WrathCanRunAgainAfterCompleting" fullname="Level5CombatTests.WrathCanRunAgainAfterCompleting" methodname="WrathCanRunAgainAfterCompleting" classname="Level5CombatTests" runstate="Runnable" seed="446899805" result="Passed" start-time="2026-12-18 12:34:01Z" end-time="2026-12-18 12:34:12Z" duration="10.394959" asserts="0">
-    <properties>
-      <property name="_JOINTYPE" value="UnityCombinatorial" />
-    </properties>
-    <output><![CDATA[Entered Chronovar Phase 3
+    </test-case>
+    <test-case id="1129" name="WrathCanRunAgainAfterCompleting" fullname="Level5CombatTests.WrathCanRunAgainAfterCompleting" methodname="WrathCanRunAgainAfterCompleting" classname="Level5CombatTests" runstate="Runnable" seed="2131653936" result="Passed" start-time="2026-12-20 13:58:30Z" end-time="2026-12-20 13:58:40Z" duration="10.399454" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Entered Chronovar Phase 3
 ]]></output>
-  </test-case>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1170" name="Level6TransitionTests" fullname="Level6TransitionTests" classname="Level6TransitionTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-12-20 13:58:40Z" end-time="2026-12-20 13:58:41Z" duration="0.293147" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1171" name="CrownVictoryCarriesMemoryAndRelicsToMidnight" fullname="Level6TransitionTests.CrownVictoryCarriesMemoryAndRelicsToMidnight" methodname="CrownVictoryCarriesMemoryAndRelicsToMidnight" classname="Level6TransitionTests" runstate="Runnable" seed="586537959" result="Passed" start-time="2026-12-20 13:58:40Z" end-time="2026-12-20 13:58:41Z" duration="0.291196" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
 </test-suite>

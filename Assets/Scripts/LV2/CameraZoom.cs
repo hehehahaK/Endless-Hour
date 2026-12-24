@@ -22,7 +22,7 @@ public class CameraZoom : MonoBehaviour
     void Start()
     {
         Cam = GetComponent<Camera>();
-        TargetZoom = Cam.orthographicSize; 
+        TargetZoom = defaultZoom = Cam.orthographicSize;
         levelFiveArena = gameObject.scene.name.StartsWith("LV5");
         minimumZoom = levelFiveArena ? 6f : 3f;
         maximumZoom = levelFiveArena ? Mathf.Max(9f, TargetZoom) : 6f;
@@ -80,10 +80,22 @@ public class CameraZoom : MonoBehaviour
         return background.enabled && background.gameObject.scene == gameObject.scene &&
             background.sprite != null && background.name.StartsWith("LV5S");
     }
+    private float defaultZoom;
+
+    // Back to automatic boss framing after a retry or a manual recenter.
+    public void ResetFraming()
+    {
+        if (Arena == null) return;
+        Arena.ManualZoom = false;
+        TargetZoom = defaultZoom;
+    }
+
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.C) || Input.GetMouseButtonDown(2)) ResetFraming();
         ScrollData = Input.GetAxis("Mouse ScrollWheel");
-        if (Arena != null && ScrollData != 0f)
+        // Take over from the current view once; later notches accumulate on the target.
+        if (Arena != null && !Arena.ManualZoom && ScrollData != 0f)
         {
             Arena.ManualZoom = true;
             TargetZoom = Cam.orthographicSize;

@@ -20,6 +20,8 @@ public class NapoleonController : MonoBehaviour
     public int maxHealth = 3;
     private int currentHealth;
     private bool isDead = false;
+    private PlayerSuperclass lastAttacker;
+    private int lastHitAttackSequence = -1;
 
     private Animator anim;
 
@@ -104,12 +106,37 @@ public class NapoleonController : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (isDead) return;
+        TryReceivePlayerAttack(other);
+    }
 
-        if (other.CompareTag("Player"))
-        {
-            TakeDamage(1);
-        }
+    void OnTriggerStay2D(Collider2D other)
+    {
+        TryReceivePlayerAttack(other);
+    }
+
+    private void TryReceivePlayerAttack(Collider2D other)
+    {
+        if (isDead || other == null || !other.CompareTag("Player")) return;
+
+        PlayerSuperclass attacker = other.GetComponentInParent<PlayerSuperclass>();
+        if (attacker == null || !attacker.isAttacking) return;
+
+        if (!IsPlayerFacingTarget(attacker)) return;
+
+        if (attacker == lastAttacker && attacker.AttackSequence == lastHitAttackSequence) return;
+
+        lastAttacker = attacker;
+        lastHitAttackSequence = attacker.AttackSequence;
+
+        TakeDamage(1);
+    }
+
+    private bool IsPlayerFacingTarget(PlayerSuperclass attacker)
+    {
+        SpriteRenderer attackerSr = attacker.sr != null ? attacker.sr : attacker.GetComponent<SpriteRenderer>();
+        float facing = (attackerSr != null && attackerSr.flipX) || attacker.transform.localScale.x < 0f ? -1f : 1f;
+        float deltaX = transform.position.x - attacker.transform.position.x;
+        return deltaX * facing >= -0.1f;
     }
 
     IEnumerator Flicker()

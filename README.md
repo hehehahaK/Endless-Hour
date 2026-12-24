@@ -19,12 +19,18 @@ The project includes [MCP for Unity](https://github.com/CoplayDev/unity-mcp) fro
 | Action | Default input |
 | --- | --- |
 | Move | A / D |
-| Run | Hold Left Shift |
+| Sprint | Hold Left or Right Shift |
 | Jump | Space |
 | Sword attack | Left mouse click |
 | Toggle inventory | I |
+| Dodge in your movement direction or forward | Tap Left or Right Shift, or F |
+| Skip a cinematic or continue from the results | Escape |
+| Switch between Normal and Nightmare after unlocking it | N during the opening |
+| Counter (reflect) a ghost strike in loop 3 | Q when the ring turns gold |
 
 Level 5 sword attacks have a recovery window and cooldown. Repeated clicks cannot restart an active swing, and each swing can damage the boss only once.
+
+A dodge lasts 0.20 seconds and protects you for 0.24 seconds. Evade a hit during that window to slow time to 30% for 0.6 real seconds. Atreus turns gold and the next sword swing deals 2.5 times normal damage, rounded up. A miss uses the bonus. You can dodge out of an attack, but the sword still needs to recover.
 
 The Level 5 sword hitbox requests 0.14 seconds of hit stop when Chronovar loses health. Atreus takes a 0.10 second pause on nonlethal damage. Misses, immunity and the respawn reset skip the effect. Both durations use real time so the freeze can end while simulation time is stopped.
 
@@ -48,15 +54,23 @@ Defeating Chronovar advances the scene sequence.
 LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
 ```
 
-Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/Assets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
+Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/LevelAssets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
 
 Loop 1 gives each attack its own recovery window. From loop 2 onward, Chronovar follows fire breath with a dive. On the ground, he can chain attacks when Atreus is within reach. Loop 3 adds delayed echo strikes, even after a single attack. The arena, health panel and Chronovar's skin show more cracks with each loop.
 
 A contracting violet ring around Chronovar warns of a follow-up and deals no damage. A ghost marks an echo strike. Its ring locks onto the center of Atreus's body when the ghost appears. Move clear before it closes, about 1.1 seconds later. Both warnings pause with the game clock.
 
+For a counterattack, stay inside the ghost ring and tap Q during the final third of a second, when the ring turns gold and the REFLECT prompt appears. Chronovar takes the hit instead. You get one attempt per ghost. If you press early, dodge out. Rings around Chronovar himself cannot be reflected.
+
 The camera frames Chronovar and Atreus automatically. Scrolling takes manual control of the zoom for the rest of the encounter.
 
 The game synthesizes Chronovar's growls, wingbeats, claw scrapes, fire, footfalls, impacts and clock ticks at startup. Impact sounds continue through hit stop. Opening the inventory pauses these effects, and a rewind silences them so the existing rewind clip plays alone.
+
+### Music credits
+
+The opening uses [The Summoning](https://www.scottbuckley.com.au/library/the-summoning/). The three encounters use [Juggernaut](https://www.scottbuckley.com.au/library/juggernaut/), [Goliath](https://www.scottbuckley.com.au/library/goliath/) and [Fate and Fortune](https://www.scottbuckley.com.au/library/fate-and-fortune/), respectively. All four recordings are by [Scott Buckley](https://www.scottbuckley.com.au/), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The game adjusts levels, skips quiet heads, loops and crossfades the supplied recordings during playback.
+
+After the results, the credits roll until the Still Atrium interrupts. Escape advances the roll to the interruption. The music fades into the existing Level 6 ambience.
 
 ## Level 6 · The Still Atrium
 
@@ -68,7 +82,7 @@ Use J or left click to strike, K or Left Shift to dash, L or right click to guar
 
 In the open editor, choose **Tools → Level 5 → Run Combat Regression Tests**. Alternatively, open **Window → General → Test Runner**, select PlayMode, and run `EndlessHour.Level5.Tests`.
 
-The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, encounter resets, hazards, sprite alignment, camera bounds, HUD layout and inventory persistence. The editor callback writes the `Level5CombatTests` fixture to `Documentation/TestResults/level5-latest.xml`. The assembly also runs two animation-driven hit stop tests in `HitStopTests` and a separate Level 6 transition test.
+The suite exercises health and phase transitions, attack timing and cooldowns, damage filtering, encounter resets, hazards, sprite alignment, camera bounds, HUD layout and inventory persistence. The editor callback writes the `EndlessHour.Level5.Tests` assembly results to `Documentation/TestResults/level5-latest.xml`. The assembly also runs two animation-driven hit stop tests in `HitStopTests` and a separate Level 6 transition test.
 
 For Windows batch validation, close Unity first and run from the repository root:
 
@@ -112,8 +126,12 @@ The latest validation build used Development Build and was written locally to `B
 | Location | Contents |
 | --- | --- |
 | `Assets/Scenes/` | Level and transition scenes |
+| `Assets/LevelAssets/` | Per-level source assets and imported environment packs |
+| `Assets/Resources/Level5Music/` | Streaming audio for the opening and three loops |
+| `Assets/Prefabs/SceneObjects/` | Reusable scene UI, cameras and characters |
+| `Assets/Input/` | Input action maps |
 | `Assets/Scripts/LV5/` | Chronovar AI, attacks, hazards, and boss presentation |
-| `Assets/Atreus5.cs` | Level 5 player specialization |
+| `Assets/Scripts/LV5/Atreus5.cs` | Level 5 player specialization |
 | `Assets/Scripts/SuperClasses/` | Shared character behavior |
 | `Assets/Animations/LV5/` | Level 5 animation controllers and clips |
 | `Assets/EnemySprites/LV5/` | Chronovar sprites and attack clips |

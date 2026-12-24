@@ -11,6 +11,12 @@ public sealed class HourStory
     GUIStyle label;
 
     public HourStory(CorenBoss game) { g=game; }
+
+    // The pause card only lists what the story has already shown.
+    public static string Controls(bool echo,bool delayed) =>
+        "A / D   Move      Space   Jump      Shift   Dash      E   Interact\nJ or left click   Strike      L or right click   Parry      Hold F   Heal (40 aura)\n"
+        + (echo ? "Q   Leave an echo, then press again to return within six seconds\n" : "")
+        + "TAB   Map      S   Drop through a ledge" + (delayed ? "      Violet rings mark a delayed strike" : "");
     void Box(float x,float y,float w,float h,Color c)
     {
         GUI.color=c;
@@ -92,7 +98,7 @@ public sealed class HourStory
                 "R    /    Begin the chapter again");
         else if(g.mode==HourMode.Pause)
             Card("The hour waits",
-                "A / D   Move      Space   Jump      Shift   Dash      E   Interact\nJ or left click   Strike      L or right click   Parry      Hold F   Heal (40 aura)\nQ   Leave an echo, then press again to return within six seconds\nTAB   Map      S   Drop through a ledge      Violet rings mark a delayed strike",
+                Controls(g.knowsEcho,g.fight.delayedSeen),
                 "ESC    /    Resume");
         else
         {
@@ -107,7 +113,9 @@ public sealed class HourStory
                 string name=g.fight.Guardian?(g.room==HourRoom.Crypt?"The Keeper":"Bell Warden"):
                     g.midnight?"Coren, Unbound":"Coren, Keeper of Hours";
                 Text(name,340,619,600,34,20,gold,true);
-                Meter(361,661,558,g.fight.hp/(float)g.fight.maximum,HourArt.Rose);
+                Meter(361,661,558,g.fight.hp/(float)g.fight.maximum,g.fight.armor>0?HourArt.Steel:HourArt.Rose);
+                if(g.fight.armor>0)
+                    Text("Armored while winding up   /   Strike in the opening",340,577,600,30,16,HourArt.Steel,true);
             }
             else
             {

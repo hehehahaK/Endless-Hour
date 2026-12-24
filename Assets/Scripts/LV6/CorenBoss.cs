@@ -10,7 +10,7 @@ public class CorenBoss : MonoBehaviour
     public HourRoom room;
     public HourMode mode;
     public readonly CorenStateMachine fight = new CorenStateMachine();
-    public bool bell, mirror, memory, metMarcus, metLyra, introSeen;
+    public bool bell, mirror, memory, metMarcus, metLyra, introSeen, knowsEcho;
     public float fade, shake, seal, pulse;
     public string prompt, objective, title;
     public string[] lines;
@@ -26,7 +26,7 @@ public class CorenBoss : MonoBehaviour
     HourAudio sound;
     float stop;
     System.Action after;
-    static bool carryMemory;
+    static bool carryMemory, carryMetLyra;
     bool loading;
     System.Action interact;
 
@@ -42,7 +42,8 @@ public class CorenBoss : MonoBehaviour
         art = new HourArt(this);
         ui = new HourStory(this);
         memory = midnight && carryMemory;
-        carryMemory = false;
+        metLyra = midnight && carryMetLyra;
+        carryMemory = carryMetLyra = false;
         Enter(midnight ? HourRoom.Midnight : HourRoom.Atrium, -7);
         if (!midnight)
             Say(null, "ATREUS|The same drop of rain. I watched it fall past that window six times.",
@@ -70,6 +71,13 @@ public class CorenBoss : MonoBehaviour
         stop = shake = pulse = 0;
         fight.flash = 0;
         art.ClearCombat();
+        // The player can visit the Archive and Mirror without talking to the stranger.
+        if (!metLyra)
+            for (int i = 0; i < script.Length; i++)
+            {
+                if (script[i].StartsWith("LYRA|")) script[i] = "???" + script[i].Substring(4);
+                else if (script[i].StartsWith("LYRA'S NOTE|")) script[i] = "UNSIGNED NOTE" + script[i].Substring(11);
+            }
         lines = script;
         line = 0;
         lineTime = 0;
@@ -81,6 +89,8 @@ public class CorenBoss : MonoBehaviour
     void Enter(HourRoom next, float x)
     {
         room = next;
+        // The Archive objective introduces Q; midnight is only reachable afterwards.
+        knowsEcho |= next == HourRoom.Archive || next == HourRoom.Midnight;
         map.Build(next);
         found = 0;
         entry = x;
@@ -135,14 +145,16 @@ public class CorenBoss : MonoBehaviour
                 objective = bell && mirror ? "Return to the central clock" : "Find the two seals   /   West bell   +   East mirror";
                 Offer(1-map.edge, "West   /   Foundry", () => Enter(HourRoom.Foundry, 63));
                 Offer(map.edge-1, "East   /   Archive", () => Enter(HourRoom.Archive, -69));
-                Offer(-5, "Speak to Lyra", () => {
+                Offer(-5, metLyra ? "Speak to Lyra" : "Speak to ???", () => {
                     if (metLyra && bell && mirror)
                     {
                         Say(null, "LYRA|She'll pretend she's forgotten you. Don't believe her.");
                         return;
                     }
+                    string greeting = metLyra ? "LYRA|Coren tore a single hour out of the day." :
+                        "???|I'm Lyra. I was here when Coren stole the hour.";
                     metLyra = true;
-                    Say(null, "LYRA|Coren tore a single hour out of the day. We are living inside it.",
+                    Say(null, greeting, "LYRA|We're living inside that hour. It keeps starting over.",
                         "LYRA|Marcus hid the bell's tongue in the west. I hid its reflection in the east.",
                         "LYRA|Bring them together and the stair will remember where it leads.");
                 });
@@ -259,7 +271,7 @@ public class CorenBoss : MonoBehaviour
                 "A MEMORY   /   COREN|You took my hand. We crossed together.   [+25 vitality]");
         }
         else if (!midnight)
-            Say(() => { carryMemory = memory; carryRelics = map.relics; Load("LV6Scene2"); },
+            Say(() => { carryMemory = memory; carryMetLyra = metLyra; carryRelics = map.relics; Load("LV6Scene2"); },
                 "COREN|Can you hear them? Every bell we silenced.", "ATREUS|Then we let them ring.");
         else
         {
@@ -347,7 +359,7 @@ public class CorenBoss : MonoBehaviour
         }
         if (mode == HourMode.Pause || (!Fighting && Input.GetKey(KeyCode.Tab))) return;
         shake = Mathf.Max(0, shake - dt);
-        if (stop > 0) { stop -= dt; return; }
+        if (stop > 0) { hero.Capture(); stop -= dt; return; }
         fade = Mathf.Max(0, fade - dt * 3);
         int power = hero.Tick(this, dt);
         if (!Fighting)
@@ -366,8 +378,16 @@ public class CorenBoss : MonoBehaviour
         {
             // A winding clock resists direct hits. Parries and reflected needles
             // bypass this protection and create a longer opening.
-            fight.Damage(this, fight.cue.move == HourMove.Rest ? power : Mathf.Max(1, power / 3));
-            hero.aura = Mathf.Min(100, hero.aura + (fight.cue.move == HourMove.Rest ? 10 : 3));
+            bool open = fight.cue.move == HourMove.Rest;
+            fight.Damage(this, open ? power : Mathf.Max(1, power / 3));
+            hero.aura = Mathf.Min(100, hero.aura + (open ? 10 : 3));
+            fight.armor = open ? 0 : .7f;
+            if (!open)
+            {
+                // A dull steel clink replaces the gold hit so the reduction reads.
+                Burst(fight.pos, HourArt.Steel);
+                Chime(1480);
+            }
         }
         if (fight.active) fight.Tick(this, dt);
         if (hero.health <= 0) mode = HourMode.Fallen;

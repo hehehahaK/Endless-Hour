@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // Base player controller shared by every level's player.
 // Level-specific players (Atreus5, lvl3playercontroller, ...)
@@ -55,6 +56,7 @@ public class PlayerSuperclass : MonoBehaviour
     // Attack
     public float attackDuration = 0.3f; // How long the attack lasts
     public bool isAttacking = false;
+    public int AttackSequence { get; private set; }
 
     // Shield / block
     public bool isBlocking = false;
@@ -66,8 +68,14 @@ public class PlayerSuperclass : MonoBehaviour
     // Set true by subclasses that must survive a scene load mid-fight.
     public bool keepBetweenScenes = false;
 
+    private bool deathRestartQueued = false;
+    private bool attackMouseLocked = false;
+    private static readonly Collider2D[] groundOverlapBuffer = new Collider2D[8];
+
     public virtual void Start()
     {
+        deathRestartQueued = false;
+        attackMouseLocked = false;
         moveSpeed = originalMoveSpeed;
         currentSpeed = moveSpeed;
         anim = GetComponent<Animator>();
@@ -90,7 +98,20 @@ public class PlayerSuperclass : MonoBehaviour
 
     public virtual void FixedUpdate()
     {
-        grounded = groundCheck != null && Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, whatIsGround);
+        grounded = IsGroundSupported();
+    }
+
+    protected bool IsGroundSupported()
+    {
+        if (groundCheck == null) return false;
+
+        ContactFilter2D filter = new ContactFilter2D
+        {
+            useLayerMask = true,
+            layerMask = whatIsGround,
+            useTriggers = false
+        };
+        return Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, filter, groundOverlapBuffer) > 0;
     }
 
     // ---- Update helpers (override individually in subclasses) ----
@@ -157,20 +178,65 @@ public class PlayerSuperclass : MonoBehaviour
         }
     }
 
+    protected static bool IsInventoryPanelOpen() =>
+        InventoryController.Instance != null &&
+        InventoryController.Instance.inventoryUI != null &&
+        InventoryController.Instance.inventoryUI.activeInHierarchy;
+
+    protected static bool IsPointerOverUI() =>
+        UnityEngine.EventSystems.EventSystem.current != null &&
+        UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
+
+    protected virtual bool IsAttackInputBlocked() =>
+        Time.timeScale <= 0f || IsInventoryPanelOpen() || IsPointerOverUI();
+
+    private bool ShouldStartHeldAttack(bool mouseHeld, bool mouseDown, bool inputBlocked)
+    {
+        if (inputBlocked)
+        {
+            if (mouseHeld || mouseDown)
+                attackMouseLocked = true;
+            return false;
+        }
+
+        if (!mouseHeld)
+        {
+            attackMouseLocked = false;
+            return false;
+        }
+
+        if (attackMouseLocked)
+        {
+            if (!mouseDown)
+                return false;
+            attackMouseLocked = false;
+        }
+
+        return true;
+    }
+
     protected virtual void HandleAttackInput()
     {
-        if (Input.GetMouseButton(0))
+        bool blocked = IsAttackInputBlocked();
+        if (ShouldStartHeldAttack(Input.GetMouseButton(0), Input.GetMouseButtonDown(0), blocked))
             Attack();
+
+        if (blocked)
+        {
+            isBlocking = false;
+            if (anim != null) anim.SetBool("ShieldUp", false);
+            return;
+        }
 
         if (Input.GetMouseButton(1))
         {
             isBlocking = true;
-            anim.SetBool("ShieldUp", true);
+            if (anim != null) anim.SetBool("ShieldUp", true);
         }
         else
         {
             isBlocking = false;
-            anim.SetBool("ShieldUp", false);
+            if (anim != null) anim.SetBool("ShieldUp", false);
         }
     }
 
@@ -186,12 +252,13 @@ public class PlayerSuperclass : MonoBehaviour
 
     public virtual void Attack()
     {
-        if (!isAttacking)
-        {
-            isAttacking = true;
-            anim.SetTrigger("Attack");
-            StartCoroutine(ResetAttack());
-        }
+        if (isAttacking || !isActiveAndEnabled || Time.timeScale <= 0f || IsInventoryPanelOpen())
+            return;
+
+        isAttacking = true;
+        AttackSequence++;
+        if (anim != null) anim.SetTrigger("Attack");
+        StartCoroutine(ResetAttack());
     }
 
     public virtual IEnumerator ResetAttack()
@@ -205,6 +272,7 @@ public class PlayerSuperclass : MonoBehaviour
     {
         StopAllCoroutines();
         isAttacking = false;
+        if (Input.GetMouseButton(0)) attackMouseLocked = true;
         if (attackHitbox != null) attackHitbox.DisableDamage();
         if (slashVFX != null) slashVFX.SetActive(false);
     }
@@ -250,10 +318,11 @@ public class PlayerSuperclass : MonoBehaviour
 
     // ---- Health / boosts ----
 
-    // Send a DMG value to subtract from health; respawns via LevelManager on death.
+    // Send a DMG value to subtract from health; respawns via LevelManager on death,
+    // or reloads the active build scene once when no LevelManager is present.
     public virtual void TakeDamage(int damage)
     {
-        if (damage <= 0 || isImmune) return;
+        if (damage <= 0 || isImmune || deathRestartQueued) return;
 
         health -= damage;
         health = Mathf.Clamp(health, 0f, maxHealth);
@@ -262,13 +331,32 @@ public class PlayerSuperclass : MonoBehaviour
         if (health <= 0)
         {
             LevelManager levelManager = FindObjectOfType<LevelManager>();
-            if (levelManager != null) levelManager.RespawnPlayer();
-            health = maxHealth;
-            if (healthBarUI != null) healthBarUI.updateHealthBar();
+            if (levelManager != null)
+            {
+                levelManager.RespawnPlayer();
+                health = maxHealth;
+                if (healthBarUI != null) healthBarUI.updateHealthBar();
+            }
+            else
+            {
+                HandleDeathWithoutLevelManager();
+                return;
+            }
         }
 
         isImmune = true;
         immunityTime = 0f;
+    }
+
+    protected virtual void HandleDeathWithoutLevelManager()
+    {
+        if (deathRestartQueued) return;
+        deathRestartQueued = true;
+        CancelCombat();
+
+        Scene activeScene = SceneManager.GetActiveScene();
+        if (activeScene.IsValid() && activeScene.buildIndex >= 0)
+            SceneManager.LoadScene(activeScene.buildIndex);
     }
 
     public virtual void Heal(int healAmount)

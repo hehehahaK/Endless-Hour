@@ -1,0 +1,176 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<test-suite type="Assembly" id="1406" name="EndlessHour.Level5.Tests.dll" fullname="D:/CS/Y2S/GameDev/Gaming/Endless-Hour/Library/ScriptAssemblies/EndlessHour.Level5.Tests.dll" runstate="Runnable" testcasecount="176" result="Passed" start-time="2026-12-24 05:02:46Z" end-time="2026-12-24 05:03:34Z" duration="48.600796" total="33" passed="33" failed="0" inconclusive="0" skipped="0" asserts="0">
+  <properties>
+    <property name="_PID" value="23176" />
+    <property name="_APPDOMAIN" value="Unity Child Domain" />
+    <property name="platform" value="PlayMode" />
+  </properties>
+  <test-suite type="TestFixture" id="1205" name="ArenaAtmosphereTests" fullname="ArenaAtmosphereTests" classname="ArenaAtmosphereTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-12-24 05:02:46Z" end-time="2026-12-24 05:02:59Z" duration="13.554051" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1210" name="DecorationStepsBackForAttacksAndLingeringWarnings" fullname="ArenaAtmosphereTests.DecorationStepsBackForAttacksAndLingeringWarnings" methodname="DecorationStepsBackForAttacksAndLingeringWarnings" classname="ArenaAtmosphereTests" runstate="Runnable" seed="1527865718" result="Passed" start-time="2026-12-24 05:02:46Z" end-time="2026-12-24 05:02:49Z" duration="3.481450" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1206" name="EachLoopHasItsOwnLightAndSenseOfTime" fullname="ArenaAtmosphereTests.EachLoopHasItsOwnLightAndSenseOfTime" methodname="EachLoopHasItsOwnLightAndSenseOfTime" classname="ArenaAtmosphereTests" runstate="Runnable" seed="851343117" result="Passed" start-time="2026-12-24 05:02:49Z" end-time="2026-12-24 05:02:49Z" duration="0.005015" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1207" name="FirstLoopAirStaysBehindTheFighters" fullname="ArenaAtmosphereTests.FirstLoopAirStaysBehindTheFighters" methodname="FirstLoopAirStaysBehindTheFighters" classname="ArenaAtmosphereTests" runstate="Runnable" seed="1916929533" result="Passed" start-time="2026-12-24 05:02:49Z" end-time="2026-12-24 05:02:54Z" duration="4.456462" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1211" name="HeroStaysSeatedOnTheMainFloor" fullname="ArenaAtmosphereTests.HeroStaysSeatedOnTheMainFloor" methodname="HeroStaysSeatedOnTheMainFloor" classname="ArenaAtmosphereTests" runstate="Runnable" seed="980879613" result="Passed" start-time="2026-12-24 05:02:54Z" end-time="2026-12-24 05:02:54Z" duration="0.688040" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1213" name="ReloadFreesTheRuntimeArtAndGradesTheBackdropOnce" fullname="ArenaAtmosphereTests.ReloadFreesTheRuntimeArtAndGradesTheBackdropOnce" methodname="ReloadFreesTheRuntimeArtAndGradesTheBackdropOnce" classname="ArenaAtmosphereTests" runstate="Runnable" seed="1418180919" result="Passed" start-time="2026-12-24 05:02:54Z" end-time="2026-12-24 05:02:54Z" duration="0.140168" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1208" name="SecondLoopAirStaysBehindTheFighters" fullname="ArenaAtmosphereTests.SecondLoopAirStaysBehindTheFighters" methodname="SecondLoopAirStaysBehindTheFighters" classname="ArenaAtmosphereTests" runstate="Runnable" seed="255734141" result="Passed" start-time="2026-12-24 05:02:54Z" end-time="2026-12-24 05:02:55Z" duration="0.654900" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1214" name="SettledSecondLoopLightensTheSpaceBehindTheHero" fullname="ArenaAtmosphereTests.SettledSecondLoopLightensTheSpaceBehindTheHero" methodname="SettledSecondLoopLightensTheSpaceBehindTheHero" classname="ArenaAtmosphereTests" runstate="Runnable" seed="435910641" result="Passed" start-time="2026-12-24 05:02:55Z" end-time="2026-12-24 05:02:58Z" duration="2.784489" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+      <output><![CDATA[Arena capture: C:\Users\user\AppData\Local\Temp\Max56Arena.png
+]]></output>
+    </test-case>
+    <test-case id="1209" name="ThirdLoopAirStaysBehindTheFighters" fullname="ArenaAtmosphereTests.ThirdLoopAirStaysBehindTheFighters" methodname="ThirdLoopAirStaysBehindTheFighters" classname="ArenaAtmosphereTests" runstate="Runnable" seed="1760510632" result="Passed" start-time="2026-12-24 05:02:58Z" end-time="2026-12-24 05:02:59Z" duration="0.659127" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1212" name="WorldArtHoldsStillWhileAFrozenCameraShakes" fullname="ArenaAtmosphereTests.WorldArtHoldsStillWhileAFrozenCameraShakes" methodname="WorldArtHoldsStillWhileAFrozenCameraShakes" classname="ArenaAtmosphereTests" runstate="Runnable" seed="2017281147" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.671935" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1236" name="AtreusMotionRegressionTests" fullname="AtreusMotionRegressionTests" classname="AtreusMotionRegressionTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.017403" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1240" name="AirborneAttack_PreservesHorizontalMomentum_GroundedAttackStops" fullname="AtreusMotionRegressionTests.AirborneAttack_PreservesHorizontalMomentum_GroundedAttackStops" methodname="AirborneAttack_PreservesHorizontalMomentum_GroundedAttackStops" classname="AtreusMotionRegressionTests" runstate="Runnable" seed="1280402402" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.002896" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1238" name="HeldShiftSprint_PreservedThroughHitStop6_ButDisarmedOnMenuAndFocusLoss" fullname="AtreusMotionRegressionTests.HeldShiftSprint_PreservedThroughHitStop6_ButDisarmedOnMenuAndFocusLoss" methodname="HeldShiftSprint_PreservedThroughHitStop6_ButDisarmedOnMenuAndFocusLoss" classname="AtreusMotionRegressionTests" runstate="Runnable" seed="2014418335" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.004180" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1239" name="ShiftTap_BeforeSprintWindow_TriggersDodge_AndDisarmsDuringHitStop" fullname="AtreusMotionRegressionTests.ShiftTap_BeforeSprintWindow_TriggersDodge_AndDisarmsDuringHitStop" methodname="ShiftTap_BeforeSprintWindow_TriggersDodge_AndDisarmsDuringHitStop" classname="AtreusMotionRegressionTests" runstate="Runnable" seed="1886731817" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.001685" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1237" name="SolidCollider_CenteredAtIdleVisibleWidth_AndPreservesFeetAcrossFacingFlips" fullname="AtreusMotionRegressionTests.SolidCollider_CenteredAtIdleVisibleWidth_AndPreservesFeetAcrossFacingFlips" methodname="SolidCollider_CenteredAtIdleVisibleWidth_AndPreservesFeetAcrossFacingFlips" classname="AtreusMotionRegressionTests" runstate="Runnable" seed="2102853444" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.005611" asserts="0">
+      <properties />
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1241" name="AtreusRebuildRegressionTests" fullname="AtreusRebuildRegressionTests" classname="AtreusRebuildRegressionTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.013499" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1242" name="BodyIsSizedInWorldUnitsOverTheFeet" fullname="AtreusRebuildRegressionTests.BodyIsSizedInWorldUnitsOverTheFeet" methodname="BodyIsSizedInWorldUnitsOverTheFeet" classname="AtreusRebuildRegressionTests" runstate="Runnable" seed="258529287" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.002351" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1244" name="CoyoteJumpIsVariableHeightAndCannotBeRepeated" fullname="AtreusRebuildRegressionTests.CoyoteJumpIsVariableHeightAndCannotBeRepeated" methodname="CoyoteJumpIsVariableHeightAndCannotBeRepeated" classname="AtreusRebuildRegressionTests" runstate="Runnable" seed="1632193181" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.001271" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1246" name="DodgeSequenceStartsOnThePaintingAdvancesAndReleasesThePose" fullname="AtreusRebuildRegressionTests.DodgeSequenceStartsOnThePaintingAdvancesAndReleasesThePose" methodname="DodgeSequenceStartsOnThePaintingAdvancesAndReleasesThePose" classname="AtreusRebuildRegressionTests" runstate="Runnable" seed="649265710" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.002975" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1243" name="GroundRunAcceleratesReversesQuicklyAndBrakes" fullname="AtreusRebuildRegressionTests.GroundRunAcceleratesReversesQuicklyAndBrakes" methodname="GroundRunAcceleratesReversesQuicklyAndBrakes" classname="AtreusRebuildRegressionTests" runstate="Runnable" seed="443246558" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.001656" asserts="0">
+      <properties />
+    </test-case>
+    <test-case id="1245" name="JumpPressedBeforeLandingOrDuringASwingIsBuffered" fullname="AtreusRebuildRegressionTests.JumpPressedBeforeLandingOrDuringASwingIsBuffered" methodname="JumpPressedBeforeLandingOrDuringASwingIsBuffered" classname="AtreusRebuildRegressionTests" runstate="Runnable" seed="1497070000" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:02:59Z" duration="0.000684" asserts="0">
+      <properties />
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1256" name="CharacterVisualsTests" fullname="CharacterVisualsTests" classname="CharacterVisualsTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:03:12Z" duration="12.803955" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1257" name="FirstLoop" fullname="CharacterVisualsTests.FirstLoop" methodname="FirstLoop" classname="CharacterVisualsTests" runstate="Runnable" seed="777264524" result="Passed" start-time="2026-12-24 05:02:59Z" end-time="2026-12-24 05:03:06Z" duration="6.632602" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1258" name="SecondLoop" fullname="CharacterVisualsTests.SecondLoop" methodname="SecondLoop" classname="CharacterVisualsTests" runstate="Runnable" seed="123030480" result="Passed" start-time="2026-12-24 05:03:06Z" end-time="2026-12-24 05:03:09Z" duration="3.083052" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1259" name="ThirdLoop" fullname="CharacterVisualsTests.ThirdLoop" methodname="ThirdLoop" classname="CharacterVisualsTests" runstate="Runnable" seed="1691129560" result="Passed" start-time="2026-12-24 05:03:09Z" end-time="2026-12-24 05:03:12Z" duration="3.083996" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1260" name="ChronovarArenaTests" fullname="ChronovarArenaTests" classname="ChronovarArenaTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-24 05:03:12Z" end-time="2026-12-24 05:03:21Z" duration="9.034797" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1263" name="LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" fullname="ChronovarArenaTests.LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" methodname="LavaOnlyDamagesAtTheEndOfWarningAndFallClocks" classname="ChronovarArenaTests" runstate="Runnable" seed="152045228" result="Passed" start-time="2026-12-24 05:03:12Z" end-time="2026-12-24 05:03:16Z" duration="3.814341" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1261" name="PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" fullname="ChronovarArenaTests.PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" methodname="PlayerCanWalkOnPhysicsToBothArenaEdgesAndCameraKeepsThePlayerVisibleAtFourByThreeMinimumZoom" classname="ChronovarArenaTests" runstate="Runnable" seed="2018703495" result="Passed" start-time="2026-12-24 05:03:16Z" end-time="2026-12-24 05:03:19Z" duration="3.475088" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1262" name="StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" fullname="ChronovarArenaTests.StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" methodname="StationaryDynamicPlayerDoesNotMoveWhileChronovarApproachesDiveWarning" classname="ChronovarArenaTests" runstate="Runnable" seed="1627529620" result="Passed" start-time="2026-12-24 05:03:19Z" end-time="2026-12-24 05:03:21Z" duration="1.742445" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1264" name="ChronovarComboTests" fullname="ChronovarComboTests" classname="ChronovarComboTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-12-24 05:03:21Z" end-time="2026-12-24 05:03:33Z" duration="12.066417" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1269" name="CancelAttacksAndPhaseChangeDestroyEchoesAndTells" fullname="ChronovarComboTests.CancelAttacksAndPhaseChangeDestroyEchoesAndTells" methodname="CancelAttacksAndPhaseChangeDestroyEchoesAndTells" classname="ChronovarComboTests" runstate="Runnable" seed="1939841218" result="Passed" start-time="2026-12-24 05:03:21Z" end-time="2026-12-24 05:03:22Z" duration="1.050714" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1271" name="DeadBossRemovesItsEcho" fullname="ChronovarComboTests.DeadBossRemovesItsEcho" methodname="DeadBossRemovesItsEcho" classname="ChronovarComboTests" runstate="Runnable" seed="440849400" result="Passed" start-time="2026-12-24 05:03:22Z" end-time="2026-12-24 05:03:23Z" duration="0.457644" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1270" name="EchoFreezesWhileTimeIsPaused" fullname="ChronovarComboTests.EchoFreezesWhileTimeIsPaused" methodname="EchoFreezesWhileTimeIsPaused" classname="ChronovarComboTests" runstate="Runnable" seed="1601532038" result="Passed" start-time="2026-12-24 05:03:23Z" end-time="2026-12-24 05:03:24Z" duration="1.859715" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1266" name="EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" fullname="ChronovarComboTests.EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" methodname="EchoStrikeDamagesOnlyAfterItsClockAndRegistersAsHazard" classname="ChronovarComboTests" runstate="Runnable" seed="1161366225" result="Passed" start-time="2026-12-24 05:03:24Z" end-time="2026-12-24 05:03:26Z" duration="1.426143" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1268" name="EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" fullname="ChronovarComboTests.EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" methodname="EchoStrikeMissesAPlayerWhoLeavesTheLockedPosition" classname="ChronovarComboTests" runstate="Runnable" seed="1944920923" result="Passed" start-time="2026-12-24 05:03:26Z" end-time="2026-12-24 05:03:27Z" duration="1.166123" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1267" name="GoldCounterReflectsOnceAndEarlyPressCommits" fullname="ChronovarComboTests.GoldCounterReflectsOnceAndEarlyPressCommits" methodname="GoldCounterReflectsOnceAndEarlyPressCommits" classname="ChronovarComboTests" runstate="Runnable" seed="153120992" result="Passed" start-time="2026-12-24 05:03:27Z" end-time="2026-12-24 05:03:28Z" duration="1.344124" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1265" name="SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" fullname="ChronovarComboTests.SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" methodname="SecondLoopMeleePairWaitsForTheFullTellAndStopsAfterTwoMoves" classname="ChronovarComboTests" runstate="Runnable" seed="2124569063" result="Passed" start-time="2026-12-24 05:03:28Z" end-time="2026-12-24 05:03:33Z" duration="4.758277" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+  <test-suite type="TestFixture" id="1300" name="HitStopTests" fullname="HitStopTests" classname="HitStopTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-24 05:03:33Z" end-time="2026-12-24 05:03:34Z" duration="1.105869" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties />
+    <test-case id="1302" name="BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" fullname="HitStopTests.BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" methodname="BiteFreezesOnDamageButImmuneHitsDoNotRetriggerIt" classname="HitStopTests" runstate="Runnable" seed="1974909600" result="Passed" start-time="2026-12-24 05:03:33Z" end-time="2026-12-24 05:03:34Z" duration="0.747202" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+    <test-case id="1301" name="SwordContactFreezesTheFightDuringAnAnimatedSwing" fullname="HitStopTests.SwordContactFreezesTheFightDuringAnAnimatedSwing" methodname="SwordContactFreezesTheFightDuringAnAnimatedSwing" classname="HitStopTests" runstate="Runnable" seed="1878431206" result="Passed" start-time="2026-12-24 05:03:34Z" end-time="2026-12-24 05:03:34Z" duration="0.356558" asserts="0">
+      <properties>
+        <property name="_JOINTYPE" value="UnityCombinatorial" />
+      </properties>
+    </test-case>
+  </test-suite>
+</test-suite>

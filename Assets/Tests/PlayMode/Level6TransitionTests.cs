@@ -25,6 +25,53 @@ public class Level6TransitionTests
     }
 
     [UnityTest]
+    public IEnumerator StrangerStaysAnonymousUntilSheIntroducesHerself()
+    {
+        yield return SceneManager.LoadSceneAsync("LV6Scene1");
+        yield return null;
+        var boss = FindScript("CorenBoss");
+        var rooms = Field(boss, "room").GetType();
+        var interact = boss.GetType().GetField("interact", BindingFlags.NonPublic | BindingFlags.Instance);
+        void Interact() => ((Action)interact.GetValue(boss))();
+        // Enter places the hero at x; Explore only offers what is within reach of it.
+        void Visit(string room, float x)
+        {
+            Invoke(boss, "Enter", Enum.Parse(rooms, room), x);
+            Invoke(boss, "Explore", 0f);
+        }
+
+        var intro = (string[])Field(boss,"lines");
+        StringAssert.StartsWith("???|", intro[1]);
+        AssertAnonymous(intro);
+        Invoke(boss,"FinishDialogue");
+
+        // The Archive note is hers too, and can be read before meeting her.
+        Visit("Archive", 0f);
+        Assert.AreEqual("Examine the sealed hatch", Field(boss, "prompt"));
+        Interact();
+        var note = (string[])Field(boss, "lines");
+        StringAssert.StartsWith("UNSIGNED NOTE|", note[0]);
+        AssertAnonymous(note);
+        Invoke(boss, "FinishDialogue");
+
+        Visit("Atrium", -5f);
+        Assert.AreEqual("Speak to ???",Field(boss,"prompt"));
+        Interact();
+        var greeting = (string[])Field(boss,"lines");
+        StringAssert.StartsWith("???|I'm Lyra",greeting[0]);
+        for (int i = 1; i < greeting.Length; i++) StringAssert.StartsWith("LYRA|", greeting[i]);
+        Invoke(boss,"FinishDialogue");
+        Visit("Atrium", -5f);
+        Assert.AreEqual("Speak to Lyra",Field(boss,"prompt"));
+    }
+
+    private static void AssertAnonymous(string[] lines)
+    {
+        foreach (string line in lines)
+            StringAssert.DoesNotContain("LYRA", line.ToUpperInvariant(), "Her name leaked before she introduced herself.");
+    }
+
+    [UnityTest]
     public IEnumerator CrownVictoryCarriesMemoryAndRelicsToMidnight()
     {
         yield return SceneManager.LoadSceneAsync("LV6Scene1");

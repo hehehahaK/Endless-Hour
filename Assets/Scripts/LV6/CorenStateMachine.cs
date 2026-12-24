@@ -8,8 +8,9 @@ public sealed class CorenStateMachine
     public bool active;
     public readonly List<HourNeedle> bolts = new List<HourNeedle>();
     public readonly CorenState cue = new CorenState();
-    public float flash, echoTime;
+    public float flash, echoTime, armor;
     public Vector2 echo;
+    public bool delayedSeen;
     int chain;
     HourMove previous;
     public bool Guardian => maximum <= 130;
@@ -19,7 +20,7 @@ public sealed class CorenStateMachine
         active = true;
         hp = maximum = amount;
         turn = 0;
-        flash = echoTime = chain = 0;
+        flash = echoTime = armor = chain = 0;
         previous = HourMove.Rest;
         bolts.Clear();
         pos = new Vector2(7, 1.65f);
@@ -91,12 +92,21 @@ public sealed class CorenStateMachine
     public void Tick(CorenBoss game, float dt)
     {
         flash -= dt;
+        armor -= dt;
         if (echoTime > 0 && (echoTime -= dt) <= 0)
         {
-            if (Vector2.Distance(game.hero.pos+Vector2.up,echo) < 2.3f)
-                game.Incoming(17,true);
-            game.Burst(echo,HourArt.Rose);
+            bool countered = Vector2.Distance(game.hero.pos+Vector2.up,echo) < 2.3f
+                && game.Incoming(17,true);
+            game.Burst(echo,countered ? HourArt.Mint : HourArt.Rose);
             if(game.hero.health<=0) return;
+            // Same payoff as parrying the strike it repeats.
+            if (countered)
+            {
+                Damage(game, 18);
+                chain = 0;
+                if (active) Rest(1.56f);
+                return;
+            }
         }
         for (int i = bolts.Count - 1; i >= 0; i--)
         {
@@ -140,6 +150,7 @@ public sealed class CorenStateMachine
             {
                 echo = game.hero.pos + Vector2.up;
                 echoTime = 1.05f;
+                delayedSeen = true;
             }
             int extra = last ? (hp < maximum*.4f ? 2 : 1) : (turn%3==1 ? 1 : 0);
             if (chain < extra)
@@ -172,17 +183,28 @@ public sealed class HourNeedle
         life -= dt;
         if (reflected)
             velocity = (game.fight.pos - position).normalized * 22;
+        Vector2 from = position;
         position += velocity * dt;
-        if (reflected && Vector2.Distance(position, game.fight.pos) < 1.25f)
+        if (reflected && Swept(from - game.fight.pos, position - game.fight.pos, 1.25f))
         {
             game.fight.Damage(game, 24);
             return true;
         }
-        if (!reflected && Vector2.Distance(position, game.hero.pos + Vector2.up * 1.2f) < 1.12f)
+        // Relative to the hero, so a dash cannot skip across a needle between frames.
+        Vector2 chest = game.hero.pos + Vector2.up * 1.2f;
+        if (!reflected && Swept(from - chest + game.hero.Step, position - chest, 1.12f))
         {
             if (!game.Incoming(13, false)) return true;
             reflected = true;
         }
         return life <= 0 || Mathf.Abs(position.x) > 16 || position.y < -.6f;
+    }
+
+    // Does the straight path from a to b pass within radius of the origin?
+    static bool Swept(Vector2 a, Vector2 b, float radius)
+    {
+        Vector2 d = b - a;
+        float t = d.sqrMagnitude > 0 ? Mathf.Clamp01(-Vector2.Dot(a, d) / d.sqrMagnitude) : 0;
+        return (a + d * t).sqrMagnitude < radius * radius;
     }
 }

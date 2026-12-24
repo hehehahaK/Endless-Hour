@@ -115,8 +115,8 @@ public class BrokenCannon : MonoBehaviour, InterfaceInteractable
 
         cannonBall.Fire(shootDirection);
 
-         // Trigger smoke AFTER delay
-        if (smokeEffect != null)
+         // Trigger optional smoke and obstacle removal AFTER delay
+        if (smokeEffect != null || ObstacleToDisappear != null)
             StartCoroutine(PlaySmokeAfterDelay());
 
         // Optional: disable interaction forever
@@ -151,20 +151,22 @@ public class BrokenCannon : MonoBehaviour, InterfaceInteractable
 
     private IEnumerator PlaySmokeAfterDelay()
     {
-        // Wait for initial delay before smoke
+        // Wait for initial delay before smoke / obstacle removal
         yield return new WaitForSeconds(smokeDelay);
 
-        // Play smoke
+        // Play smoke if assigned
         if (smokeEffect != null)
             smokeEffect.Play();
 
-        // Disable the obstacle immediately
+        // Disable the obstacle even when optional smokeEffect is unassigned
         if (ObstacleToDisappear != null)
             ObstacleToDisappear.SetActive(false);
 
-        // Stop smoke after smokeDuration seconds
-        yield return new WaitForSeconds(smokeDuration);
+        // Stop smoke after smokeDuration seconds if assigned
         if (smokeEffect != null)
+        {
+            yield return new WaitForSeconds(smokeDuration);
             smokeEffect.Stop();
+        }
     }
 }

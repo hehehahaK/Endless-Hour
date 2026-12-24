@@ -197,7 +197,7 @@ MonoBehaviour:
   speedBoostDuration: 10
   speedBoosted: 0
   health: 100
-  maxHealth: 10
+  maxHealth: 100
   healthBarUI: {fileID: 756562925}
   normalAttackDamage: 5
   AttackDamage: 5

@@ -100,6 +100,7 @@ public class ChronovarComboTests
 
             var tell = (MonoBehaviour)Get(combo, "tell");
             Assert.IsTrue(tell != null);
+            Assert.AreEqual(1, Get(combo, "Chain"), "The first move allows a follow-up.");
             float deadline = Time.realtimeSinceStartup + 3f;
             while (!(bool)Get(tell, "IsDue") && Time.realtimeSinceStartup < deadline)
             {
@@ -110,11 +111,14 @@ public class ChronovarComboTests
             Assert.IsTrue((bool)Get(tell, "IsDue"));
             Call(phase, "UpdateState");
             Assert.AreEqual(first == 0 ? 2 : 0, Get(phase, "lastAttack"));
+            Assert.AreEqual(2, Get(combo, "Chain"), "A follow-up must not start a fresh chain.");
             Assert.IsTrue((bool)Get(boss, "isAttacking"));
             yield return WaitForRecovery();
             Call(phase, "UpdateState");
             Assert.AreEqual(0, Hazards());
             Assert.IsFalse((bool)Get(combo, "IsPending"));
+            Assert.AreEqual(0, Get(combo, "Chain"), "Recovery resets the chain limit.");
+            Assert.IsFalse((bool)Get(combo, "Awaiting"), "Completion must only fire once.");
             Assert.IsFalse((bool)Get(boss, "isAttacking"));
         }
     }
@@ -140,6 +144,32 @@ public class ChronovarComboTests
             "A player left on the locked spot takes attackDamage.");
         yield return new WaitForSeconds(0.4f);
         Assert.AreEqual(0, Hazards(), "A resolved echo removes itself.");
+    }
+
+    [UnityTest]
+    public IEnumerator GoldCounterReflectsOnceAndEarlyPressCommits()
+    {
+        int hp = (int)Get(boss, "currentHealth");
+        int damage = (int)Get(boss, "attackDamage");
+        var echo = Strike(boss);
+        Time.timeScale = 0;
+        Call(echo, "TryReflect");
+        Assert.IsFalse((bool)Get(echo, "attempted"));
+        Time.timeScale = 1;
+        Set(echo, "startTime", Time.time - Delay * .8f);
+        Call(echo, "TryReflect");
+        Call(echo, "TryReflect");
+        Assert.AreEqual(hp - damage, Get(boss, "currentHealth"));
+        yield return new WaitForSeconds(.55f);
+        Assert.AreEqual(100f, Get(player, "health"));
+        Assert.AreEqual(0, Hazards());
+        echo = Strike(boss);
+        Call(echo, "TryReflect");
+        Set(echo, "startTime", Time.time - Delay * .8f);
+        Call(echo, "TryReflect");
+        yield return new WaitForSeconds(.25f);
+        Assert.AreEqual(hp - damage, Get(boss, "currentHealth"));
+        Assert.AreEqual(100f - damage, Get(player, "health"));
     }
 
     [UnityTest]

@@ -16,7 +16,7 @@ public class ChronovarSound : MonoBehaviour
     const int Rate = 22050;
     const float Master = 0.7f;
 
-    static AudioClip growl, roar, wing, claw, fireLoop, foot, impact, tick;
+    static AudioClip growl, roar, wing, claw, fireLoop, foot, impact, tick, counterBreak;
 
     static readonly int Bite = Animator.StringToHash("chronobite");
     static readonly int Sweep = Animator.StringToHash("chronoSweep");
@@ -30,14 +30,18 @@ public class ChronovarSound : MonoBehaviour
 
     Chronovar boss;
     PlayerSuperclass player;
-    AudioSource rewind, voice, body, fire;
+    // Pitch belongs to the source, so ticks get their own to avoid bending a ringing impact.
+    AudioSource rewind, voice, body, fire, crystal, ticker;
     // Local jitter source so foley never consumes UnityEngine.Random gameplay state.
     readonly System.Random jitter = new System.Random(8841);
     const float HitStopGrace = 0.4f; // real seconds; longer freezes are treated as pauses
     float frozenSince = -1f;
-    bool paused, silenced;
+    bool paused, silenced, suppressNextHitThud;
     int lastHash = -1, lastBossHealth, lastPhase;
     float lastNorm, lastPlayerHealth, lastRoarTime = -99f, nextTick, fireTarget;
+
+    public int CounterBreakCount { get; private set; }
+    public AudioClip CounterBreakClip => counterBreak;
 
     void Awake()
     {
@@ -52,6 +56,9 @@ public class ChronovarSound : MonoBehaviour
         BuildClips();
         voice = NewSource(false);
         body = NewSource(false);
+        ticker = NewSource(false);
+        crystal = NewSource(false);
+        crystal.spatialBlend = 0.15f; // keep reflected counter break crisp across the arena
         fire = NewSource(true);
         fire.volume = 0f; // flame fades in from silence; the default volume is 1
         fire.clip = fireLoop;
@@ -80,6 +87,7 @@ public class ChronovarSound : MonoBehaviour
     void Sync()
     {
         silenced = false;
+        suppressNextHitThud = false;
         lastHash = -1;
         lastNorm = 0f;
         lastBossHealth = boss.currentHealth;
@@ -93,9 +101,27 @@ public class ChronovarSound : MonoBehaviour
     void StopAll()
     {
         fireTarget = 0f;
+        suppressNextHitThud = false;
         if (voice != null && voice.isPlaying) voice.Stop();
         if (body != null && body.isPlaying) body.Stop();
+        if (crystal != null && crystal.isPlaying) crystal.Stop();
+        if (ticker != null && ticker.isPlaying) ticker.Stop();
         if (fire != null) { if (fire.isPlaying) fire.Stop(); fire.volume = 0f; }
+    }
+
+    public void PlayCounterBreak()
+    {
+        if (crystal == null || paused || silenced) return;
+        if (rewind != null && rewind.isPlaying) return;
+        if (boss == null || boss.isDead) return;
+        BuildClips();
+        if (counterBreak == null) return;
+        CounterBreakCount++;
+        suppressNextHitThud = true;
+        // Dedicated source keeps the crystal transient and shard ring from being
+        // pitch-warped by overlapping growls, footsteps or clock ticks on body.
+        crystal.pitch = 0.98f + 0.04f * Jit();
+        crystal.PlayOneShot(counterBreak, 0.95f * Master);
     }
 
     void Update()
@@ -112,8 +138,8 @@ public class ChronovarSound : MonoBehaviour
         if (stopped != paused)
         {
             paused = stopped;
-            if (paused) { voice.Pause(); body.Pause(); fire.Pause(); }
-            else { voice.UnPause(); body.UnPause(); fire.UnPause(); }
+            if (paused) { voice.Pause(); body.Pause(); crystal.Pause(); ticker.Pause(); fire.Pause(); }
+            else { voice.UnPause(); body.UnPause(); crystal.UnPause(); ticker.UnPause(); fire.UnPause(); }
         }
         if (paused) return;
 
@@ -135,10 +161,13 @@ public class ChronovarSound : MonoBehaviour
             }
             lastPlayerHealth = player.health;
         }
-        if (playerDown) { if (voice.isPlaying || body.isPlaying || fire.isPlaying) StopAll(); return; }
+        if (playerDown) { if (voice.isPlaying || body.isPlaying || ticker.isPlaying || fire.isPlaying) StopAll(); return; }
 
         if (boss.currentHealth < lastBossHealth)
-            Play(body, claw, 0.6f, 0.55f); // armoured thud when struck
+        {
+            if (!suppressNextHitThud) Play(body, claw, 0.6f, 0.55f); // armoured thud when struck
+        }
+        suppressNextHitThud = false;
         lastBossHealth = boss.currentHealth;
 
         int phase = boss.stateMachine != null ? boss.stateMachine.phase : 1;
@@ -151,7 +180,7 @@ public class ChronovarSound : MonoBehaviour
         if (boss.ActiveHazardCount > 0 && Time.time >= nextTick)
         {
             nextTick = Time.time + 0.45f;
-            Play(body, tick, 0.5f, 1f);
+            Play(ticker, tick, 0.5f, 1f);
         }
 
         FireUpdate();
@@ -248,7 +277,8 @@ public class ChronovarSound : MonoBehaviour
     static void BuildClips()
     {
         if (growl != null && roar != null && wing != null && claw != null &&
-            fireLoop != null && foot != null && impact != null && tick != null) return;
+            fireLoop != null && foot != null && impact != null && tick != null &&
+            counterBreak != null) return;
         var r = new System.Random(5150);
         growl = Growl("CV_Growl", 0.75f, 70f, 42f, 26f, r);
         roar = Growl("CV_Roar", 1.8f, 85f, 38f, 18f, r);
@@ -258,6 +288,7 @@ public class ChronovarSound : MonoBehaviour
         foot = Thud("CV_Foot", 0.3f, 80f, 0.3f, r);
         impact = Thud("CV_Impact", 0.75f, 100f, 0.9f, r);
         tick = Tick("CV_Tick", 0.06f, r);
+        counterBreak = CrystalBreak("CV_CounterBreak", 0.48f, r);
     }
 
     static float Rand(System.Random r) { return (float)(r.NextDouble() * 2.0 - 1.0); }
@@ -371,6 +402,62 @@ public class ChronovarSound : MonoBehaviour
             float n = Rand(r);
             lp += 0.5f * (n - lp);
             d[i] = (n - lp) * Mathf.Exp(-t * 110f) * 0.9f;
+        }
+        return Make(name, d);
+    }
+
+    // Crisp clock-crystal break: short high-passed snap, bright inharmonic glass
+    // partials, and staggered high ringing shard pings.
+    static AudioClip CrystalBreak(string name, float len, System.Random r)
+    {
+        int count = (int)(len * Rate);
+        var d = new float[count];
+        float[] primaryFreq = { 2120f, 3190f, 4630f, 5870f };
+        float[] primaryDecay = { 9.5f, 12.5f, 16f, 21f };
+        float[] primaryGain = { 0.42f, 0.32f, 0.24f, 0.16f };
+
+        const int shardCount = 6;
+        float[] shardStart = new float[shardCount];
+        float[] shardFreq = new float[shardCount];
+        float[] shardDecay = new float[shardCount];
+        float[] shardGain = new float[shardCount];
+        for (int s = 0; s < shardCount; s++)
+        {
+            shardStart[s] = 0.018f + s * 0.024f + 0.012f * (float)r.NextDouble();
+            shardFreq[s] = 3350f + 3850f * (float)r.NextDouble();
+            shardDecay[s] = 15f + 13f * (float)r.NextDouble();
+            shardGain[s] = 0.2f * (1f - s * 0.11f);
+        }
+
+        float lp = 0f;
+        int tailFade = Rate / 25;
+        for (int i = 0; i < count; i++)
+        {
+            float t = (float)i / Rate;
+            float n = Rand(r);
+            lp += 0.55f * (n - lp);
+            float snap = (n - lp) * Mathf.Exp(-t * 135f) * 1.15f;
+
+            float ring = 0f;
+            for (int p = 0; p < primaryFreq.Length; p++)
+            {
+                float w = 2f * Mathf.PI * primaryFreq[p] * t;
+                ring += Mathf.Sin(w) * Mathf.Exp(-t * primaryDecay[p]) * primaryGain[p];
+            }
+
+            float shards = 0f;
+            for (int s = 0; s < shardCount; s++)
+            {
+                float dt = t - shardStart[s];
+                if (dt <= 0f) continue;
+                float attack = Mathf.Min(1f, dt / 0.002f);
+                float env = attack * Mathf.Exp(-dt * shardDecay[s]);
+                float w = 2f * Mathf.PI * shardFreq[s] * dt;
+                shards += (Mathf.Sin(w) + 0.35f * Mathf.Sin(w * 1.49f)) * env * shardGain[s];
+            }
+
+            float fade = Mathf.Min(1f, (count - 1 - i) / (float)tailFade);
+            d[i] = Soft((snap + ring + shards) * fade);
         }
         return Make(name, d);
     }

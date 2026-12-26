@@ -338,6 +338,8 @@ public sealed class LevelFiveRun : MonoBehaviour
 
     public IEnumerator Victory(Sprite pose)
     {
+        // Opened while he dissolved, it would stay open and pause the next loop.
+        if (InventoryOpen) InventoryController.Instance.ToggleInventory();
         Freeze();
         Sprite player = HeroPose;
         if (loop == 2) yield return HourCinema.Play(transform, 1, pose, player);

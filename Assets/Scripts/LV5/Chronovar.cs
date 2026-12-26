@@ -432,17 +432,32 @@ public class Chronovar : MonoBehaviour
     public float TailReach => tailHitboxOffset.x + tailHitboxSize.x * 0.5f;
     public float BiteReach => biteHitboxOffset.x + biteHitboxSize.x * 0.5f;
 
+    // Wall to boss centre. Leaves a cornered player enough floor to clear a lava volley with one dodge;
+    // he is too tall to jump and too wide to dodge past.
+    private const float CornerClearance = 10.5f;
+
+    // Floor between the player and the arena wall on the side away from the boss.
+    private float RoomBehindPlayer(float dx)
+    {
+        if (arena == null || !arena.IsLevelFiveArena) return float.PositiveInfinity;
+        return dx < 0f ? player.position.x - arena.ArenaBounds.min.x : arena.ArenaBounds.max.x - player.position.x;
+    }
+
     public void GroundMove()
     {
         if (!player || isDead || isAttacking || isLanding) return;
         FacePlayer();
         float dx = player.position.x - transform.position.x;
         float spacing = Mathf.Min(stoppingDistance, 0.85f * Mathf.Min(TailReach, BiteReach));
-        float remaining = Mathf.Max(0f, Mathf.Abs(dx) - spacing);
+        float wanted = Mathf.Max(spacing, CornerClearance - RoomBehindPlayer(dx));
+        float remaining = Mathf.Max(0f, Mathf.Abs(dx) - wanted);
         // Close long arena gaps promptly, easing back to the authored speed
         // before any melee windup can begin.
         float approach = Mathf.InverseLerp(shortRange, shortRange + 12f, Mathf.Abs(dx));
         float speed = Mathf.Min(moveSpeed * Mathf.SmoothStep(1f, 3.5f, approach), remaining * 4f);
+        // Only a cornered player makes him give ground.
+        if (wanted > spacing && Mathf.Abs(dx) < wanted)
+            speed = -Mathf.Min(moveSpeed, (wanted - Mathf.Abs(dx)) * 4f);
         rb.velocity = new Vector2(Mathf.Sign(dx) * speed, rb.velocity.y);
         ReturnToLocomotion();
     }

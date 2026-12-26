@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static ChronovarBossHealthUI;
 
@@ -7,9 +8,10 @@ using static ChronovarBossHealthUI;
 public sealed class LevelFiveRun : MonoBehaviour
 {
     const string UnlockKey = "EndlessHour.LV5.Nightmare";
+    public const string FirstScene = "LV5Scene1Final";
     static int expectedLoop, deaths, counters;
     static float seconds;
-    static bool completeRoute;
+    static bool completeRoute, startNightmare;
     public static bool Nightmare { get; private set; }
     public static bool Showing { get; private set; }
     public static void Counter() => counters++;
@@ -25,7 +27,11 @@ public sealed class LevelFiveRun : MonoBehaviour
     static Sprite heroArt;
     // Painted portrait when imported, else the live gameplay frame.
     Sprite HeroPose => heroArt ? heroArt : hero ? hero.sprite : null;
-    bool frozen;
+    // The results screen asked for another run instead of the next level.
+    public bool Replay { get; private set; }
+    bool frozen, paused;
+    KeyCode armed;
+    Text pauseText;
     float speed, hintUntil;
     Text banner;
     int loop;
@@ -46,8 +52,9 @@ public sealed class LevelFiveRun : MonoBehaviour
             deaths = counters = 0;
             seconds = 0;
             completeRoute = loop == 1;
-            Nightmare = false;
+            Nightmare = loop == 1 && startNightmare;
         }
+        startNightmare = false;
         expectedLoop = 0;
         LastHit = null;
         hero = boss.player.GetComponentInChildren<SpriteRenderer>();
@@ -62,6 +69,7 @@ public sealed class LevelFiveRun : MonoBehaviour
         boss.attackDamage += 5;
         boss.lavaDamage += 5;
         boss.diveBombDamage += 5;
+        if (boss.fireBreath) boss.fireBreath.damage += 5;
     }
 
     void Freeze()
@@ -78,8 +86,81 @@ public sealed class LevelFiveRun : MonoBehaviour
     {
         if (!frozen) return;
         if (Time.timeScale == 0) Time.timeScale = speed;
-        frozen = Showing = false;
+        frozen = Showing = paused = false;
         if (banner) banner.enabled = false;
+        if (pauseText) pauseText.transform.parent.gameObject.SetActive(false);
+    }
+
+    static bool InventoryOpen
+    {
+        get
+        {
+            var inventory = InventoryController.Instance;
+            return inventory && inventory.inventoryUI && inventory.inventoryUI.activeInHierarchy;
+        }
+    }
+
+    void Pause()
+    {
+        if (frozen || InventoryOpen || !boss || boss.isDead) return;
+        Freeze();
+        paused = true;
+        armed = KeyCode.None;
+        if (banner) banner.enabled = false;
+        ShowPause();
+    }
+
+    // Losing the window should not cost a life. The editor is exempt so clicking
+    // the Inspector, or running tests in the background, does not stop the fight.
+    void OnApplicationFocus(bool focused)
+    {
+        if (!focused && !Application.isEditor) Pause();
+    }
+
+    void ShowPause()
+    {
+        if (!pauseText)
+        {
+            pauseText = Panel("Pause menu", "Pause choices", 640);
+            Backdrop(pauseText);
+            pauseText.rectTransform.anchorMin = new Vector2(.05f, .15f);
+            pauseText.rectTransform.anchorMax = new Vector2(.95f, .85f);
+            pauseText.lineSpacing = 1.5f;
+        }
+        pauseText.transform.parent.gameObject.SetActive(true);
+        pauseText.text = "PAUSED\n\nESC    /    RESUME\n" +
+            (armed == KeyCode.R ? "PRESS R AGAIN TO RESTART FROM LOOP 1" : "R    /    RESTART LEVEL 5") +
+            (!NightmareUnlocked ? "" : armed == KeyCode.N ? "\nPRESS N AGAIN TO RESTART FROM LOOP 1" :
+                Nightmare ? "\nN    /    RESTART IN NORMAL" : "\nN    /    RESTART IN NIGHTMARE") +
+            (armed == KeyCode.Q ? "\nPRESS Q AGAIN TO QUIT" : "\nQ    /    QUIT GAME");
+    }
+
+    // Anything that throws the run away takes a second press of the same key.
+    void Choose(KeyCode key)
+    {
+        if (key == KeyCode.Escape) { Resume(); return; }
+        if (armed != key) { armed = key; ShowPause(); return; }
+        if (key == KeyCode.Q) Quit();
+        else Restart(key == KeyCode.N ? !Nightmare : Nightmare);
+    }
+
+    void Restart(bool nightmare)
+    {
+        Resume();
+        // Ends any perfect-dodge slow motion, which would otherwise outlive the scene.
+        var actor = boss && boss.player ? boss.player.GetComponent<PlayerSuperclass>() : null;
+        if (actor) actor.enabled = false;
+        startNightmare = nightmare;
+        SceneManager.LoadScene(FirstScene);
+    }
+
+    static void Quit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     void OnDisable() => Resume();
@@ -87,24 +168,39 @@ public sealed class LevelFiveRun : MonoBehaviour
     Text Banner()
     {
         if (banner) return banner;
-        var panel = new GameObject("Hour inscription", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        banner = Panel("Hour inscription", "Inscription", 650);
+        var rect = banner.rectTransform;
+        rect.anchorMin = new Vector2(.05f, .02f);
+        rect.anchorMax = new Vector2(.95f, .16f);
+        return banner;
+    }
+
+    Text Panel(string title, string label, int order)
+    {
+        var panel = new GameObject(title, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         panel.transform.SetParent(transform, false);
         var canvas = panel.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 650;
+        canvas.sortingOrder = order;
         var scaler = panel.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1600, 900);
         scaler.matchWidthOrHeight = .5f;
-        banner = Caption(panel.transform, "Inscription", null, 32, TextAnchor.MiddleCenter, new Color(1,.84f,.58f));
-        var rect = banner.rectTransform;
-        rect.anchorMin = new Vector2(.05f, .02f);
-        rect.anchorMax = new Vector2(.95f, .16f);
-        rect.sizeDelta = rect.anchoredPosition = Vector2.zero;
-        banner.resizeTextForBestFit = true;
-        banner.resizeTextMinSize = 14;
-        banner.resizeTextMaxSize = 32;
-        return banner;
+        var text = Caption(panel.transform, label, null, 32, TextAnchor.MiddleCenter, new Color(1,.84f,.58f));
+        text.rectTransform.sizeDelta = text.rectTransform.anchoredPosition = Vector2.zero;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 14;
+        text.resizeTextMaxSize = 32;
+        return text;
+    }
+
+    static void Backdrop(Text screen)
+    {
+        var bg = CreateImage(screen.transform.parent, "Midnight", new Color(.035f,.018f,.08f,.96f));
+        bg.anchorMin = Vector2.zero;
+        bg.anchorMax = Vector2.one;
+        bg.sizeDelta = Vector2.zero;
+        bg.SetAsFirstSibling();
     }
 
     IEnumerator Start()
@@ -121,7 +217,7 @@ public sealed class LevelFiveRun : MonoBehaviour
         if (loop != 1) yield break;
         Freeze();
         bool unlocked = NightmareUnlocked;
-        Banner().text = unlocked
+        Banner().text = Nightmare ? "NIGHTMARE  (N: Normal)     •     J / LMB: Attack     •     SHIFT / F: Dodge" : unlocked
             ? "NORMAL  (N: Nightmare)     •     J / LMB: Attack     •     SHIFT / F: Dodge"
             : "J / LMB: Attack     •     SHIFT / F: Dodge     •     Hold SHIFT: Sprint";
         yield return HourCinema.Play(transform, 0, boss.spriteRenderer.sprite, HeroPose);
@@ -129,6 +225,8 @@ public sealed class LevelFiveRun : MonoBehaviour
         if (Nightmare && boss) Harden();
         Resume();
     }
+
+    static readonly KeyCode[] PauseKeys = { KeyCode.Escape, KeyCode.R, KeyCode.N, KeyCode.Q };
 
     void Update()
     {
@@ -138,6 +236,17 @@ public sealed class LevelFiveRun : MonoBehaviour
             if (banner) banner.enabled = false;
         }
         if (!boss || boss.isDead) return;
+        if (paused)
+        {
+            foreach (KeyCode key in PauseKeys)
+                if (Input.GetKeyDown(key) && (key != KeyCode.N || NightmareUnlocked)) { Choose(key); break; }
+            return;
+        }
+        if (!frozen && Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (InventoryOpen) InventoryController.Instance.ToggleInventory();
+            else Pause();
+        }
         if (!frozen && Time.timeScale > 0) seconds += Time.unscaledDeltaTime;
         if (frozen && loop == 1 && deaths == 0 && Input.GetKeyDown(KeyCode.N) && NightmareUnlocked)
         {
@@ -236,9 +345,14 @@ public sealed class LevelFiveRun : MonoBehaviour
         {
             yield return HourCinema.Play(transform, 2, pose, player);
             var screen = ShowResults(UnlockNightmare());
-            for (float t = 0; t < 6 && !Input.GetKeyDown(KeyCode.Escape); t += Time.unscaledDeltaTime)
+            // Longer when there is a choice to read.
+            float wait = NightmareUnlocked ? 12f : 6f;
+            for (float t = 0; t < wait && !Input.GetKeyDown(KeyCode.Escape); t += Time.unscaledDeltaTime)
+            {
+                if (NightmareUnlocked && Input.GetKeyDown(KeyCode.N)) { Replay = startNightmare = true; break; }
                 yield return null;
-            yield return Credits(screen);
+            }
+            if (!Replay) yield return Credits(screen);
             Resume();
         }
         expectedLoop = loop < 3 ? loop + 1 : 0;
@@ -259,11 +373,7 @@ public sealed class LevelFiveRun : MonoBehaviour
         bool secret = completeRoute && deaths == 0;
         var screen = Banner();
         screen.enabled = true;
-        var bg = CreateImage(screen.transform.parent, "Midnight", new Color(.035f,.018f,.08f,.96f));
-        bg.anchorMin = Vector2.zero;
-        bg.anchorMax = Vector2.one;
-        bg.sizeDelta = Vector2.zero;
-        bg.SetAsFirstSibling();
+        Backdrop(screen);
         screen.rectTransform.anchorMin = new Vector2(.05f,.15f);
         screen.rectTransform.anchorMax = new Vector2(.95f,.85f);
         screen.supportRichText = true;
@@ -271,7 +381,8 @@ public sealed class LevelFiveRun : MonoBehaviour
             (Nightmare ? "NIGHTMARE" : completeRoute ? "THE HOUR BREAKS" : "PRACTICE") +
             "\n<size=72>" + Rank(deaths,counters,seconds) + "</size>\n" +
             $"{(int)seconds / 60:00}:{(int)seconds % 60:00}     /     {deaths} DEATHS     /     {counters} COUNTERS" +
-            (unlock ? "\n\nNIGHTMARE UNLOCKED    •    Press N during the opening" : "") +
+            (unlock ? "\n\nNIGHTMARE UNLOCKED" : "") +
+            (NightmareUnlocked ? "\n\nN    /    PLAY AGAIN IN NIGHTMARE" : "") +
             "\n\n<size=20>ESC    /    CONTINUE</size>";
         return screen;
     }

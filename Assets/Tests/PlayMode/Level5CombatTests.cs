@@ -1253,7 +1253,7 @@ public class Level5CombatTests
             Assert.IsFalse(labels.Single(t => t.name == "Boss Title").enabled, "The intro must stay hidden after the kill.");
             loop++;
 
-            float deadline = Time.realtimeSinceStartup + (loop == 2 ? 9f : loop == 3 ? 16f : 32f);
+            float deadline = Time.realtimeSinceStartup + (loop == 2 ? 9f : loop == 3 ? 16f : 40f);
             bool interlude = false, sawScene = false, sawEnding = false, credits = false, interrupted = false;
             while (SceneManager.GetActiveScene().name != expectedNext && Time.realtimeSinceStartup < deadline)
             {
@@ -1322,6 +1322,103 @@ public class Level5CombatTests
         var inventory = UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
         Call(inventory, "ToggleInventory");
         Assert.IsFalse(((GameObject)Get(inventory, "inventoryUI")).activeInHierarchy);
+    }
+
+    private static object Arena()
+    {
+        return Get(Camera.main.GetComponent(Script("CameraZoom")), "ArenaBounds");
+    }
+
+    [UnityTest]
+    public IEnumerator HoldingTowardAWallInTheAirStillFalls()
+    {
+        var body = player.GetComponent<Rigidbody2D>();
+        var shape = player.GetComponent<Collider2D>();
+        var arena = (Bounds)Arena();
+        body.position = new Vector2(arena.min.x + shape.bounds.extents.x + 0.05f, body.position.y);
+        body.velocity = Vector2.zero;
+        Physics2D.SyncTransforms();
+        yield return new WaitForSeconds(1.5f);
+        float floor = shape.bounds.min.y, apex = 0f, started = Time.time;
+        Set(player, "grounded", true);
+        Call(player, "Move", -1f, true, true, Time.deltaTime);
+        bool landed = false;
+        while (!landed && Time.time < started + 4f)
+        {
+            yield return null;
+            Set(player, "grounded", Call(player, "IsGroundSupported"));
+            Call(player, "Move", -1f, false, true, Time.deltaTime);
+            float height = shape.bounds.min.y - floor;
+            apex = Mathf.Max(apex, height);
+            landed = apex > 1f && height < 0.1f;
+        }
+        Assert.Greater(apex, 2.5f, "The wall must not cut the jump short.");
+        Assert.IsTrue(landed, "Atreus must slide down instead of hanging on the wall.");
+    }
+
+    [Test]
+    public void ChronovarGivesGroundOnlyToACorneredPlayer([Values(-1f, 1f)] float side)
+    {
+        var arena = (Bounds)Arena();
+        var body = boss.GetComponent<Rigidbody2D>();
+        float wall = side < 0f ? arena.min.x : arena.max.x;
+        player.transform.position = new Vector3(wall - side * 1.4f, player.transform.position.y);
+        boss.transform.position = new Vector3(player.transform.position.x - side * 5.9f, boss.transform.position.y);
+        Call(boss, "GroundMove");
+        Assert.Less(body.velocity.x * side, -1f, "He must back away from the wall.");
+        Assert.AreEqual(side > 0f, boss.GetComponentInChildren<SpriteRenderer>().flipX, "He must keep facing Atreus.");
+
+        player.transform.position = new Vector3(arena.center.x, player.transform.position.y);
+        boss.transform.position = new Vector3(arena.center.x - side * 5.9f, boss.transform.position.y);
+        Call(boss, "GroundMove");
+        Assert.AreEqual(0f, body.velocity.x, 0.1f, "In the open he holds his melee distance.");
+    }
+
+    private MonoBehaviour Run() { return (MonoBehaviour)Get(boss, "run"); }
+    private static bool Showing() { return (bool)Script("LevelFiveRun").GetProperty("Showing").GetValue(null); }
+
+    [UnityTest]
+    public IEnumerator PauseFreezesTheFightAndResumesAtTheSameSpeed()
+    {
+        Time.timeScale = 0.3f;
+        Call(Run(), "Pause");
+        Assert.AreEqual(0f, Time.timeScale);
+        Assert.IsTrue(Showing(), "Attack, dodge and inventory input must be blocked.");
+        var menu = GameObject.Find("Pause menu");
+        Assert.IsNotNull(menu);
+        yield return new WaitForSecondsRealtime(0.2f);
+        Assert.AreEqual(0f, Time.timeScale);
+        Call(Run(), "Choose", KeyCode.Escape);
+        Assert.AreEqual(0.3f, Time.timeScale, 0.001f);
+        Assert.IsFalse(Showing());
+        Assert.IsFalse(menu.activeInHierarchy);
+    }
+
+    [UnityTest]
+    public IEnumerator RestartingNeedsASecondPressAndCanStartNightmare()
+    {
+        Assert.AreEqual(false, Script("LevelFiveRun").GetProperty("Nightmare").GetValue(null));
+        Call(Run(), "Pause");
+        Call(Run(), "Choose", KeyCode.Q);
+        Call(Run(), "Choose", KeyCode.N);
+        yield return null;
+        Assert.AreEqual("LV5SceneFight", SceneManager.GetActiveScene().name, "Pressing two different keys must not confirm.");
+        Assert.AreEqual(0f, Time.timeScale);
+        Call(Run(), "Choose", KeyCode.N);
+        yield return null;
+        yield return null;
+        Assert.AreEqual("LV5Scene1Final", SceneManager.GetActiveScene().name);
+        Assert.AreEqual(true, Script("LevelFiveRun").GetProperty("Nightmare").GetValue(null));
+        float deadline = Time.realtimeSinceStartup + 7f;
+        while (Showing() && Time.realtimeSinceStartup < deadline) yield return null;
+        Assert.AreEqual(1f, Time.timeScale);
+        var fresh = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
+        Assert.AreEqual(270, Get(fresh, "maxHealth"));
+        Assert.AreEqual(Get(fresh, "attackDamage"), Get(Get(fresh, "fireBreath"), "damage"), "Breath rises with the other attacks.");
+        var copy = Script("ChronovarPastSelf").GetMethod("Summon").Invoke(null, new object[] { fresh, 1, 0f });
+        Assert.AreEqual(Get(fresh, "attackDamage"), copy.GetType().GetField("damage", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(copy));
+        yield return SceneManager.LoadSceneAsync("LV5SceneFight");
+        Assert.AreEqual(false, Script("LevelFiveRun").GetProperty("Nightmare").GetValue(null), "A direct load is a normal run.");
     }
 
     [UnityTest]

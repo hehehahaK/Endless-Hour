@@ -61,7 +61,8 @@ public class ChronovarBossHealthUI : MonoBehaviour
         bossMeter = new Meter(root.transform, "Chronovar", boss.hudFont, 0.37f, 0.955f);
         AddPhaseTick(bossMeter.track, "Phase 2", boss.phase2Threshold);
         AddPhaseTick(bossMeter.track, "Phase 3", boss.phase3Threshold);
-        phaseLabel = Caption(bossMeter.frame, "Phase", null, 23, TextAnchor.MiddleCenter, Gold);
+        phaseLabel = Caption(bossMeter.frame, "Phase", null, 25, TextAnchor.MiddleCenter, Ivory);
+        Outline(phaseLabel);
         rewindLabel = Caption(root.transform, "Rewind", boss.hudFont, 36, TextAnchor.MiddleCenter, Gold);
         rewindLabel.rectTransform.anchoredPosition = new Vector2(0f, -205f);
         rewindLabel.text = "THE HOUR REWINDS";
@@ -116,8 +117,8 @@ public class ChronovarBossHealthUI : MonoBehaviour
 
         titleLabel = Caption(root, "Boss Title", boss.hudFont, 30, TextAnchor.MiddleCenter, Ivory);
         SetText(titleLabel, LoopTitles[Mathf.Clamp(boss.LoopNumber, 1, LoopTitles.Length) - 1]);
-        lineLabel = Caption(root, "Boss Line", boss.hudFont, 26, TextAnchor.MiddleCenter, Gold);
-        lineLabel.fontStyle = FontStyle.Italic;
+        lineLabel = Caption(root, "Boss Line", boss.hudFont, 28, TextAnchor.MiddleCenter, Ivory);
+        Outline(lineLabel);
         SetText(lineLabel, LoopLines[Mathf.Clamp(boss.LoopNumber, 1, LoopLines.Length) - 1]);
         finaleLabel = Caption(root, "Final Words", boss.hudFont, 36, TextAnchor.MiddleCenter, Gold);
         SetText(finaleLabel, "At last… the hour moves.");
@@ -329,6 +330,14 @@ public class ChronovarBossHealthUI : MonoBehaviour
         shadow.effectColor = new Color(0.03f, 0.01f, 0.04f, 0.95f);
         shadow.effectDistance = new Vector2(1f, -2f);
         return text;
+    }
+
+    // Small text over the bright sky needs a dark edge on every side, not only a drop shadow.
+    private static void Outline(Text text)
+    {
+        var edge = text.gameObject.AddComponent<Outline>();
+        edge.effectColor = new Color(0.03f, 0.01f, 0.04f, 0.9f);
+        edge.effectDistance = new Vector2(1.5f, 1.5f);
     }
 
     private static void AddCap(RectTransform panel, float side)

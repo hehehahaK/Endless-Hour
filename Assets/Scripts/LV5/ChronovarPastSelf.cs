@@ -134,7 +134,7 @@ public sealed class ChronovarPastSelf : MonoBehaviour
         swings = recorded;
         bool nightmare = LevelFiveRun.Nightmare;
         tell = nightmare ? 0.36f : 0.5f;
-        damage = boss.attackDamage + (nightmare ? 5 : 0);
+        damage = boss.attackDamage; // already raised in Nightmare
         fallback = LivePose(player, playerSprite);
         Transform p = player.transform;
         scale = new Vector3(Mathf.Abs(p.lossyScale.x), Mathf.Abs(p.lossyScale.y), 1f);

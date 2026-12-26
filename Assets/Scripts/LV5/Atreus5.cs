@@ -551,6 +551,10 @@ public class Atreus5 : PlayerSuperclass
         transform.localScale = new Vector3(direction < 0f ? -width : width, authoredScale.y, authoredScale.z);
     }
 
+    // Steering presses the body into walls and the dragon; default friction held it there in mid-air.
+    // Ground stops come from groundBraking, so the body needs no friction of its own.
+    private static PhysicsMaterial2D slick;
+
     // Centred on the root so mirroring never shifts the body; the authored feet stay put.
     private void ConfigureBodyCollider()
     {
@@ -561,6 +565,8 @@ public class Atreus5 : PlayerSuperclass
         float bottom = body.offset.y - body.size.y * 0.5f;
         body.size = new Vector2(BodyWidth / scaleX, BodyHeight / scaleY);
         body.offset = new Vector2(0f, bottom + body.size.y * 0.5f);
+        if (slick == null) slick = new PhysicsMaterial2D("Atreus (LV5)") { friction = 0f, bounciness = 0f };
+        body.sharedMaterial = slick;
         Physics2D.SyncTransforms();
     }
 

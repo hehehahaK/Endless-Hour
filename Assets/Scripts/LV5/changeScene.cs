@@ -49,7 +49,9 @@ public class changeScene : MonoBehaviour
         if (run) yield return run.Victory(pose);
         if (loop < 3) yield return Interlude(loop, pose);
 
-        AsyncOperation load = SceneManager.LoadSceneAsync(sceneIndex);
+        AsyncOperation load = run && run.Replay
+            ? SceneManager.LoadSceneAsync(LevelFiveRun.FirstScene)
+            : SceneManager.LoadSceneAsync(sceneIndex);
         if (InventoryController.Instance != null)
             InventoryController.Instance.SuspendInputDuringLoad(load);
         yield return load;

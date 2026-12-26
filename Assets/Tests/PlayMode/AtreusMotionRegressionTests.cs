@@ -152,8 +152,7 @@ public class AtreusMotionRegressionTests
             MethodInfo execute = hitStopType.GetMethod("Execute");
             MethodInfo cancelFor = hitStopType.GetMethod("CancelFor");
 
-            InvokeMethod(atreus, "UpdateShift", true, 0f, false, false);
-            InvokeMethod(atreus, "UpdateShift", true, 0.30f, false, false);
+            InvokeMethod(atreus, "UpdateShift", false, true, false);
             Assert.That((bool)GetMember(atreus, "sprinting"), Is.True);
 
             execute.Invoke(null, new object[] { 1f, 0f });
@@ -163,18 +162,17 @@ public class AtreusMotionRegressionTests
 
             Assert.That((bool)GetMember(atreus, "sprinting"), Is.True);
             Assert.That((bool)GetMember(atreus, "shiftLocked"), Is.False);
-            Assert.That((bool)GetMember(atreus, "shiftDodgeArmed"), Is.False);
             Assert.That((bool)GetMember(atreus, "shiftPreservedThroughHitStop"), Is.True);
 
             cancelFor.Invoke(null, new object[] { root });
             Assert.That(Time.timeScale, Is.EqualTo(1f));
 
-            // Still held on the first resumed frame, which blocks dodges but not sprint.
-            InvokeMethod(atreus, "UpdateShift", true, 0.01f, false, true);
+            // Still held on the first resumed frame: the sprint carries on.
+            InvokeMethod(atreus, "UpdateShift", false, true, false);
             Assert.That((bool)GetMember(atreus, "sprinting"), Is.True);
             Assert.That((bool)GetMember(atreus, "shiftLocked"), Is.False);
 
-            InvokeMethod(atreus, "UpdateShift", false, 0.01f, false, false);
+            InvokeMethod(atreus, "UpdateShift", false, false, false);
             Assert.That((bool)GetMember(atreus, "sprinting"), Is.False);
             Assert.That((bool)GetMember(atreus, "IsDodging"), Is.False);
 
@@ -192,42 +190,6 @@ public class AtreusMotionRegressionTests
             InvokeMethod(atreus, "OnApplicationFocus", false);
             Assert.That((bool)GetMember(atreus, "sprinting"), Is.False);
             Assert.That((bool)GetMember(atreus, "shiftLocked"), Is.True);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(hitStopGo);
-            UnityEngine.Object.DestroyImmediate(root);
-        }
-    }
-
-    [Test]
-    public void ShiftTap_BeforeSprintWindow_TriggersDodge_AndDisarmsDuringHitStop()
-    {
-        GameObject root = CreatePlayer(out Component atreus, out _, out _, out _);
-        GameObject hitStopGo = new GameObject("HitStop6");
-        try
-        {
-            InvokeMethod(atreus, "UpdateShift", true, 0f, false, false);
-            InvokeMethod(atreus, "UpdateShift", false, 0.05f, false, false);
-            Assert.That((bool)GetMember(atreus, "IsDodging"), Is.True);
-
-            // Non-sprinting tap hold hit by HitStop6 must be locked so no phantom dodge fires.
-            Type hitStopType = RequireType("HitStop6");
-            Component hitStop = hitStopGo.AddComponent(hitStopType);
-            SetField(hitStop, "ownsPause", true);
-            Time.timeScale = 0f;
-
-            SetField(atreus, "shiftLocked", false);
-            SetField(atreus, "shiftWasHeld", true);
-            SetField(atreus, "shiftHeldFor", 0.05f);
-            SetField(atreus, "shiftDodgeArmed", true);
-            SetField(atreus, "sprinting", false);
-
-            InvokeMethod(atreus, "PauseShift");
-
-            Assert.That((bool)GetMember(atreus, "shiftLocked"), Is.True);
-            Assert.That((bool)GetMember(atreus, "shiftDodgeArmed"), Is.False);
-            Assert.That((bool)GetMember(atreus, "sprinting"), Is.False);
         }
         finally
         {

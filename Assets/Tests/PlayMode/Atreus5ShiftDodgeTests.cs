@@ -36,9 +36,9 @@ public class Atreus5ShiftDodgeTests
         return target.GetType().GetMethod(name, Flags).Invoke(target, args);
     }
 
-    private void StepShift(bool held, float realDelta, bool resumed = false, bool dodgeBlocked = false)
+    private void StepShift(bool pressed, bool held, bool resumed = false)
     {
-        Call(atreus, "UpdateShift", held, realDelta, resumed, dodgeBlocked);
+        Call(atreus, "UpdateShift", pressed, held, resumed);
     }
 
     private void ClearDodgeState()
@@ -74,7 +74,7 @@ public class Atreus5ShiftDodgeTests
         Set(atreus, "dodgeArt", dodgeArt);
         host.SetActive(true);
         // Drain any lock set during initial inactive setup.
-        StepShift(false, 0f);
+        StepShift(false, false);
     }
 
     [TearDown]
@@ -89,165 +89,47 @@ public class Atreus5ShiftDodgeTests
     }
 
     [Test]
-    public void ShiftTapWithinPointOneEightRealSecondsDodgesOnce()
+    public void ShiftDodgesOnThePressLikeFAndSprintsWhileHeld()
     {
-        StepShift(true, 0.016f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"), "Pressing Shift must not dodge immediately.");
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-
-        StepShift(true, 0.09f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-
-        StepShift(false, 0.01f);
-        Assert.IsTrue((bool)Get(atreus, "IsDodging"));
+        StepShift(true, true);
+        Assert.IsTrue((bool)Get(atreus, "IsDodging"), "Shift must dodge on the press, as F does.");
         Assert.IsTrue((bool)Get(atreus, "IsDodgeInvulnerable"));
-        float firstEnd = (float)Get(atreus, "dodgeEnd");
-        Assert.Greater(firstEnd, Time.time);
 
-        // Next release-free frames do not re-trigger, even if cooldown and dodgeEnd are cleared.
-        StepShift(false, 0.016f);
-        Assert.AreEqual(firstEnd, (float)Get(atreus, "dodgeEnd"), 0.0001f);
+        // Holding sprints and never dodges again; neither does letting go.
         ClearDodgeState();
-        StepShift(false, 0.016f);
+        StepShift(false, true);
+        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
         Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-        Assert.AreEqual(-1f, (float)Get(atreus, "dodgeEnd"), 0.0001f);
-
-        // Exact 0.18s release boundary still counts as a tap.
-        ClearDodgeState();
-        StepShift(true, 0.016f);
-        StepShift(false, 0.18f);
-        Assert.IsTrue((bool)Get(atreus, "IsDodging"));
-
-        // Holding to exact 0.18s must not sprint, and releasing on the next zero-delta frame still dodges.
-        ClearDodgeState();
-        StepShift(true, 0.016f);
-        StepShift(true, 0.18f);
+        StepShift(false, false);
         Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0f);
-        Assert.IsTrue((bool)Get(atreus, "IsDodging"));
+        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
+
+        // The cooldown refuses Shift just as it refuses F, but the sprint still starts.
+        Set(atreus, "nextDodgeTime", Time.time + 10f);
+        StepShift(true, true);
+        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
+        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
     }
 
     [Test]
-    public void HoldingShiftPastWindowSprintsWithoutDodgeOnPressOrRelease()
+    public void ShiftHeldThroughAPauseOrFocusLossNeedsAFreshPress()
     {
-        StepShift(true, 0.016f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
+        StepShift(false, true, resumed: true);
+        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
+        StepShift(false, true);
         Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
 
-        // Exact 0.18s stays in the tap window; holding strictly past it starts sprinting.
-        StepShift(true, 0.18f);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        StepShift(true, 0.01f);
-        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        StepShift(true, 0.40f);
-        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        StepShift(false, 0.016f);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Release frame delta crossing 0.18s (e.g. slow frame: 0.15s held + 0.10s release) must not dodge.
-        StepShift(true, 0.016f);
-        StepShift(true, 0.15f);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0.10f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Many short frames adding up past 0.18s real time also sprint without dodging on release.
-        StepShift(true, 0.016f);
-        for (int i = 0; i < 12; i++) StepShift(true, 0.02f);
-        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0.016f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-    }
-
-    [Test]
-    public void PauseCooldownDisableFocusLossAndFDodgePreventStaleAndDoubleTriggers()
-    {
-        // Resumed while Shift is still held (after pause/hit-stop/inventory): release must not dodge.
-        StepShift(true, 0.016f);
-        StepShift(true, 0.05f, resumed: true);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0.01f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Resumed on the release frame itself (frames skipped while Shift was released) must not dodge.
-        StepShift(true, 0.016f);
-        StepShift(false, 0.016f, resumed: true);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Pause hit during Update (timeScale == 0) locks out pending tap until release.
-        StepShift(true, 0.016f);
-        Time.timeScale = 0f;
-        Call(atreus, "Update");
-        Time.timeScale = 1f;
-        StepShift(true, 0.02f);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0.01f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Pause active on the release frame itself must not dodge.
-        StepShift(true, 0.016f);
-        Time.timeScale = 0f;
-        StepShift(false, 0.016f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-        Time.timeScale = 1f;
-
-        // Pressed during dodge/cooldown lock, released right after unlock.
-        StepShift(true, 0.016f, dodgeBlocked: true);
-        StepShift(true, 0.04f, dodgeBlocked: false);
-        StepShift(false, 0.02f, dodgeBlocked: false);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Armed before dodge/cooldown lock, blocked mid-hold, released after unlock.
-        StepShift(true, 0.016f);
-        StepShift(true, 0.04f, dodgeBlocked: true);
-        StepShift(false, 0.02f, dodgeBlocked: false);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Armed before CancelCombat / OnDisable.
-        StepShift(true, 0.016f);
-        Call(atreus, "OnDisable");
-        StepShift(true, 0.02f);
-        StepShift(false, 0.02f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Focus loss while sprinting cancels sprint immediately and blocks re-sprint/dodge until release.
-        StepShift(true, 0.016f);
-        StepShift(true, 0.20f);
+        StepShift(true, true);
         Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
         Call(atreus, "OnApplicationFocus", false);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(true, 0.02f);
-        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
-        StepShift(false, 0.02f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // Armed before OnApplicationFocus(false).
-        StepShift(true, 0.016f);
-        Call(atreus, "OnApplicationFocus", false);
-        StepShift(false, 0.02f);
-        Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-
-        // F dodge while Shift tap is armed must not double-trigger when Shift is released.
-        StepShift(true, 0.016f);
-        Call(atreus, "TryDodge");
-        Assert.IsTrue((bool)Get(atreus, "IsDodging"));
-        Assert.IsFalse((bool)Get(atreus, "shiftDodgeArmed"));
         ClearDodgeState();
-        StepShift(false, 0.02f);
+        StepShift(false, true);
+        Assert.IsFalse((bool)Get(atreus, "IsSprinting"));
         Assert.IsFalse((bool)Get(atreus, "IsDodging"));
-        Assert.AreEqual(-1f, (float)Get(atreus, "dodgeEnd"), 0.0001f);
 
-        // Fresh tap after release works normally.
-        StepShift(true, 0.016f);
-        StepShift(false, 0.05f);
+        // Pressed on the very frame play resumes: a real press, not a stale one.
+        StepShift(true, true, resumed: true);
+        Assert.IsTrue((bool)Get(atreus, "IsSprinting"));
         Assert.IsTrue((bool)Get(atreus, "IsDodging"));
     }
 

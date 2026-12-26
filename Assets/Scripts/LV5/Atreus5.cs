@@ -39,10 +39,6 @@ public class Atreus5 : PlayerSuperclass
     public float perfectSlowDuration = 0.6f;
     public float empoweredMultiplier = 2.5f;
 
-    [Header("Shift: tap to dodge, hold to sprint")]
-    [Tooltip("Real seconds of unpaused time. Releasing Shift sooner dodges; holding longer sprints.")]
-    public float shiftTapWindow = 0.18f;
-
     // Gameplay dimensions in world units, independent of the cloak and sword.
     private const float BodyWidth = 2.546f;
     private const float BodyHeight = 3.85f;
@@ -68,8 +64,7 @@ public class Atreus5 : PlayerSuperclass
     // Optional art: without it the dodge keeps the live animation and the default sprite material.
     private static Material rimMaterial;
     private Sprite dodgeArt, liveSprite;
-    private bool shiftWasHeld, shiftDodgeArmed, shiftLocked, sprinting, shiftPreservedThroughHitStop;
-    private float shiftHeldFor;
+    private bool shiftLocked, sprinting, shiftPreservedThroughHitStop;
     private int shiftFrame = -1, hitStopFrame = -1;
 
     public bool IsSprinting => sprinting;
@@ -391,47 +386,23 @@ public class Atreus5 : PlayerSuperclass
         invulnerableUntil = Time.time + dodgeInvulnerability;
         nextDodgeTime = dodgeEnd + dodgeCooldown;
         dodgeRewarded = false;
-        // An F dodge during a Shift tap must not add a second dodge on release.
-        shiftDodgeArmed = false;
     }
 
-    // Both Shift keys act as one button: pressing the second while the first is held
-    // is not a new press. Tap/hold is decided on unpaused real time so perfect-dodge
-    // slow motion does not stretch the window, and hit stop or inventory time is skipped
-    // (Update returns while timeScale <= 0). resumed = frames were skipped since the
-    // last call (pause, disable); locked/blocked presses or releases never trigger a dodge.
-    private void UpdateShift(bool held, float realDelta, bool resumed, bool dodgeBlocked)
+    // Shift dodges on the press, exactly like F, and sprints for as long as it stays down.
+    // resumed = frames were skipped since the last call (pause, disable): a Shift still held
+    // from before must be pressed again to sprint.
+    private void UpdateShift(bool pressed, bool held, bool resumed)
     {
-        if (resumed && held)
-        {
-            shiftLocked = true;
-            shiftDodgeArmed = sprinting = false;
-        }
-        if (!held)
-        {
-            if (shiftWasHeld && realDelta > 0f) shiftHeldFor += realDelta;
-            bool tapped = shiftWasHeld && shiftDodgeArmed && !shiftLocked && !resumed && !dodgeBlocked &&
-                shiftHeldFor <= shiftTapWindow;
-            shiftWasHeld = shiftDodgeArmed = shiftLocked = sprinting = false;
-            shiftHeldFor = 0f;
-            if (tapped) TryDodge();
-            return;
-        }
-        if (!shiftWasHeld)
-        {
-            shiftWasHeld = true;
-            shiftHeldFor = 0f;
-            shiftDodgeArmed = !shiftLocked && !dodgeBlocked;
-        }
-        else if (realDelta > 0f) shiftHeldFor += realDelta;
-        if (dodgeBlocked || shiftHeldFor > shiftTapWindow) shiftDodgeArmed = false;
-        sprinting = !shiftLocked && shiftHeldFor > shiftTapWindow;
+        if (pressed) TryDodge();
+        if (pressed || !held) shiftLocked = false;
+        else if (resumed) shiftLocked = true;
+        sprinting = held && !shiftLocked;
     }
 
     private void DisarmShift()
     {
         shiftLocked = true;
-        shiftDodgeArmed = sprinting = shiftPreservedThroughHitStop = false;
+        sprinting = shiftPreservedThroughHitStop = false;
         hitStopFrame = -1;
     }
 
@@ -439,7 +410,6 @@ public class Atreus5 : PlayerSuperclass
     {
         if (sprinting && !shiftLocked && IsHitStopPause())
         {
-            shiftDodgeArmed = false;
             shiftPreservedThroughHitStop = true;
             hitStopFrame = Time.frameCount;
             return;
@@ -476,8 +446,9 @@ public class Atreus5 : PlayerSuperclass
         hitStopFrame = -1;
         bool resumed = !fromHitStop && Time.frameCount != shiftFrame + 1;
         shiftFrame = Time.frameCount;
+        bool shiftPressed = Input.GetKeyDown(RunKey) || Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift);
         bool shiftHeld = Input.GetKey(RunKey) || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        UpdateShift(shiftHeld, Time.unscaledDeltaTime, resumed, IsDodging || Time.time < nextDodgeTime || fromHitStop);
+        UpdateShift(shiftPressed, shiftHeld, resumed);
         Move(GetHorizontalInput(), Input.GetKeyDown(Spacebar), Input.GetKey(Spacebar), Time.deltaTime);
     }
 
@@ -601,7 +572,7 @@ public class Atreus5 : PlayerSuperclass
         // Keep the Animator's attack-selection Grounded locked for the swing so
         // landing or leaving the ground mid-swing cannot restart into the other clip.
         anim.SetBool("Grounded", isAttacking ? swingGrounded : PoseGrounded);
-        // The base reads the raw key; a Shift tap is a dodge, not a run.
+        // The base reads the raw key; the dodge that opens a sprint is not a run.
         anim.SetBool("IsRunning", !IsDodging && sprinting);
         anim.SetBool("isAttacking", isAttacking);
     }

@@ -122,7 +122,7 @@ public sealed class LevelFiveRun : MonoBehaviour
         Freeze();
         bool unlocked = NightmareUnlocked;
         Banner().text = unlocked
-            ? "NORMAL     •     N: Nightmare     •     J / LMB: Attack     •     SHIFT / F: Dodge"
+            ? "NORMAL  (N: Nightmare)     •     J / LMB: Attack     •     SHIFT / F: Dodge"
             : "J / LMB: Attack     •     SHIFT / F: Dodge     •     Hold SHIFT: Sprint";
         yield return HourCinema.Play(transform, 0, boss.spriteRenderer.sprite, HeroPose);
         HourScore.Cue(1);

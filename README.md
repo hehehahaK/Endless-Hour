@@ -54,7 +54,7 @@ Defeating Chronovar advances the scene sequence.
 LV5Scene1Final → LV5SceneFight → LV5SceneFight2 → LV6Scene1
 ```
 
-Each loop starts a fresh encounter. Chronovar keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/LevelAssets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
+Each loop starts a fresh encounter. Chronovar has 200 health (270 in Nightmare after the 1.35 multiplier), enough for every phase to show its full attack pattern, and keeps his remaining health across all three phases within a loop. When Atreus dies, the clock rewinds to phase one of the current loop. Defeating Chronovar in the first two loops plays the same [rewind sound](Assets/LevelAssets/LV5/HourRewind.wav) and advances the loop counter. The third victory breaks the cycle.
 
 Loop 1 gives each attack its own recovery window. From loop 2 onward, Chronovar follows fire breath with a dive. On the ground, he can chain attacks when Atreus is within reach. Loop 3 adds delayed echo strikes, even after a single attack. The arena, health panel and Chronovar's skin show more cracks with each loop.
 

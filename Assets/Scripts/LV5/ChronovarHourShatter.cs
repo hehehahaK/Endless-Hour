@@ -89,8 +89,9 @@ public sealed class ChronovarHourShatter : MonoBehaviour
         {
             caption = ChronovarBossHealthUI.Caption(hud.transform, "Hour Shatter", boss.hudFont, 34,
                 TextAnchor.MiddleCenter, new Color(0.86f, 0.72f, 1f));
-            caption.rectTransform.anchorMin = new Vector2(0f, 0.2f);
-            caption.rectTransform.anchorMax = new Vector2(1f, 0.2f);
+            // On the dark masonry, level with the echo prompt; any higher sits on the floor edge.
+            caption.rectTransform.anchorMin = new Vector2(0f, 0.12f);
+            caption.rectTransform.anchorMax = new Vector2(1f, 0.12f);
             caption.text = "THE HOUR BREAKS  /  CHRONOVAR IS IMMUNE";
         }
 

@@ -198,7 +198,13 @@ public static class HourCinema
                     flash.color = A(crimson, (1f - Smooth(0f, 0.24f, t)) * 0.6f);
                 }
                 t += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-                if (t > 0.06f && Input.GetKeyDown(KeyCode.Escape)) break;
+                if (t > 0.06f && Input.GetKeyDown(KeyCode.Escape))
+                {
+                    // The caller resumes in this same frame. Let the press expire first,
+                    // or it also skips the results or interlude that follows.
+                    yield return null;
+                    break;
+                }
                 yield return null;
   
           }

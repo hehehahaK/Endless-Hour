@@ -128,6 +128,7 @@ public class VeilLandingTests
         foreach (float side in new[] { -1f, 1f })
         {
             dust.Clear();
+            Frame(side * (Lip + .9f), 0f, false); // a new fall starts slow, which ends the previous landing
             Frame(side * (Lip + .9f), -8f, false);
             Frame(side * (Lip + .9f), 0f, false); // the body box rests on the lip, the ground check is still past it
             Frame(side * (Lip + .5f), 0f, false);

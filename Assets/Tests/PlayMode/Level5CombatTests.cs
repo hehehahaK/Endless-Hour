@@ -101,6 +101,7 @@ public class Level5CombatTests
         }
     }
 
+    private void SetBossHealth(float ratio) { Set(boss, "currentHealth", Mathf.RoundToInt((int)Get(boss, "maxHealth") * ratio)); }
     private void Phase(int number) { Call(machine, "ChangeState", Get(machine, "phase" + number + "State")); }
     private Coroutine Attack(string name) { return boss.StartCoroutine((IEnumerator)Call(boss, name)); }
 
@@ -227,15 +228,15 @@ public class Level5CombatTests
     [Test]
     public void HealthThresholdsAdvanceWithoutRegressing()
     {
-        Set(boss, "currentHealth", 60);
+        SetBossHealth(0.6f);
         Call(boss, "Update");
         Assert.AreEqual(2, Get(machine, "phase"));
         Assert.AreEqual(0f, boss.GetComponent<Rigidbody2D>().gravityScale);
-        Set(boss, "currentHealth", 30);
+        SetBossHealth(0.3f);
         Call(boss, "Update");
         Assert.AreEqual(3, Get(machine, "phase"));
         Assert.AreEqual(false, Get(boss, "isFlying"));
-        Set(boss, "currentHealth", 90);
+        SetBossHealth(0.9f);
         Call(boss, "Update");
         Assert.AreEqual(3, Get(machine, "phase"));
     }
@@ -248,13 +249,14 @@ public class Level5CombatTests
         Assert.AreEqual(1, UnityEngine.Object.FindObjectsOfType(Script("ChronovarBossHealthUI")).Length);
         Assert.AreEqual(1f, Get(ui, "HealthRatio"));
 
-        Call(boss, "TakeDamage", 25);
-        Assert.AreEqual(75, Get(boss, "currentHealth"));
+        int max = (int)Get(boss, "maxHealth");
+        Call(boss, "TakeDamage", max / 4);
+        Assert.AreEqual(max - max / 4, Get(boss, "currentHealth"));
         Assert.AreEqual(0.75f, Get(ui, "HealthRatio"));
         RectTransform fill = ui.GetComponentsInChildren<RectTransform>(true).First(t => t.name == "Health Fill");
         Assert.AreEqual(0.75f, fill.anchorMax.x, 0.001f);
 
-        Set(boss, "currentHealth", 30);
+        SetBossHealth(0.3f);
         Call(boss, "Update");
         Call(ui, "Refresh");
         Assert.AreEqual(3, Get(machine, "phase"));
@@ -307,9 +309,22 @@ public class Level5CombatTests
     }
 
     [Test]
+    public void FlightOutlastsNonstopSwingsLongEnoughToDive()
+    {
+        // At 100 health a player who only mashed attack ended phase 2 before the dive.
+        float flightHealth = (int)Get(boss, "maxHealth") * ((float)Get(boss, "phase2Threshold") - (float)Get(boss, "phase3Threshold"));
+        float flight = flightHealth / (int)Get(player, "AttackDamage") * (float)Get(player, "level5AttackInterval");
+        var phaseTwo = Get(machine, "phase2State");
+        float cooldown = (float)phaseTwo.GetType().GetField("attackCooldown", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(phaseTwo);
+        float breath = ((Animator)Get(boss, "anim")).runtimeAnimatorController.animationClips
+            .First(clip => clip.name == "chronovarFlyAttack").length;
+        Assert.Greater(flight, cooldown * 2f + breath);
+    }
+
+    [Test]
     public void LargeHitCanSkipDirectlyToPhaseThree()
     {
-        Set(boss, "currentHealth", 30);
+        SetBossHealth(0.3f);
         Call(boss, "Update");
         Assert.AreEqual(3, Get(machine, "phase"));
         Assert.AreEqual(1f, boss.GetComponent<Rigidbody2D>().gravityScale);

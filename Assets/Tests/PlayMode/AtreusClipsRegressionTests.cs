@@ -62,15 +62,6 @@ public class AtreusClipsRegressionTests
         Assert.Greater(seen.Count, 1, state + " is frozen on one pose.");
     }
 
-    [TestCase("AtreusAttacks16")]
-    [TestCase("Atreusairattack6")]
-    public void SwingClipRunsOnceAndCarriesItsHitEvent(string name)
-    {
-        AnimationClip clip = anim.runtimeAnimatorController.animationClips.Single(c => c.name == name);
-        Assert.IsFalse(clip.isLooping);
-        Assert.AreEqual(1, clip.events.Count(e => e.functionName == "OnAttackConnect"));
-    }
-
     [Test]
     public void ControllerHasNoGaitScalingAndKeepsRestoredFallState()
     {

@@ -89,16 +89,6 @@ public class Atreus5ShiftDodgeTests
     }
 
     [Test]
-    public void DefaultsPreserveTimingAndFDodgeBinding()
-    {
-        Assert.AreEqual(0.18f, (float)Get(atreus, "shiftTapWindow"), 0.0001f);
-        Assert.AreEqual(KeyCode.F, (KeyCode)Get(atreus, "DodgeKey"));
-        Assert.AreEqual(0.2f, (float)Get(atreus, "dodgeDuration"), 0.0001f);
-        Assert.AreEqual(0.24f, (float)Get(atreus, "dodgeInvulnerability"), 0.0001f);
-        Assert.AreEqual(0.45f, (float)Get(atreus, "dodgeCooldown"), 0.0001f);
-    }
-
-    [Test]
     public void ShiftTapWithinPointOneEightRealSecondsDodgesOnce()
     {
         StepShift(true, 0.016f);

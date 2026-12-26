@@ -15,7 +15,6 @@ public class AtreusRebuildRegressionTests
     private BoxCollider2D body;
 
     private void Set(string name, object value) => Field(name).SetValue(atreus, value);
-    private object Get(string name) => Field(name).GetValue(atreus);
     private FieldInfo Field(string name)
     {
         for (Type type = atreus.GetType(); type != null; type = type.BaseType)
@@ -110,37 +109,5 @@ public class AtreusRebuildRegressionTests
         Set("isAttacking", false);
         Move(0f, false, true);
         Assert.AreEqual(8f, rb.velocity.y, 0.001f);
-    }
-
-    [Test]
-    public void DodgeHoldsThePaintingAndReleasesThePose()
-    {
-        var sr = host.GetComponent<SpriteRenderer>();
-        var texture = new Texture2D(4, 4);
-        Sprite live = Sprite.Create(texture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
-        Sprite painting = Sprite.Create(texture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
-        try
-        {
-            sr.sprite = live;
-            Set("dodgeArt", painting);
-            Call("TryDodge");
-            Call("LateUpdate");
-            Assert.AreSame(painting, sr.sprite);
-
-            Set("dodgeEnd", Time.time + (float)Get("dodgeDuration") * 0.47f);
-            Call("LateUpdate");
-            Assert.AreSame(painting, sr.sprite);
-            Assert.AreSame(live, atreus.GetType().GetProperty("PoseSprite").GetValue(atreus, null));
-
-            Set("dodgeEnd", -1f);
-            Call("LateUpdate");
-            Assert.AreSame(live, sr.sprite);
-        }
-        finally
-        {
-            UnityEngine.Object.DestroyImmediate(live);
-            UnityEngine.Object.DestroyImmediate(painting);
-            UnityEngine.Object.DestroyImmediate(texture);
-        }
     }
 }

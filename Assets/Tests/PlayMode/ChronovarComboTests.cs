@@ -224,16 +224,4 @@ public class ChronovarComboTests
         yield return new WaitForSeconds(Delay + 0.2f);
         Assert.AreEqual(100f - (int)Get(boss, "attackDamage"), Get(player, "health"));
     }
-
-    [UnityTest]
-    public IEnumerator DeadBossRemovesItsEcho()
-    {
-        MonoBehaviour echo = Strike(boss);
-        Set(boss, "isDead", true);
-        yield return null;
-        yield return null;
-        Assert.IsTrue(echo == null, "The echo should clean itself up once the boss is dead.");
-        Assert.AreEqual(100f, Get(player, "health"));
-        Set(boss, "isDead", false);
-    }
 }

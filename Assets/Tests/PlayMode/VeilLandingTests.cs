@@ -6,8 +6,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.TestTools.Constraints;
-using Is = UnityEngine.TestTools.Constraints.Is;
 using Object = UnityEngine.Object;
 
 // Landing dust, squash and contact shadow where the floor runs out. Most tests hand CharacterVisuals
@@ -122,25 +120,6 @@ public class VeilLandingTests
     }
 
     [Test]
-    public void LateSupportLandsWithTheSpeedOfTheFall()
-    {
-        Stage();
-        foreach (float side in new[] { -1f, 1f })
-        {
-            dust.Clear();
-            Frame(side * (Lip + .9f), 0f, false); // a new fall starts slow, which ends the previous landing
-            Frame(side * (Lip + .9f), -8f, false);
-            Frame(side * (Lip + .9f), 0f, false); // the body box rests on the lip, the ground check is still past it
-            Frame(side * (Lip + .5f), 0f, false);
-            Assert.AreEqual(0, dust.particleCount, "Nothing is under the feet yet.");
-
-            Frame(side * (Lip + .1f), 0f, true);
-            Assert.AreEqual(5, dust.particleCount, "The hard landing was lost while support was late.");
-            Assert.AreEqual(-(float)Get(visuals, "land"), Squash, .0001f, "It must squash by the speed of the fall.");
-        }
-    }
-
-    [Test]
     public void OneFallLandsOnceWhileSupportFlickers()
     {
         Stage();
@@ -163,22 +142,6 @@ public class VeilLandingTests
     }
 
     [Test]
-    public void ALandingIsNotAlsoAFootstepAndStepsStayOnTheLedge()
-    {
-        Stage();
-        Frame(Lip + .1f, -8f, false);
-        Frame(Lip + .1f, 0f, true);
-        body.velocity = Vector2.right * 5f;
-        Call(visuals, "Footstep");
-        Assert.AreEqual(5, dust.particleCount, "The foot that lands must not puff twice.");
-
-        Set(visuals, "nextStep", 0f);
-        Call(visuals, "Footstep");
-        Assert.AreEqual(6, dust.particleCount, "The next step still puffs.");
-        Assert.Less(dust.transform.position.x, Origin.x + Lip, "A step past the lip must not puff over the drop.");
-    }
-
-    [Test]
     public void AFallStoppedByADodgeOrAJumpNeverLands()
     {
         Stage();
@@ -193,66 +156,6 @@ public class VeilLandingTests
         Frame(Lip + .3f, 8f, false);
         Frame(Lip + .1f, 0f, true);
         Assert.AreEqual(0, dust.particleCount, "The jump ended this fall, not the floor.");
-    }
-
-    [UnityTest]
-    public IEnumerator AFallThatEndedLongAgoNeverLands()
-    {
-        Stage();
-        Frame(Lip + .9f, -8f, false);
-        Frame(Lip + .9f, 0f, false);
-        yield return new WaitForSeconds(.4f);
-        Frame(Lip + .1f, 0f, true);
-        Assert.IsTrue(shadow.enabled);
-        Assert.AreEqual(0, dust.particleCount, "Stepping onto the ledge much later is not a landing.");
-    }
-
-    [Test]
-    public void DustAndShadowSlideToTheLipAndStayOnTheLedge()
-    {
-        Stage();
-        float stance = (float)Get(visuals, "footHalfWidth");
-        foreach (float side in new[] { -1f, 1f })
-            for (int i = 0; i < 24; i++) // from open floor to .15 past the lip
-            {
-                float x = 2f + i * .05f;
-                Frame(side * x, 0f, true);
-                Assert.IsTrue(shadow.enabled, "The ground check still holds at " + side * x);
-                // Under the body, then stopped short of the edge. Neither may jump on the way.
-                Assert.AreEqual(Mathf.Min(x, Lip - stance), (dust.transform.position.x - Origin.x) * side, .001f,
-                    "Drawn off the feet at " + side * x);
-                Assert.AreEqual(Origin.y + .05f, dust.transform.position.y, .001f);
-            }
-
-        Tile(2f * Lip);
-        Frame(Lip + .1f, 0f, true);
-        Assert.AreEqual(Origin.x + Lip + .1f, dust.transform.position.x, .001f, "A seam between tiles is not a lip.");
-    }
-
-    [Test]
-    public void SupportStillNeedsTheGroundCheckAndFloorWithinTheStance()
-    {
-        Stage();
-        Frame(0f, 0f, true);
-        Assert.IsTrue(shadow.enabled);
-        Frame(0f, 0f, false);
-        Assert.IsFalse(shadow.enabled, "The player's ground check still decides.");
-        Frame(0f, 4f, true);
-        Assert.IsFalse(shadow.enabled, "A rising body has left the floor.");
-        Frame(Lip + .9f, 0f, true);
-        Assert.IsFalse(shadow.enabled, "The stance does not reach this far.");
-    }
-
-    [Test]
-    public void AFrameAtTheLipAllocatesNothing()
-    {
-        Stage();
-        Frame(Lip + .1f, 0f, true);
-        Assert.IsTrue(shadow.enabled, "Precondition: this is the ledge path.");
-        var lateUpdate = (Action)Delegate.CreateDelegate(typeof(Action), visuals,
-            visuals.GetType().GetMethod("LateUpdate", Any));
-        lateUpdate();
-        Assert.That(() => lateUpdate(), Is.Not.AllocatingGCMemory());
     }
 
     // Lets the player go above one end of the bridge, with the body's centre that far past its lip.

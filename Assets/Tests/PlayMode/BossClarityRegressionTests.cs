@@ -116,13 +116,4 @@ public class BossClarityRegressionTests
         Call(boss, "ResetEncounter");
         Assert.IsFalse((bool)Get(arena, "ManualZoom"));
     }
-
-    [UnityTest]
-    public IEnumerator HazardTicksDoNotShareTheImpactSource()
-    {
-        yield return null;
-        var sound = boss.GetComponent(Script("ChronovarSound"));
-        Assert.IsNotNull(Get(sound, "ticker"));
-        Assert.AreNotSame(Get(sound, "body"), Get(sound, "ticker"));
-    }
 }

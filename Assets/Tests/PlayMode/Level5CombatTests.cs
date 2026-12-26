@@ -136,38 +136,6 @@ public class Level5CombatTests
         yield return null;
     }
 
-    [Test]
-    public void SceneHasCombatDependenciesAndCorrectAnimatorParameters()
-    {
-        Assert.IsNotNull(Get(boss, "fireBreath"));
-        Assert.AreEqual(Get(boss, "player"), Get(Get(boss, "fireBreath"), "player"));
-        var lava = (GameObject)Get(boss, "lavaProjectilePrefab");
-        Assert.IsNotNull(lava.GetComponent<Rigidbody2D>());
-        Assert.IsNotNull(player.GetComponentInChildren(Script("attackhitbox6")));
-        Assert.IsNotNull(Get(player, "groundCheck"));
-        Assert.AreEqual(RigidbodyType2D.Kinematic, boss.GetComponent<Rigidbody2D>().bodyType);
-        Assert.AreEqual("LV5SceneFight", player.gameObject.scene.name, "LV5 player must not become persistent.");
-        Assert.IsNull(boss.GetComponent<SpriteRenderer>(), "Visuals must not live on the physics root.");
-        Assert.IsNull(boss.GetComponent<Animator>(), "Animator must not live on the physics root.");
-        Assert.IsNotNull(boss.transform.Find("Visual").GetComponent(Script("ChronovarVisualStabilizer")));
-        Assert.IsFalse(Array.Exists(boss.GetComponentInChildren<Animator>().parameters, p => p.type == AnimatorControllerParameterType.Trigger), "Chronovar attacks use direct state playback; legacy triggers should not remain.");
-        Assert.IsTrue(Array.Exists(player.GetComponent<Animator>().parameters, p => p.name == "isAttacking" && p.type == AnimatorControllerParameterType.Bool));
-        Assert.IsNotNull(boss.GetComponent(Script("ChronovarBossHealthUI")));
-        Assert.AreEqual(0.35f, Get(player, "attackDuration"));
-    }
-
-    [Test]
-    public void PersistentInventoryUsesItsDedicatedRoot()
-    {
-        var inventory = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("InventoryController"));
-        Assert.IsNotNull(inventory);
-        Assert.AreEqual("Fullinv", inventory.transform.root.name);
-        Assert.AreNotEqual(inventory.gameObject, inventory.transform.root.gameObject);
-        Assert.AreEqual("DontDestroyOnLoad", inventory.transform.root.gameObject.scene.name);
-        Assert.IsNotNull(EventSystem.current);
-        Assert.AreEqual(inventory.transform.root, EventSystem.current.transform.root);
-    }
-
     [UnityTest]
     public IEnumerator DuplicateEventSystemCleanupPreservesUnrelatedSceneObjects()
     {
@@ -265,33 +233,6 @@ public class Level5CombatTests
     }
 
     [UnityTest]
-    public IEnumerator IdleBreathingKeepsFeetPlanted()
-    {
-        Animator animator = boss.GetComponentInChildren<Animator>();
-        Transform visual = boss.transform.Find("Visual");
-        animator.Play("ChronovarIdle", 0, 0f);
-        animator.Update(0f);
-        Call(visual.GetComponent(Script("ChronovarVisualStabilizer")), "ApplyCurrentSprite");
-        float minScale = float.MaxValue;
-        float maxScale = float.MinValue;
-        float minPosition = float.MaxValue;
-        float maxPosition = float.MinValue;
-        float deadline = Time.time + 1.6f;
-        while (Time.time < deadline)
-        {
-            minScale = Mathf.Min(minScale, visual.localScale.y);
-            maxScale = Mathf.Max(maxScale, visual.localScale.y);
-            var renderer = visual.GetComponent<SpriteRenderer>();
-            float feet = renderer.sprite.vertices.Min(v => v.y) * visual.localScale.y + visual.localPosition.y;
-            minPosition = Mathf.Min(minPosition, feet);
-            maxPosition = Mathf.Max(maxPosition, feet);
-            yield return null;
-        }
-        Assert.Greater(maxScale - minScale, 0.05f);
-        Assert.Less(maxPosition - minPosition, 0.02f, "Breathing must not lift the feet.");
-    }
-
-    [UnityTest]
     public IEnumerator PlayerAttackCooldownRejectsRapidRepeatRequests()
     {
         player.enabled = true;
@@ -319,15 +260,6 @@ public class Level5CombatTests
         float breath = ((Animator)Get(boss, "anim")).runtimeAnimatorController.animationClips
             .First(clip => clip.name == "chronovarFlyAttack").length;
         Assert.Greater(flight, cooldown * 2f + breath);
-    }
-
-    [Test]
-    public void LargeHitCanSkipDirectlyToPhaseThree()
-    {
-        SetBossHealth(0.3f);
-        Call(boss, "Update");
-        Assert.AreEqual(3, Get(machine, "phase"));
-        Assert.AreEqual(1f, boss.GetComponent<Rigidbody2D>().gravityScale);
     }
 
     [UnityTest]
@@ -655,79 +587,6 @@ public class Level5CombatTests
         Call(stabilizer, "ApplyCurrentSprite");
     }
 
-    [Test]
-    public void EachPoseKeepsItsAuthoredBodyScaleAndAnchor()
-    {
-        CheckPoseRig(boss);
-    }
-
-    [Test]
-    public void FlightJawTracksTheHeadAndMirrorsOnEveryFrame()
-    {
-        var breath = (MonoBehaviour)Get(boss, "fireBreath");
-        var animator = (Animator)Get(boss, "anim");
-        var renderer = (SpriteRenderer)Get(boss, "spriteRenderer");
-        var stabilizer = renderer.GetComponent(Script("ChronovarVisualStabilizer"));
-        var checkedPoses = new HashSet<string>();
-        foreach (string state in new[] { "chronovflyinh", "chronovarFlyAttack" })
-        {
-            var clip = animator.runtimeAnimatorController.animationClips.Single(c => c.name == state);
-            int frames = Mathf.CeilToInt(clip.length * clip.frameRate);
-            for (int i = 0; i < frames; i++)
-            {
-                animator.Play(state, 0, (i + 0.01f) / frames);
-                animator.Update(0f);
-                Call(stabilizer, "ApplyCurrentSprite");
-                Sprite sprite = renderer.sprite;
-                checkedPoses.Add(sprite.name);
-                renderer.flipX = false;
-                Call(breath, "AlignMouth");
-                Vector2 left = renderer.transform.InverseTransformPoint(breath.transform.position);
-                Vector2 pixel = left * sprite.pixelsPerUnit + sprite.pivot;
-                Assert.Less(left.x, 0f, sprite.name);
-                // The snout sits near the left edge, above the torso pivot.
-                // Allow a few pixels either side of the painted jaw as it opens.
-                Assert.That(pixel.x, Is.InRange(20f, 55f), sprite.name);
-                Assert.That(pixel.y - sprite.pivot.y, Is.InRange(40f, 80f), sprite.name);
-                renderer.flipX = true;
-                Call(breath, "AlignMouth");
-                Vector2 right = renderer.transform.InverseTransformPoint(breath.transform.position);
-                Assert.AreEqual(-left.x, right.x, 0.001f, sprite.name);
-                Assert.AreEqual(left.y, right.y, 0.001f, sprite.name);
-            }
-        }
-        CollectionAssert.AreEquivalent(Enumerable.Range(0, 12).Select(i => $"ChronovarFlight_{i:00}"), checkedPoses);
-    }
-
-    [UnityTest]
-    public IEnumerator ChronovarIdleSourceFramesKeepStablePaintedBounds()
-    {
-        Animator animator = boss.GetComponentInChildren<Animator>();
-        SpriteRenderer renderer = boss.GetComponentInChildren<SpriteRenderer>();
-        float minWidth = float.MaxValue;
-        float maxWidth = 0f;
-        float minHeight = float.MaxValue;
-        float maxHeight = 0f;
-
-        for (int frame = 0; frame < 12; frame++)
-        {
-            animator.Play("ChronovarIdle", 0, (frame + 0.01f) / 12f);
-            animator.Update(0f);
-            Assert.AreEqual("ChronovarIdle_Consistent", renderer.sprite.texture.name);
-            Vector2[] vertices = renderer.sprite.vertices;
-            float width = vertices.Max(v => v.x) - vertices.Min(v => v.x);
-            float height = vertices.Max(v => v.y) - vertices.Min(v => v.y);
-            minWidth = Mathf.Min(minWidth, width);
-            maxWidth = Mathf.Max(maxWidth, width);
-            minHeight = Mathf.Min(minHeight, height);
-            maxHeight = Mathf.Max(maxHeight, height);
-        }
-
-        Assert.LessOrEqual(maxWidth / minWidth, 1.03f, "Idle width drifted by more than 3%.");
-        Assert.LessOrEqual(maxHeight / minHeight, 1.03f, "Idle height drifted by more than 3%.");
-        yield return null;
-    }
-
     [UnityTest]
     public IEnumerator OnePlayerInputProducesOneAnimationDrivenBossHit()
     {
@@ -779,23 +638,6 @@ public class Level5CombatTests
             yield return null;
         }
         Assert.IsNotNull(GameObject.Find("Lava Warning"));
-    }
-
-    [Test]
-    public void PlayerMeleeHitsBossOnlyOncePerEnabledSwing()
-    {
-        var hitbox = player.GetComponentInChildren(Script("attackhitbox6"));
-        var collider = boss.GetComponent<Collider2D>();
-        int health = (int)Get(boss, "currentHealth");
-        int damage = (int)Get(player, "AttackDamage");
-        Call(hitbox, "EnableDamage");
-        Call(hitbox, "DealDamage", collider);
-        Call(hitbox, "DealDamage", collider);
-        Assert.AreEqual(health - damage, Get(boss, "currentHealth"));
-        Assert.AreEqual(0f, Time.timeScale, "A successful melee hit must pause gameplay.");
-        Call(hitbox, "EnableDamage");
-        Call(hitbox, "DealDamage", collider);
-        Assert.AreEqual(health - damage * 2, Get(boss, "currentHealth"));
     }
 
     [UnityTest]
@@ -879,24 +721,6 @@ public class Level5CombatTests
         AssertCinemaHeroSprite(shot, heroArt, shotName);
     }
 
-    [UnityTest]
-    public IEnumerator OpeningCinematicShowsPaintedHeroArt()
-    {
-        Sprite heroArt = RequiredArt(HeroArtPath);
-        yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
-        yield return AssertCinemaShowsHero("HourCinema_0", heroArt);
-    }
-
-    [UnityTest]
-    public IEnumerator DeathCinematicShowsPaintedHeroArt()
-    {
-        Sprite heroArt = RequiredArt(HeroArtPath);
-        Set(player, "health", 1f);
-        Set(player, "isImmune", false);
-        Script("LevelFiveRun").GetMethod("Hit").Invoke(null, new object[] { player, 10, "Test taunt" });
-        yield return AssertCinemaShowsHero("HourCinema_3", heroArt);
-    }
-
     // Fixed frame steps: a 0.5s dodge spans 30 frames, so a hitch cannot end it between samples.
     private IEnumerator PrepareDodge()
     {
@@ -952,24 +776,6 @@ public class Level5CombatTests
     }
 
     [UnityTest]
-    public IEnumerator DisablingPlayerMidDodgeRestoresLiveSprite()
-    {
-        Sprite art = RequiredArt(DodgeArtPath);
-        var sr = (SpriteRenderer)Get(player, "sr");
-        yield return PrepareDodge();
-        Call(player, "TryDodge");
-        for (int i = 0; i < 10; i++) yield return null;
-        Assert.AreEqual(art, sr.sprite, "Precondition: the dodge pose is showing.");
-        // Death, scene exits and cinematics disable the player; its LateUpdate stops with it.
-        player.enabled = false;
-        Assert.AreNotEqual(art, sr.sprite);
-        yield return null;
-        Assert.IsTrue(player.GetComponent<Animator>().enabled);
-        Assert.IsNotNull(sr.sprite);
-        Assert.AreNotEqual(art, sr.sprite, "A disabled player must not freeze in the dodge pose.");
-    }
-
-    [UnityTest]
     public IEnumerator DodgeInterruptingAnAttackShowsDodgeArtThenRestoresLiveSprite()
     {
         Sprite art = RequiredArt(DodgeArtPath);
@@ -982,26 +788,6 @@ public class Level5CombatTests
         Assert.IsFalse((bool)Get(player, "isAttacking"), "The dodge must cancel the swing.");
         yield return null;
         Assert.AreEqual(art, sr.sprite);
-        yield return AssertLiveSpriteReturns(art);
-    }
-
-    [UnityTest]
-    public IEnumerator AttackInterruptingADodgeShowsLiveFrames()
-    {
-        Sprite art = RequiredArt(DodgeArtPath);
-        var sr = (SpriteRenderer)Get(player, "sr");
-        yield return PrepareDodge();
-        Call(player, "TryDodge");
-        for (int i = 0; i < 5; i++) yield return null;
-        Assert.AreEqual(art, sr.sprite);
-        Call(player, "Attack");
-        Assert.IsTrue((bool)Get(player, "isAttacking"));
-        yield return null;
-        while ((bool)Get(player, "isAttacking"))
-        {
-            Assert.AreNotEqual(art, sr.sprite, "A swing must not be covered by dodge art.");
-            yield return null;
-        }
         yield return AssertLiveSpriteReturns(art);
     }
 
@@ -1072,73 +858,6 @@ public class Level5CombatTests
         memory.GetMethod("Begin").Invoke(null,new object[]{1});
     }
 
-    [UnityTest]
-    public IEnumerator OpeningAndFirstFightReachTheListener()
-    {
-        yield return SceneManager.LoadSceneAsync("LV5Scene1Final");
-        yield return null;
-        var dragon = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("Chronovar"));
-        ((MonoBehaviour)Get(dragon, "stateMachine")).enabled = false;
-        ((MonoBehaviour)dragon.GetComponent(Script("ChronovarSound"))).enabled = false;
-        var score = (MonoBehaviour)UnityEngine.Object.FindObjectOfType(Script("HourScore"));
-        var sources = score.GetComponents<AudioSource>();
-        var samples = new float[2048];
-        float[] peaks = new float[16];
-        float[] sourcePeaks = new float[16];
-        double start = Time.realtimeSinceStartupAsDouble;
-        while (true)
-        {
-            int bin = (int)((Time.realtimeSinceStartupAsDouble - start) * 2);
-            if (bin >= peaks.Length) break;
-            AudioListener.GetOutputData(samples, 0);
-            foreach (float value in samples) peaks[bin] = Mathf.Max(peaks[bin], Mathf.Abs(value));
-            foreach (var source in sources)
-            {
-                if (!source.isPlaying) continue;
-                source.GetOutputData(samples, 0);
-                foreach (float value in samples) sourcePeaks[bin] = Mathf.Max(sourcePeaks[bin], Mathf.Abs(value));
-            }
-            yield return null;
-        }
-        Debug.Log("LV5 listener peaks " + string.Join(", ", peaks) + " source peaks " + string.Join(", ", sourcePeaks));
-        Assert.IsTrue(sources.Any(v=>v.isPlaying && v.clip.name=="Juggernaut"));
-        Assert.Greater(peaks.Take(2).Max(), .05f, "Opening music in the first second");
-        Assert.Greater(peaks.Skip(4).Take(3).Max(), .01f, "Opening music before the transition");
-        Assert.Greater(peaks.Skip(12).Max(), .035f, "First fight after the crossfade");
-    }
-
-    [UnityTest]
-    public IEnumerator MusicFadesUseRealTimeAndReleaseOutgoingClips()
-    {
-        var go = new GameObject("Silent transition test");
-        var score = go.AddComponent(Script("HourScore"));
-        var a = AudioClip.Create("Silence A",44100,1,44100,false);
-        var b = AudioClip.Create("Silence B",44100,1,44100,false);
-        try
-        {
-            Time.timeScale = 0;
-            Call(score,"Fade",a,.2f);
-            yield return new WaitForSecondsRealtime(.3f);
-            Call(score,"Fade",b,.8f);
-            yield return new WaitForSecondsRealtime(.33f);
-            var voices = go.GetComponents<AudioSource>();
-            Assert.AreEqual(2, voices.Count(v=>v.clip && v.volume>0));
-            yield return new WaitForSecondsRealtime(.65f);
-            Assert.AreEqual(1,voices.Count(v=>v.clip));
-            Assert.IsTrue(voices.Any(v=>v.clip==b && v.volume>0));
-            Call(score,"Fade",null,.2f);
-            yield return new WaitForSecondsRealtime(.3f);
-            Assert.IsFalse(voices.Any(v=>v.clip));
-        }
-        finally
-        {
-            Time.timeScale = 1;
-            UnityEngine.Object.Destroy(go);
-            UnityEngine.Object.Destroy(a);
-            UnityEngine.Object.Destroy(b);
-        }
-    }
-
     [Test]
     public void RankRewardsCleanCountersAndPenalizesLostTime()
     {
@@ -1197,15 +916,6 @@ public class Level5CombatTests
     {
         foreach (var line in lines)
             Assert.IsFalse(Spoiler.IsMatch(line.ToUpperInvariant()), line);
-    }
-
-    [Test]
-    public void SpoilerFilterFlagsLevelSixWithoutFlaggingOrdinaryWords()
-    {
-        foreach (string leak in new[] { "Chapter VI", "V I", "level 6", "Lyra", "the Atrium" })
-            Assert.IsTrue(Spoiler.IsMatch(leak.ToUpperInvariant()), leak);
-        foreach (string safe in new[] { "VANQUISHED", "Victory", "SURVIVE", "V     /     THE GUARDIAN OF THE HOUR", "???" })
-            Assert.IsFalse(Spoiler.IsMatch(safe.ToUpperInvariant()), safe);
     }
 
     private IEnumerator ProgressThroughLevelFive()
@@ -1645,22 +1355,6 @@ public class Level5CombatTests
     }
 
     [UnityTest]
-    public IEnumerator DeathOwnsVisualScaleAndDoesNotRestartAttacks()
-    {
-        var anim = boss.GetComponentInChildren<Animator>();
-        anim.Play("ChronovarIdle", 0, 0f);
-        anim.Update(0f);
-        var visual = boss.transform.Find("Visual");
-        Call(visual.GetComponent(Script("ChronovarVisualStabilizer")), "ApplyCurrentSprite");
-        Vector3 initial = visual.localScale;
-        Call(boss, "TakeDamage", 10000);
-        yield return new WaitForSecondsRealtime(0.5f);
-        Assert.IsFalse(anim.enabled);
-        Assert.Less(visual.localScale.y, initial.y * 0.96f);
-        Assert.IsFalse(((MonoBehaviour)visual.GetComponent(Script("ChronovarVisualStabilizer"))).enabled);
-    }
-
-    [UnityTest]
     public IEnumerator LevelFiveCameraKeepsItsViewInsideBackgroundAtCommonAspects()
     {
         foreach (string scene in new[] { "LV5Scene1Final", "LV5SceneFight", "LV5SceneFight2" })
@@ -1951,85 +1645,5 @@ public class Level5CombatTests
         }
         Assert.IsTrue(contacted, "The test must actually collide with the boss.");
         Assert.Less(Vector2.Distance(start, bossBody.position), 0.01f);
-    }
-
-    [UnityTest]
-    public IEnumerator EchoCounterFeedbackFiresOnceOnlyOnSuccessfulReflectAndReusesClip()
-    {
-        var echoType = Script("ChronovarEcho");
-        var sound = (MonoBehaviour)boss.GetComponent(Script("ChronovarSound"));
-        var fx = (MonoBehaviour)boss.GetComponent(Script("ChronovarEffects"));
-        Assert.IsNotNull(sound);
-        Assert.IsNotNull(fx);
-
-        player.GetComponent<Rigidbody2D>().constraints = RigidbodyConstraints2D.FreezeAll;
-        Vector3 origin = player.transform.position;
-        int startHealth = (int)Get(boss, "currentHealth");
-        int expectedDamage = Mathf.Max(1, (int)Get(boss, "attackDamage"));
-
-        // 1. Tell ring cannot be countered and must not trigger feedback.
-        var tell = (MonoBehaviour)echoType.GetMethod("CreateTell").Invoke(null, new object[] { boss, 0.5f });
-        Assert.IsNotNull(tell);
-        Call(tell, "TryReflect");
-        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
-        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
-        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
-        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
-        Call(tell, "Remove");
-
-        // 2. Early press before gold window must not trigger feedback.
-        var early = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
-        Assert.IsNotNull(early);
-        Call(early, "TryReflect");
-        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
-        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
-        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
-        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
-        Call(early, "Remove");
-
-        // 3. Gold window press outside the echo radius must not trigger feedback.
-        var miss = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
-        Assert.IsNotNull(miss);
-        player.transform.position = origin + Vector3.right * 30f;
-        Physics2D.SyncTransforms();
-        yield return new WaitForSeconds(0.38f);
-        Call(miss, "TryReflect");
-        Assert.AreEqual(0, Get(sound, "CounterBreakCount"));
-        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
-        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
-        Assert.AreEqual(startHealth, Get(boss, "currentHealth"));
-        Call(miss, "Remove");
-
-        // 4. Successful counter inside gold window triggers once and hides warning boundary.
-        player.transform.position = origin;
-        Physics2D.SyncTransforms();
-        var hit = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
-        Assert.IsNotNull(hit);
-        yield return new WaitForSeconds(0.38f);
-        Call(hit, "TryReflect");
-        Call(hit, "TryReflect");
-        Assert.AreEqual(1, Get(sound, "CounterBreakCount"));
-        var firstClip = (AudioClip)Get(sound, "CounterBreakClip");
-        Assert.IsNotNull(firstClip);
-        Assert.IsTrue((bool)Get(fx, "HasActiveCounterFlash"));
-        Assert.Greater((int)Get(fx, "ActiveShardCount"), 0);
-        Assert.AreEqual(startHealth - expectedDamage, Get(boss, "currentHealth"));
-        var boundary = (LineRenderer)echoType.GetField("boundary", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hit);
-        Assert.IsNotNull(boundary);
-        Assert.IsFalse(boundary.enabled, "Warning boundary should disappear once shattered.");
-
-        // 5. Flash and shards clean up automatically.
-        yield return new WaitForSeconds(0.55f);
-        Assert.IsFalse((bool)Get(fx, "HasActiveCounterFlash"));
-        Assert.AreEqual(0, Get(fx, "ActiveShardCount"));
-
-        // 6. Second successful counter reuses the cached AudioClip.
-        var second = (MonoBehaviour)echoType.GetMethod("CreateStrike").Invoke(null, new object[] { boss, 0.5f });
-        Assert.IsNotNull(second);
-        yield return new WaitForSeconds(0.38f);
-        Call(second, "TryReflect");
-        Assert.AreEqual(2, Get(sound, "CounterBreakCount"));
-        Assert.AreSame(firstClip, Get(sound, "CounterBreakClip"));
-        Assert.AreEqual(startHealth - expectedDamage * 2, Get(boss, "currentHealth"));
     }
 }

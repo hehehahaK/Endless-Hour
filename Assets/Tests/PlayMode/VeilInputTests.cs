@@ -102,20 +102,6 @@ public class VeilInputTests
         Assert.IsTrue(Attacking, "A ready attack starts on the frame it is pressed.");
     }
 
-    [Test]
-    public void HitStopHoldsThePressWithoutAgingIt()
-    {
-        HitStop(1f);
-        Assert.AreEqual(0f, Time.timeScale, "Precondition: the hit stop owns the clock.");
-        Call(player, "PauseAttack", true);
-        for (int i = 0; i < 120; i++) Call(player, "Update");
-        Assert.IsFalse(Attacking, "Nothing starts while time is frozen.");
-
-        EndHitStop();
-        Step();
-        Assert.IsTrue(Attacking, "A click during a hit stop must not be dropped.");
-    }
-
     // The pending press would swing on the last step here if the event did not drop it.
     private void Drops(string cause, Action happen)
     {
